@@ -1,0 +1,36 @@
+# upfview expanded pseudo scenario / 展開済み疑似シナリオ
+#   1 行 = 1 信号変化 (時刻は絶対時刻)。時刻や値を書き換えて再実行すると、
+#   順序違反・タイミング違反を試せます (例: isolation 解除を ack より前にする)。
+#   source scenario: auto
+
+option step      10ns
+option ack_delay 50ns
+option pulse     10ns
+option hold      200ns
+option auto_ack off
+
+init RUN
+at 200ns label "goto CPU_ONLY"
+at 200ns set u_dsp_core/isolate_DSP_CORE 1  # isolation on: ISO_DSP_OUT (PD_DSP power-down)
+at 210ns set u_dsp_core/ret_save 1          # retention save pulse: RET_DSP (10 ns)
+at 220ns set u_dsp_core/ret_save 0          # retention save pulse: RET_DSP (10 ns) end
+at 230ns set u_pmu/dsp_sw_en 0              # switch SW_DSP off (u_pmu/dsp_sw_en=0)
+at 280ns set dsp_pwr_ack 0                  # SW_DSP ack: dsp_pwr_ack = 0
+at 490ns label "goto SLEEP"
+at 490ns set u_pmu/isolate_CPU_CORE 1       # isolation on: ISO_CPU, ISO_CPU_IRQ (PD_CPU power-down)
+at 500ns set u_pmu/cpu_save 1               # retention save pulse: RET_CPU (10 ns)
+at 510ns set u_pmu/cpu_save 0               # retention save pulse: RET_CPU (10 ns) end
+at 520ns set u_pmu/cpu_sw_en 0              # switch SW_CPU off (u_pmu/cpu_sw_en=0)
+at 570ns set cpu_pwr_ack 0                  # SW_CPU ack: cpu_pwr_ack = 0
+at 780ns label "goto RUN"
+at 780ns set u_pmu/cpu_sw_en 1              # switch SW_CPU on (u_pmu/cpu_sw_en=1)
+at 830ns set cpu_pwr_ack 1                  # SW_CPU ack: cpu_pwr_ack = 1
+at 840ns set u_pmu/cpu_restore 1            # retention restore pulse: RET_CPU (10 ns)
+at 850ns set u_pmu/cpu_restore 0            # retention restore pulse: RET_CPU (10 ns) end
+at 860ns set u_pmu/isolate_CPU_CORE 0       # isolation off: ISO_CPU, ISO_CPU_IRQ
+at 870ns set u_pmu/dsp_sw_en 1              # switch SW_DSP on (u_pmu/dsp_sw_en=1)
+at 920ns set dsp_pwr_ack 1                  # SW_DSP ack: dsp_pwr_ack = 1
+at 930ns set u_dsp_core/ret_restore 1       # retention restore pulse: RET_DSP (10 ns)
+at 940ns set u_dsp_core/ret_restore 0       # retention restore pulse: RET_DSP (10 ns) end
+at 950ns set u_dsp_core/isolate_DSP_CORE 0  # isolation off: ISO_DSP_OUT
+at 1160ns wait 0ns

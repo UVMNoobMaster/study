@@ -1,0 +1,6 @@
+# all optional - intentview (upfview / sdcview) runs without them (pure Python VCD, MiniTcl, built-in RTL parser)
+PySide6-Essentials>=6.5   # GUI
+pywellen>=0.20            # fast VCD / FST / GHW reader
+pyslang>=5.0              # SystemVerilog elaboration for the schematic
+wavedrom>=2.0             # WaveDrom JSON -> SVG
+pytest                    # tests

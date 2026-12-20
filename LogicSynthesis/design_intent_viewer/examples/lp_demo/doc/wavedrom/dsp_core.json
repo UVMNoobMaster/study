@@ -1,0 +1,9 @@
+{ "signal": [
+  { "name": "clk",      "wave": "p......" },
+  { "name": "i_vld",    "wave": "01...0." },
+  { "name": "i_data",   "wave": "x====x.", "data": ["X0", "X1", "X2", "X3"] },
+  { "name": "dsp_data", "wave": "=.====.", "data": ["-", "(X0+p)/2", "(X1+X0)/2", "(X2+X1)/2", "(X3+X2)/2"] },
+  { "name": "dsp_vld",  "wave": "0.1...0" }
+ ],
+  "head": { "text": "DSP_CORE (PD_DSP, 0.72V): 2-tap average, outputs isolated inside (location self)" }
+}

@@ -1,0 +1,8 @@
+error   CLOCK_PERIOD_MISMATCH        19.8 ns    clock CLK_EXT: tb_sdc_demo.u_sdc_demo.clk_ext has period 25 ns in the waveform, the SDC says 30 ns  -> the constraint is slower (optimistic) than the clock in the simulation
+error   CASE_ANALYSIS_VIOLATED       952 ns     set_case_analysis 0 test_mode: the waveform has test_mode = 1 for 300 ns  -> the timing analysis assumes the constant; paths through test_mode are not checked in this mode
+warning SDC_NO_MATCH                 -          get_ports: no port matched d_out (sdc/io.sdc:18)
+warning UNCONSTRAINED_OUTPUT         -          output port dbg_out has timed paths but no set_output_delay (the paths are not checked)  -> add set_output_delay -clock <clock> ... [get_ports dbg_out] or a false path
+warning MCP_HOLD_NOT_ADJUSTED        -          set_multicycle_path 2 -setup -start (exceptions.sdc:17): the hold check moves with it, hold relationship is +5 ns on CLK_SYS -> CLK_DIV2  -> add set_multicycle_path 1 -hold -start with the same -from / -to
+warning INPUT_DELAY_EXCEEDED         55.7 ns    input din changes 3.2 ns after the rising edge of CLK_SYS in the waveform; set_input_delay -max is 1.5 ns  -> the external delay in the testbench is larger than the constraint
+warning INPUT_DELAY_EXCEEDED         55.7 ns    input din_vld changes 3.2 ns after the rising edge of CLK_SYS in the waveform; set_input_delay -max is 1.5 ns  -> the external delay in the testbench is larger than the constraint
+2 error(s), 5 warning(s), 0 info

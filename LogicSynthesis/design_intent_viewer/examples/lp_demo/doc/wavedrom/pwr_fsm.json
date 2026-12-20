@@ -1,0 +1,77 @@
+{
+ "signal": [
+  {
+   "name": "clk",
+   "wave": "p.........|..........."
+  },
+  {
+   "name": "sleep_req",
+   "wave": "10........|..........."
+  },
+  {
+   "name": "wake_req",
+   "wave": "0.........|10........."
+  },
+  [
+   "FSM",
+   {
+    "name": "iso_en",
+    "wave": "01........|..........0"
+   },
+   {
+    "name": "save",
+    "wave": "0.10......|..........."
+   },
+   {
+    "name": "sw_en",
+    "wave": "1..0......|.1........."
+   },
+   {
+    "name": "restore",
+    "wave": "0.........|........10."
+   }
+  ],
+  [
+   "PSW",
+   {
+    "name": "sw_ack",
+    "wave": "1......0..|.......1..."
+   }
+  ],
+  [
+   "state",
+   {
+    "name": "PWR_FSM.state",
+    "wave": "====....=.|.=......===",
+    "data": [
+     "ON",
+     "ISO",
+     "SAVE",
+     "SW_OFF",
+     "OFF",
+     "SW_ON",
+     "RESTORE",
+     "ISO_REL",
+     "ON"
+    ]
+   },
+   {
+    "name": "domain (viewer)",
+    "wave": "7..3...2..|.3.....7...",
+    "data": [
+     "ON",
+     "RAMP_DOWN",
+     "OFF",
+     "RAMP_UP",
+     "ON"
+    ]
+   }
+  ]
+ ],
+ "head": {
+  "text": "PWR_FSM: power-down (left) / power-up (right), TB ack delay off=4 / on=6 cycles"
+ },
+ "config": {
+  "hscale": 2
+ }
+}

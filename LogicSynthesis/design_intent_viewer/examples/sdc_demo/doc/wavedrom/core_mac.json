@@ -1,0 +1,77 @@
+{
+ "signal": [
+  {
+   "name": "clk (CLK_SYS)",
+   "wave": "lhlhlhlhlhlhlhlhlhlhlhlhlh"
+  },
+  {
+   "name": "din_vld",
+   "wave": "0.1......................."
+  },
+  {
+   "name": "din",
+   "wave": "=.=.=.=.=.=.=.=.=.=.=.=.=.",
+   "data": [
+    "0",
+    "5",
+    "A",
+    "F",
+    "14",
+    "19",
+    "1E",
+    "23",
+    "28",
+    "2D",
+    "32",
+    "37",
+    "3C"
+   ]
+  },
+  {
+   "name": "mac_en",
+   "wave": "0..1.0.1.0.1.0.1.0.1.0.1.0"
+  },
+  {
+   "name": "u_mac.acc",
+   "wave": "=....=...=...=...=...=...=",
+   "data": [
+    "0",
+    "A",
+    "1E",
+    "3C",
+    "64",
+    "96",
+    "D2"
+   ]
+  },
+  {
+   "name": "dout",
+   "wave": "=........=...=...=...=...=",
+   "data": [
+    "0",
+    "A",
+    "1E",
+    "3C",
+    "64",
+    "96"
+   ]
+  },
+  {
+   "name": "dout_vld",
+   "wave": "0....1.0.1.0.1.0.1.0.1.0.1"
+  },
+  {
+   "name": "test_mode (case 0)",
+   "wave": "0........................."
+  }
+ ],
+ "head": {
+  "text": "CORE / MAC (u_core): mac_en every 2nd cycle -> acc is a 2-cycle path (set_multicycle_path 2 / 1)"
+ },
+ "foot": {
+  "text": "50 ns .. 112.5 ns, step 2.5 ns (sampled from wave/sdc_demo.vcd)"
+ },
+ "config": {
+  "hscale": 1
+ }
+}

@@ -1,0 +1,18 @@
+# LP_DEMO 疑似シナリオ: バグ注入の例 (シミュレーションなしで UPF + RTL だけで確認)
+#   wave/lp_demo_bug.vcd (バグ注入シミュレーション) と同じ 2 種類の誤りを、疑似波形で再現します。
+#   実行: upfview pseudo -c upfview_lp_demo_pseudo.json --scenario pseudo/lp_demo_bug.pseq
+
+option hold 150ns
+
+init RUN
+goto SLEEP                              # 正しい手順: DSP -> CPU の順に電源断 (CPU_ONLY を経由)
+
+label "bug: CPU より先に DSP を起こし、ack を待たずに isolation を解除"
+set   u_pmu/dsp_sw_en 1                 # DSP を先に ON: CPU OFF / DSP ON は PST に無い  -> PST_ILLEGAL
+wait  20ns
+set   u_dsp_core/isolate_DSP_CORE 0     # ack (50 ns 後) より前に解除                    -> ISO_NOT_ENABLED
+wait  100ns
+pulse u_dsp_core/ret_restore 10ns
+wait  50ns
+
+domain PD_CPU on                        # CPU を起こして RUN に戻す (正しい手順)

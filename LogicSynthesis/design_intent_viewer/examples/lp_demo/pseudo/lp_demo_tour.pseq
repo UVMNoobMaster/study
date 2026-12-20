@@ -1,0 +1,15 @@
+# upfview automatic pseudo scenario / 自動生成した疑似シナリオ
+#   UPF の PST 状態を定義順に巡回し、PST に無い電源スイッチ / 電源ポートは 1 回ずつ ON/OFF します。
+#   各 goto の順序 (isolation -> save -> switch off -> ack / switch on -> ack -> restore -> isolation 解除)
+#   と、複数ドメインを切り替えるときの経路 (正当な PST 状態だけを通る) は upfview が UPF から決めます。
+#   このファイルを編集して --scenario に渡すと、任意の遷移やバグ注入 (set / at) を試せます。
+
+option step      10ns
+option ack_delay 50ns
+option pulse     10ns
+option hold      200ns
+
+init RUN
+goto CPU_ONLY
+goto SLEEP
+goto RUN

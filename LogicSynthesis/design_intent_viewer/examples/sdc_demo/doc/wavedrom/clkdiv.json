@@ -1,0 +1,25 @@
+{
+ "signal": [
+  {
+   "name": "clk_in (CLK_SYS)",
+   "wave": "lhlhlhlhlhlhlhlhlhlhlhlhlh"
+  },
+  {
+   "name": "rst_n",
+   "wave": "0....1...................."
+  },
+  {
+   "name": "clk_out (CLK_DIV2)",
+   "wave": "l....h.l.h.l.h.l.h.l.h.l.h"
+  }
+ ],
+ "head": {
+  "text": "CLKDIV (u_clkdiv): clk_out = clk_in / 2 -> create_generated_clock CLK_DIV2 -divide_by 2"
+ },
+ "foot": {
+  "text": "40 ns .. 102.5 ns, step 2.5 ns (sampled from wave/sdc_demo.vcd)"
+ },
+ "config": {
+  "hscale": 1
+ }
+}
