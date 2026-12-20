@@ -1,0 +1,126 @@
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_root.svh(476) @ 0: reporter [UVM/RELNOTES] 
+  ***********       IMPORTANT RELEASE NOTES         ************
+
+  This implementation of the UVM Library deviates from the 1800.2-2020
+  standard.  See the DEVIATIONS.md file contained in the release
+  for more details.
+
+----------------------------------------------------------------
+Accellera:1800.2:UVM:2020.3.1
+
+All copyright owners for this kit are listed in NOTICE.txt
+All Rights Reserved Worldwide
+----------------------------------------------------------------
+
+      (Specify +UVM_NO_RELNOTES to turn off this notice)
+
+UVM_WARNING feat_tb.sv(399) @ 0: reporter [TB/NOTE] message from the testbench top, not from a component
+UVM_WARNING /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_root.svh(549) @ 0: reporter [NO_DPI_USED] We are thinking of removing support for UVM_NO_DPI.  Please try this test without it and evaluate the impact
+UVM_INFO @ 0: reporter [RNTST] Running test feat_test...
+UVM_WARNING feat_tb.sv(223) @ 0: uvm_test_top.tb_env.aux_agent [AGT/CFG] num_items is not set, using default
+UVM_WARNING feat_tb.sv(183) @ 0: uvm_test_top.tb_env.aux_agent.monitor [MON/CFG] late_cfg is not set, using default
+UVM_WARNING feat_tb.sv(183) @ 0: uvm_test_top.tb_env.in_agent.monitor [MON/CFG] late_cfg is not set, using default
+UVM_WARNING feat_tb.sv(223) @ 0: uvm_test_top.tb_env.out_agent [AGT/CFG] num_items is not set, using default
+UVM_WARNING feat_tb.sv(183) @ 0: uvm_test_top.tb_env.out_agent.monitor [MON/CFG] late_cfg is not set, using default
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_root.svh(699) @ 0: reporter [UVMTOP] UVM testbench topology:
+--------------------------------------------------------------------
+Name                         Type                        Size  Value
+--------------------------------------------------------------------
+<unnamed>                    uvm_root                    -     @64  
+  uvm_test_top               feat_test                   -     @161 
+    tb_env                   feat_env                    -     @231 
+      aux_agent              feat_agent                  -     @301 
+        ap                   uvm_analysis_port           -     @309 
+        monitor              feat_monitor_cov            -     @470 
+          ap                 uvm_analysis_port           -     @478 
+      in_agent               feat_agent                  -     @249 
+        ap                   uvm_analysis_port           -     @257 
+        driver               feat_driver_err             -     @512 
+          rsp_port           uvm_analysis_port           -     @529 
+          seq_item_port      uvm_seq_item_pull_port      -     @520 
+        monitor              feat_monitor_cov            -     @495 
+          ap                 uvm_analysis_port           -     @503 
+        sequencer            uvm_sequencer               -     @538 
+          rsp_export         uvm_analysis_export         -     @546 
+          seq_item_export    uvm_seq_item_pull_imp       -     @652 
+          arbitration_queue  array                       0     -    
+          lock_queue         array                       0     -    
+          num_last_reqs      integral                    32    'd1  
+          num_last_rsps      integral                    32    'd1  
+      out_agent              feat_agent                  -     @267 
+        ap                   uvm_analysis_port           -     @275 
+        monitor              feat_monitor                -     @676 
+          ap                 uvm_analysis_port           -     @684 
+      scoreboard             feat_scoreboard             -     @284 
+        act_imp              uvm_analysis_imp            -     @292 
+        exp_fifo             uvm_tlm_analysis_fifo #(T)  -     @698 
+          analysis_export    uvm_analysis_imp            -     @742 
+          get_ap             uvm_analysis_port           -     @733 
+          get_peek_export    uvm_get_peek_imp            -     @715 
+          put_ap             uvm_analysis_port           -     @724 
+          put_export         uvm_put_imp                 -     @706 
+      virtual_sequencer      feat_virtual_sequencer      -     @318 
+        rsp_export           uvm_analysis_export         -     @326 
+        seq_item_export      uvm_seq_item_pull_imp       -     @432 
+        arbitration_queue    array                       0     -    
+        lock_queue           array                       0     -    
+        num_last_reqs        integral                    32    'd1  
+        num_last_rsps        integral                    32    'd1  
+--------------------------------------------------------------------
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_factory.svh(2050) @ 0: reporter [UVM/FACTORY/PRINT] 
+#### Factory Configuration (*)
+
+Instance Overrides:
+
+  Requested Type  Override Path                          Override Type  
+  --------------  -------------------------------------  ---------------
+  feat_driver     uvm_test_top.tb_env.in_agent.driver    feat_driver_err
+  feat_driver     uvm_test_top.tb_env.in_agnet.*         feat_driver_err
+  feat_monitor    uvm_test_top.tb_env.out_agent.monitor  feat_monitor
+
+Type Overrides:
+
+  Requested Type   Override Type                        
+  ---------------  -------------------------------------
+  feat_monitor     feat_monitor_cov
+  feat_item        feat_item_ext
+  feat_scoreboard  feat_scoreboard_ext
+(*) Types with no associated type name will be printed as <unknown>
+
+####
+
+
+UVM_INFO ../out/uvm_topo_dump_pkg.sv(272) @ 0: reporter [UVMTOPO] UVM topology: 31 nodes, 14 register model entries written to feat_variant.json
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_traversal.svh(345) @ 0: reporter [UVM/COMP/NAMECHECK] This implementation of the component name checks requires DPI to be enabled
+UVM_WARNING /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_traversal.svh(314) @ 0: reporter [NO_VISIT_CHECK] Because UVM_REGEX_NO_DPI is defined, no uvm component name constraints will be checked
+UVM_ERROR feat_tb.sv(263) @ 25: uvm_test_top.tb_env.scoreboard [SCB/MISMATCH] data mismatch: act=5a exp=a5
+UVM_ERROR feat_tb.sv(48) @ 30: uvm_test_top.tb_env.in_agent.sequencer@@seq [SEQ/CHK] response data was not checked in this sequence
+UVM_ERROR feat_tb.sv(267) @ 50: uvm_test_top.tb_env.scoreboard [SCB/EMPTY] expected queue was never written
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_report_server.svh(1009) @ 50: reporter [UVM/REPORT/SERVER] 
+--- UVM Report Summary ---
+
+** Report counts by severity
+UVM_INFO :    6
+UVM_WARNING :    8
+UVM_ERROR :    3
+UVM_FATAL :    0
+** Report counts by id
+[AGT/CFG]     2
+[MON/CFG]     3
+[NO_DPI_USED]     1
+[NO_VISIT_CHECK]     1
+[RNTST]     1
+[SCB/EMPTY]     1
+[SCB/MISMATCH]     1
+[SEQ/CHK]     1
+[TB/NOTE]     1
+[UVM/COMP/NAMECHECK]     1
+[UVM/FACTORY/PRINT]     1
+[UVM/RELNOTES]     1
+[UVMTOP]     1
+[UVMTOPO]     1
+
+- /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_root.svh:633: Verilog $finish
+- S i m u l a t i o n   R e p o r t: Verilator 5.54
+- Verilator: $finish at 50ps; walltime 0.040 s; speed 1.235 ns/s
+- Verilator: cpu 0.038 s on 1 threads; allocated 21 MB

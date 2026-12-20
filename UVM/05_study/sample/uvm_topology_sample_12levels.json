@@ -1,0 +1,25 @@
+{"format":"uvm-topology","version":1,"nodes":[
+ {"path":"uvm_test_top","name":"uvm_test_top","type":"soc__deep_test","base":"test","depth":0}
+,{"path":"uvm_test_top.tb_env","name":"tb_env","type":"soc_env","base":"comp","depth":1}
+,{"path":"uvm_test_top.tb_env.subsys_env","name":"subsys_env","type":"subsys_env","base":"env","depth":2}
+,{"path":"uvm_test_top.tb_env.subsys_env.block_env","name":"block_env","type":"block_env","base":"env","depth":3}
+,{"path":"uvm_test_top.tb_env.subsys_env.block_env.bridge_env","name":"bridge_env","type":"bridge_env","base":"env","depth":4}
+,{"path":"uvm_test_top.tb_env.subsys_env.block_env.bridge_env.axi_env","name":"axi_env","type":"axi_env","base":"env","depth":5}
+,{"path":"uvm_test_top.tb_env.subsys_env.block_env.bridge_env.axi_env.master_agent","name":"master_agent","type":"cdnSampleUvmAgent","base":"agent","depth":6,"active":"active"}
+,{"path":"uvm_test_top.tb_env.subsys_env.block_env.bridge_env.axi_env.master_agent.driver","name":"driver","type":"cdnSampleUvmDriver","base":"driver","depth":7}
+,{"path":"uvm_test_top.tb_env.subsys_env.block_env.bridge_env.axi_env.master_agent.driver.seq_item_port","name":"seq_item_port","type":"uvm_seq_item_pull_port","base":"port","depth":8,"dir":"port","conn":["uvm_test_top.tb_env.subsys_env.block_env.bridge_env.axi_env.master_agent.sequencer.seq_item_export"]}
+,{"path":"uvm_test_top.tb_env.subsys_env.block_env.bridge_env.axi_env.master_agent.monitor","name":"monitor","type":"cdnSampleUvmMonitor","base":"monitor","depth":7}
+,{"path":"uvm_test_top.tb_env.subsys_env.block_env.bridge_env.axi_env.master_agent.monitor.ap","name":"ap","type":"uvm_analysis_port","base":"port","depth":8,"dir":"port","conn":["uvm_test_top.tb_env.subsys_env.block_env.bridge_env.axi_env.scoreboard.act_imp"]}
+,{"path":"uvm_test_top.tb_env.subsys_env.block_env.bridge_env.axi_env.master_agent.sequencer","name":"sequencer","type":"cdnSampleUvmSequencer","base":"sequencer","depth":7}
+,{"path":"uvm_test_top.tb_env.subsys_env.block_env.bridge_env.axi_env.master_agent.sequencer.seq_item_export","name":"seq_item_export","type":"uvm_seq_item_pull_imp","base":"port","depth":8,"dir":"imp","conn":[]}
+,{"path":"uvm_test_top.tb_env.subsys_env.block_env.bridge_env.axi_env.scoreboard","name":"scoreboard","type":"axi_scoreboard","base":"scoreboard","depth":6}
+,{"path":"uvm_test_top.tb_env.subsys_env.block_env.bridge_env.axi_env.scoreboard.act_imp","name":"act_imp","type":"uvm_analysis_imp","base":"port","depth":7,"dir":"imp","conn":[]}
+,{"path":"uvm_test_top.tb_env.subsys_env.block_env.bridge_env.axi_env.stack_env","name":"stack_env","type":"axi_stack_env","base":"env","depth":6}
+,{"path":"uvm_test_top.tb_env.subsys_env.block_env.bridge_env.axi_env.stack_env.layer_env","name":"layer_env","type":"axi_layer_env","base":"env","depth":7}
+,{"path":"uvm_test_top.tb_env.subsys_env.block_env.bridge_env.axi_env.stack_env.layer_env.link_env","name":"link_env","type":"axi_link_env","base":"env","depth":8}
+,{"path":"uvm_test_top.tb_env.subsys_env.block_env.bridge_env.axi_env.stack_env.layer_env.link_env.lane_env","name":"lane_env","type":"axi_lane_env","base":"env","depth":9}
+,{"path":"uvm_test_top.tb_env.subsys_env.block_env.bridge_env.axi_env.stack_env.layer_env.link_env.lane_env.lane_agent","name":"lane_agent","type":"axi_lane_agent","base":"agent","depth":10,"active":"passive"}
+,{"path":"uvm_test_top.tb_env.subsys_env.block_env.bridge_env.axi_env.stack_env.layer_env.link_env.lane_env.lane_agent.monitor","name":"monitor","type":"axi_lane_monitor","base":"monitor","depth":11}
+,{"path":"uvm_test_top.tb_env.subsys_env.block_env.bridge_env.axi_env.stack_env.layer_env.link_env.lane_env.lane_agent.monitor.ap","name":"ap","type":"uvm_analysis_port","base":"port","depth":12,"dir":"port","conn":[]}
+,{"path":"uvm_test_top.tb_env.virtual_sequencer","name":"virtual_sequencer","type":"soc_virtual_sequencer","base":"sequencer","depth":2}
+]}

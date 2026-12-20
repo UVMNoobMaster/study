@@ -1,0 +1,42 @@
+UVM_INFO @ 0: reporter [RNTST] Running test soc__vip_vendors...
+UVM_INFO @ 0: reporter [SAMPLE] Synthetic log for trying UVM topology viewer, not the output of any vendor VIP. Only the type-name prefixes follow public examples; other names and the hierarchy are invented.
+UVM_INFO @ 0: reporter [UVMTOP] UVM testbench topology:
+-------------------------------------------------------------------
+Name                          Type                      Size  Value
+-------------------------------------------------------------------
+uvm_test_top                  soc__vip_vendors          -     @339
+  tb_env                      soc_env                   -     @348
+    axi_env                   svt_axi_system_env        -     @357
+      master[0]               svt_axi_master_agent      -     @366
+        driver                svt_axi_master            -     @375
+          seq_item_port       uvm_seq_item_pull_port    -     @384
+        monitor               svt_axi_port_monitor      -     @393
+          item_observed_port  uvm_analysis_port         -     @402
+        sequencer             svt_axi_master_sequencer  -     @411
+          seq_item_export     uvm_seq_item_pull_imp     -     @420
+      slave[0]                svt_axi_slave_agent       -     @429
+        monitor               svt_axi_port_monitor      -     @438
+          item_observed_port  uvm_analysis_port         -     @447
+    ahb_env                   ahb_env                   -     @456
+      active_master           cdnAhbUvmAgent            -     @465
+        driver                cdnAhbUvmDriver           -     @474
+          seq_item_port       uvm_seq_item_pull_port    -     @483
+        monitor               cdnAhbUvmMonitor          -     @492
+          EndedCbPort         uvm_analysis_port         -     @501
+        sequencer             cdnAhbUvmSequencer        -     @510
+          seq_item_export     uvm_seq_item_pull_imp     -     @519
+      scoreboard              ahb_scoreboard            -     @528
+        act_imp               uvm_analysis_imp          -     @537
+    apb_agent                 mvc_agent                 -     @546
+      sequencer               mvc_sequencer             -     @555
+        seq_item_export       uvm_seq_item_pull_imp     -     @564
+    pcie_env                  pcie_env                  -     @573
+      rc                      apci_device               -     @582
+      phy_bfm                 aucie_bfm                 -     @591
+    eth_agent                 eth_mac_agent             -     @600
+      driver                  eth_mac_driver            -     @609
+        seq_item_port         uvm_seq_item_pull_port    -     @618
+      monitor                 eth_mac_monitor           -     @627
+        ap                    uvm_analysis_port         -     @636
+    virtual_sequencer         soc_virtual_sequencer     -     @645
+-------------------------------------------------------------------

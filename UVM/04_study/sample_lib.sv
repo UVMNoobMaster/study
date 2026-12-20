@@ -60,6 +60,7 @@ class sample_test extends uvm_test;
     super.end_of_elaboration_phase(phase);
     `uvm_info("TEST", "end_of_elaboration_phase", UVM_LOW)
     uvm_top.print_topology();
+    uvm_topo_dump_pkg::uvm_topo_dumper::dump_from_plusargs();
     `uvm_info("TEST", "end_of_elaboration_phase print_topology end", UVM_LOW)
   endfunction
 

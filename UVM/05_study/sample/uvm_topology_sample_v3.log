@@ -1,0 +1,220 @@
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_root.svh(476) @ 0: reporter [UVM/RELNOTES] 
+  ***********       IMPORTANT RELEASE NOTES         ************
+
+  This implementation of the UVM Library deviates from the 1800.2-2020
+  standard.  See the DEVIATIONS.md file contained in the release
+  for more details.
+
+----------------------------------------------------------------
+Accellera:1800.2:UVM:2020.3.1
+
+All copyright owners for this kit are listed in NOTICE.txt
+All Rights Reserved Worldwide
+----------------------------------------------------------------
+
+      (Specify +UVM_NO_RELNOTES to turn off this notice)
+
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/SET] Configuration scope='*.tb_env.in_agent.driver' name='vif' (type virtual interface feat_if) set accessor= = (virtual interface feat_if) 2741520832
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/SET] Configuration scope='uvm_test_top.tb_env.in_agent' name='num_items' (type int) set accessor= = (int) 3
+UVM_WARNING feat_tb.sv(399) @ 0: reporter [TB/NOTE] message from the testbench top, not from a component
+UVM_WARNING /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_root.svh(549) @ 0: reporter [NO_DPI_USED] We are thinking of removing support for UVM_NO_DPI.  Please try this test without it and evaluate the impact
+UVM_INFO @ 0: reporter [RNTST] Running test feat_test...
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/SET] Configuration scope='uvm_test_top.tb_env.out_agnet' name='num_items' (type int) set accessor=uvm_test_top.tb_env = (int) 5
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/SET] Configuration scope='uvm_test_top.tb_env.scoreboard' name='threshold' (type int) set accessor=uvm_test_top.tb_env = (int) 10
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/SET] Configuration scope='uvm_test_top.tb_env.coverage' name='mode_name' (type string) set accessor=uvm_test_top.tb_env = (string) "full"
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.in_agent.ap' name='check_connection_relationships' (type logic signed[4095:0]) read accessor=uvm_test_top.tb_env.in_agent.ap = null (failed lookup)
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.out_agent.ap' name='check_connection_relationships' (type logic signed[4095:0]) read accessor=uvm_test_top.tb_env.out_agent.ap = null (failed lookup)
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.scoreboard.act_imp' name='check_connection_relationships' (type logic signed[4095:0]) read accessor=uvm_test_top.tb_env.scoreboard.act_imp = null (failed lookup)
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.coverage.analysis_imp' name='check_connection_relationships' (type logic signed[4095:0]) read accessor=uvm_test_top.tb_env.coverage.analysis_imp = null (failed lookup)
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.virtual_sequencer.rsp_export' name='check_connection_relationships' (type logic signed[4095:0]) read accessor=uvm_test_top.tb_env.virtual_sequencer.rsp_export = null (failed lookup)
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.virtual_sequencer.sqr_rsp_analysis_fifo.put_export' name='check_connection_relationships' (type logic signed[4095:0]) read accessor=uvm_test_top.tb_env.virtual_sequencer.sqr_rsp_analysis_fifo.put_export = null (failed lookup)
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.virtual_sequencer.sqr_rsp_analysis_fifo.get_peek_export' name='check_connection_relationships' (type logic signed[4095:0]) read accessor=uvm_test_top.tb_env.virtual_sequencer.sqr_rsp_analysis_fifo.get_peek_export = null (failed lookup)
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.virtual_sequencer.sqr_rsp_analysis_fifo.put_ap' name='check_connection_relationships' (type logic signed[4095:0]) read accessor=uvm_test_top.tb_env.virtual_sequencer.sqr_rsp_analysis_fifo.put_ap = null (failed lookup)
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.virtual_sequencer.sqr_rsp_analysis_fifo.get_ap' name='check_connection_relationships' (type logic signed[4095:0]) read accessor=uvm_test_top.tb_env.virtual_sequencer.sqr_rsp_analysis_fifo.get_ap = null (failed lookup)
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.virtual_sequencer.sqr_rsp_analysis_fifo.analysis_export' name='check_connection_relationships' (type logic signed[4095:0]) read accessor=uvm_test_top.tb_env.virtual_sequencer.sqr_rsp_analysis_fifo.analysis_export = null (failed lookup)
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.virtual_sequencer.req_fifo.put_export' name='check_connection_relationships' (type logic signed[4095:0]) read accessor=uvm_test_top.tb_env.virtual_sequencer.req_fifo.put_export = null (failed lookup)
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.virtual_sequencer.req_fifo.get_peek_export' name='check_connection_relationships' (type logic signed[4095:0]) read accessor=uvm_test_top.tb_env.virtual_sequencer.req_fifo.get_peek_export = null (failed lookup)
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.virtual_sequencer.req_fifo.put_ap' name='check_connection_relationships' (type logic signed[4095:0]) read accessor=uvm_test_top.tb_env.virtual_sequencer.req_fifo.put_ap = null (failed lookup)
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.virtual_sequencer.req_fifo.get_ap' name='check_connection_relationships' (type logic signed[4095:0]) read accessor=uvm_test_top.tb_env.virtual_sequencer.req_fifo.get_ap = null (failed lookup)
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.virtual_sequencer.seq_item_export' name='check_connection_relationships' (type logic signed[4095:0]) read accessor=uvm_test_top.tb_env.virtual_sequencer.seq_item_export = null (failed lookup)
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.in_agent' name='num_items' (type int) read accessor=uvm_test_top.tb_env.in_agent = (int) 3
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.in_agent.monitor.ap' name='check_connection_relationships' (type logic signed[4095:0]) read accessor=uvm_test_top.tb_env.in_agent.monitor.ap = null (failed lookup)
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.in_agent.driver.seq_item_port' name='check_connection_relationships' (type logic signed[4095:0]) read accessor=uvm_test_top.tb_env.in_agent.driver.seq_item_port = null (failed lookup)
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.in_agent.driver.rsp_port' name='check_connection_relationships' (type logic signed[4095:0]) read accessor=uvm_test_top.tb_env.in_agent.driver.rsp_port = null (failed lookup)
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.in_agent.sequencer.rsp_export' name='check_connection_relationships' (type logic signed[4095:0]) read accessor=uvm_test_top.tb_env.in_agent.sequencer.rsp_export = null (failed lookup)
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.in_agent.sequencer.sqr_rsp_analysis_fifo.put_export' name='check_connection_relationships' (type logic signed[4095:0]) read accessor=uvm_test_top.tb_env.in_agent.sequencer.sqr_rsp_analysis_fifo.put_export = null (failed lookup)
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.in_agent.sequencer.sqr_rsp_analysis_fifo.get_peek_export' name='check_connection_relationships' (type logic signed[4095:0]) read accessor=uvm_test_top.tb_env.in_agent.sequencer.sqr_rsp_analysis_fifo.get_peek_export = null (failed lookup)
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.in_agent.sequencer.sqr_rsp_analysis_fifo.put_ap' name='check_connection_relationships' (type logic signed[4095:0]) read accessor=uvm_test_top.tb_env.in_agent.sequencer.sqr_rsp_analysis_fifo.put_ap = null (failed lookup)
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.in_agent.sequencer.sqr_rsp_analysis_fifo.get_ap' name='check_connection_relationships' (type logic signed[4095:0]) read accessor=uvm_test_top.tb_env.in_agent.sequencer.sqr_rsp_analysis_fifo.get_ap = null (failed lookup)
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.in_agent.sequencer.sqr_rsp_analysis_fifo.analysis_export' name='check_connection_relationships' (type logic signed[4095:0]) read accessor=uvm_test_top.tb_env.in_agent.sequencer.sqr_rsp_analysis_fifo.analysis_export = null (failed lookup)
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.in_agent.sequencer.req_fifo.put_export' name='check_connection_relationships' (type logic signed[4095:0]) read accessor=uvm_test_top.tb_env.in_agent.sequencer.req_fifo.put_export = null (failed lookup)
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.in_agent.sequencer.req_fifo.get_peek_export' name='check_connection_relationships' (type logic signed[4095:0]) read accessor=uvm_test_top.tb_env.in_agent.sequencer.req_fifo.get_peek_export = null (failed lookup)
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.in_agent.sequencer.req_fifo.put_ap' name='check_connection_relationships' (type logic signed[4095:0]) read accessor=uvm_test_top.tb_env.in_agent.sequencer.req_fifo.put_ap = null (failed lookup)
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.in_agent.sequencer.req_fifo.get_ap' name='check_connection_relationships' (type logic signed[4095:0]) read accessor=uvm_test_top.tb_env.in_agent.sequencer.req_fifo.get_ap = null (failed lookup)
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.in_agent.sequencer.seq_item_export' name='check_connection_relationships' (type logic signed[4095:0]) read accessor=uvm_test_top.tb_env.in_agent.sequencer.seq_item_export = null (failed lookup)
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.in_agent.driver' name='vif' (type virtual interface feat_if) read accessor=uvm_test_top.tb_env.in_agent.driver = (virtual interface feat_if) 2741520832
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.in_agent.monitor' name='late_cfg' (type int) read accessor=uvm_test_top.tb_env.in_agent.monitor = null (failed lookup)
+UVM_WARNING feat_tb.sv(183) @ 0: uvm_test_top.tb_env.in_agent.monitor [MON/CFG] late_cfg is not set, using default
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.in_agent.sequencer' name='wait_for_sequences_count' (type logic signed[4095:0]) read accessor=uvm_test_top.tb_env.in_agent.sequencer = null (failed lookup)
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.in_agent.sequencer' name='wait_for_sequences_count' (type int) read accessor=uvm_test_top.tb_env.in_agent.sequencer = null (failed lookup)
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.out_agent' name='num_items' (type int) read accessor=uvm_test_top.tb_env.out_agent = null (failed lookup)
+UVM_WARNING feat_tb.sv(223) @ 0: uvm_test_top.tb_env.out_agent [AGT/CFG] num_items is not set, using default
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.out_agent.monitor.ap' name='check_connection_relationships' (type logic signed[4095:0]) read accessor=uvm_test_top.tb_env.out_agent.monitor.ap = null (failed lookup)
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.out_agent.monitor' name='late_cfg' (type int) read accessor=uvm_test_top.tb_env.out_agent.monitor = null (failed lookup)
+UVM_WARNING feat_tb.sv(183) @ 0: uvm_test_top.tb_env.out_agent.monitor [MON/CFG] late_cfg is not set, using default
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.scoreboard.exp_fifo.put_export' name='check_connection_relationships' (type logic signed[4095:0]) read accessor=uvm_test_top.tb_env.scoreboard.exp_fifo.put_export = null (failed lookup)
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.scoreboard.exp_fifo.get_peek_export' name='check_connection_relationships' (type logic signed[4095:0]) read accessor=uvm_test_top.tb_env.scoreboard.exp_fifo.get_peek_export = null (failed lookup)
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.scoreboard.exp_fifo.put_ap' name='check_connection_relationships' (type logic signed[4095:0]) read accessor=uvm_test_top.tb_env.scoreboard.exp_fifo.put_ap = null (failed lookup)
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.scoreboard.exp_fifo.get_ap' name='check_connection_relationships' (type logic signed[4095:0]) read accessor=uvm_test_top.tb_env.scoreboard.exp_fifo.get_ap = null (failed lookup)
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.scoreboard.exp_fifo.analysis_export' name='check_connection_relationships' (type logic signed[4095:0]) read accessor=uvm_test_top.tb_env.scoreboard.exp_fifo.analysis_export = null (failed lookup)
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.scoreboard' name='threshold' (type bit[7:0]) read accessor=uvm_test_top.tb_env.scoreboard = null (failed lookup)
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.virtual_sequencer' name='wait_for_sequences_count' (type logic signed[4095:0]) read accessor=uvm_test_top.tb_env.virtual_sequencer = null (failed lookup)
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/GET] Configuration scope='uvm_test_top.tb_env.virtual_sequencer' name='wait_for_sequences_count' (type int) read accessor=uvm_test_top.tb_env.virtual_sequencer = null (failed lookup)
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_config_db_implementation.svh(485) @ 0: reporter [CFGDB/SET] Configuration scope='uvm_test_top.tb_env.in_agent.monitor' name='late_cfg' (type int) set accessor=uvm_test_top.tb_env = (int) 7
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_root.svh(699) @ 0: reporter [UVMTOP] UVM testbench topology:
+--------------------------------------------------------------------
+Name                         Type                        Size  Value
+--------------------------------------------------------------------
+<unnamed>                    uvm_root                    -     @65  
+  uvm_test_top               feat_test                   -     @165 
+    tb_env                   feat_env                    -     @235 
+      coverage               feat_coverage               -     @317 
+        analysis_imp         uvm_analysis_imp            -     @325 
+      in_agent               feat_agent                  -     @259 
+        ap                   uvm_analysis_port           -     @267 
+        driver               feat_driver_err             -     @531 
+          rsp_port           uvm_analysis_port           -     @550 
+          seq_item_port      uvm_seq_item_pull_port      -     @539 
+        monitor              feat_monitor_cov            -     @512 
+          ap                 uvm_analysis_port           -     @520 
+        sequencer            uvm_sequencer               -     @561 
+          rsp_export         uvm_analysis_export         -     @569 
+          seq_item_export    uvm_seq_item_pull_imp       -     @695 
+          arbitration_queue  array                       0     -    
+          lock_queue         array                       0     -    
+          num_last_reqs      integral                    32    'd1  
+          num_last_rsps      integral                    32    'd1  
+      out_agent              feat_agent                  -     @279 
+        ap                   uvm_analysis_port           -     @287 
+        monitor              feat_monitor_cov            -     @731 
+          ap                 uvm_analysis_port           -     @739 
+      scoreboard             feat_scoreboard             -     @298 
+        act_imp              uvm_analysis_imp            -     @306 
+        exp_fifo             uvm_tlm_analysis_fifo #(T)  -     @757 
+          analysis_export    uvm_analysis_imp            -     @809 
+          get_ap             uvm_analysis_port           -     @798 
+          get_peek_export    uvm_get_peek_imp            -     @776 
+          put_ap             uvm_analysis_port           -     @787 
+          put_export         uvm_put_imp                 -     @765 
+      virtual_sequencer      feat_virtual_sequencer      -     @336 
+        rsp_export           uvm_analysis_export         -     @344 
+        seq_item_export      uvm_seq_item_pull_imp       -     @470 
+        arbitration_queue    array                       0     -    
+        lock_queue           array                       0     -    
+        num_last_reqs        integral                    32    'd1  
+        num_last_rsps        integral                    32    'd1  
+--------------------------------------------------------------------
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_factory.svh(2050) @ 0: reporter [UVM/FACTORY/PRINT] 
+#### Factory Configuration (*)
+
+Instance Overrides:
+
+  Requested Type  Override Path                        Override Type  
+  --------------  -----------------------------------  ---------------
+  feat_driver     uvm_test_top.tb_env.in_agent.driver  feat_driver_err
+  feat_driver     uvm_test_top.tb_env.in_agnet.*       feat_driver_err
+
+Type Overrides:
+
+  Requested Type   Override Type                      
+  ---------------  -----------------------------------
+  feat_monitor     feat_monitor_cov
+  feat_item        feat_item_ext
+  feat_scoreboard  feat_scoreboard_ext
+(*) Types with no associated type name will be printed as <unknown>
+
+####
+
+
+UVM_INFO ../out/uvm_topo_dump_pkg.sv(272) @ 0: reporter [UVMTOPO] UVM topology: 29 nodes, 14 register model entries written to feat_all.json
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_traversal.svh(345) @ 0: reporter [UVM/COMP/NAMECHECK] This implementation of the component name checks requires DPI to be enabled
+UVM_WARNING /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_traversal.svh(314) @ 0: reporter [NO_VISIT_CHECK] Because UVM_REGEX_NO_DPI is defined, no uvm component name constraints will be checked
+UVM_INFO @ 0: run_objection [OBJTN_TRC] Object uvm_test_top raised 1 run_objection objection(s) (main stimulus): count=1  total=1
+UVM_INFO @ 0: run_objection [OBJTN_TRC] Object uvm_top added 1 run_objection objection(s) to its total (raised from source object uvm_test_top, main stimulus): count=0  total=1
+UVM_INFO @ 0: run_objection [OBJTN_TRC] Object uvm_test_top.tb_env.in_agent.driver raised 1 run_objection objection(s) (driving item): count=1  total=1
+UVM_INFO @ 0: run_objection [OBJTN_TRC] Object uvm_test_top.tb_env.in_agent added 1 run_objection objection(s) to its total (raised from source object , driving item): count=0  total=1
+UVM_INFO @ 0: run_objection [OBJTN_TRC] Object uvm_test_top.tb_env added 1 run_objection objection(s) to its total (raised from source object , driving item): count=0  total=1
+UVM_INFO @ 0: run_objection [OBJTN_TRC] Object uvm_test_top added 1 run_objection objection(s) to its total (raised from source object uvm_test_top.tb_env.in_agent.driver, driving item): count=1  total=2
+UVM_INFO @ 0: run_objection [OBJTN_TRC] Object uvm_top added 1 run_objection objection(s) to its total (raised from source object uvm_test_top.tb_env.in_agent.driver, driving item): count=0  total=2
+UVM_INFO @ 10: run_objection [OBJTN_TRC] Object uvm_test_top.tb_env.in_agent.driver dropped 1 run_objection objection(s) (driving item): count=0  total=0
+UVM_INFO @ 10: run_objection [OBJTN_TRC] Object uvm_test_top.tb_env.in_agent.driver all_dropped 1 run_objection objection(s) (driving item): count=0  total=0
+UVM_INFO @ 10: run_objection [OBJTN_TRC] Object uvm_test_top.tb_env.in_agent subtracted 1 run_objection objection(s) from its total (dropped from source object , driving item): count=0  total=0
+UVM_INFO @ 10: run_objection [OBJTN_TRC] Object uvm_test_top.tb_env.in_agent subtracted 1 run_objection objection(s) from its total (all_dropped from source object , driving item): count=0  total=0
+UVM_INFO @ 10: run_objection [OBJTN_TRC] Object uvm_test_top.tb_env subtracted 1 run_objection objection(s) from its total (dropped from source object , driving item): count=0  total=0
+UVM_INFO @ 10: run_objection [OBJTN_TRC] Object uvm_test_top.tb_env subtracted 1 run_objection objection(s) from its total (all_dropped from source object , driving item): count=0  total=0
+UVM_INFO @ 10: run_objection [OBJTN_TRC] Object uvm_test_top subtracted 1 run_objection objection(s) from its total (dropped from source object uvm_test_top.tb_env.in_agent.driver, driving item): count=1  total=1
+UVM_INFO @ 10: run_objection [OBJTN_TRC] Object uvm_top subtracted 1 run_objection objection(s) from its total (dropped from source object uvm_test_top.tb_env.in_agent.driver, driving item): count=0  total=1
+UVM_INFO @ 10: run_objection [OBJTN_TRC] Object uvm_test_top.tb_env.in_agent.driver raised 1 run_objection objection(s) (driving item): count=1  total=1
+UVM_INFO @ 10: run_objection [OBJTN_TRC] Object uvm_test_top.tb_env.in_agent added 1 run_objection objection(s) to its total (raised from source object , driving item): count=0  total=1
+UVM_INFO @ 10: run_objection [OBJTN_TRC] Object uvm_test_top.tb_env added 1 run_objection objection(s) to its total (raised from source object , driving item): count=0  total=1
+UVM_INFO @ 10: run_objection [OBJTN_TRC] Object uvm_test_top added 1 run_objection objection(s) to its total (raised from source object uvm_test_top.tb_env.in_agent.driver, driving item): count=1  total=2
+UVM_INFO @ 10: run_objection [OBJTN_TRC] Object uvm_top added 1 run_objection objection(s) to its total (raised from source object uvm_test_top.tb_env.in_agent.driver, driving item): count=0  total=2
+UVM_INFO @ 20: run_objection [OBJTN_TRC] Object uvm_test_top.tb_env.in_agent.driver dropped 1 run_objection objection(s) (driving item): count=0  total=0
+UVM_INFO @ 20: run_objection [OBJTN_TRC] Object uvm_test_top.tb_env.in_agent.driver all_dropped 1 run_objection objection(s) (driving item): count=0  total=0
+UVM_INFO @ 20: run_objection [OBJTN_TRC] Object uvm_test_top.tb_env.in_agent subtracted 1 run_objection objection(s) from its total (dropped from source object , driving item): count=0  total=0
+UVM_INFO @ 20: run_objection [OBJTN_TRC] Object uvm_test_top.tb_env.in_agent subtracted 1 run_objection objection(s) from its total (all_dropped from source object , driving item): count=0  total=0
+UVM_INFO @ 20: run_objection [OBJTN_TRC] Object uvm_test_top.tb_env subtracted 1 run_objection objection(s) from its total (dropped from source object , driving item): count=0  total=0
+UVM_INFO @ 20: run_objection [OBJTN_TRC] Object uvm_test_top.tb_env subtracted 1 run_objection objection(s) from its total (all_dropped from source object , driving item): count=0  total=0
+UVM_INFO @ 20: run_objection [OBJTN_TRC] Object uvm_test_top subtracted 1 run_objection objection(s) from its total (dropped from source object uvm_test_top.tb_env.in_agent.driver, driving item): count=1  total=1
+UVM_INFO @ 20: run_objection [OBJTN_TRC] Object uvm_top subtracted 1 run_objection objection(s) from its total (dropped from source object uvm_test_top.tb_env.in_agent.driver, driving item): count=0  total=1
+UVM_INFO @ 20: run_objection [OBJTN_TRC] Object uvm_test_top.tb_env.in_agent.driver raised 1 run_objection objection(s) (driving item): count=1  total=1
+UVM_INFO @ 20: run_objection [OBJTN_TRC] Object uvm_test_top.tb_env.in_agent added 1 run_objection objection(s) to its total (raised from source object , driving item): count=0  total=1
+UVM_INFO @ 20: run_objection [OBJTN_TRC] Object uvm_test_top.tb_env added 1 run_objection objection(s) to its total (raised from source object , driving item): count=0  total=1
+UVM_INFO @ 20: run_objection [OBJTN_TRC] Object uvm_test_top added 1 run_objection objection(s) to its total (raised from source object uvm_test_top.tb_env.in_agent.driver, driving item): count=1  total=2
+UVM_INFO @ 20: run_objection [OBJTN_TRC] Object uvm_top added 1 run_objection objection(s) to its total (raised from source object uvm_test_top.tb_env.in_agent.driver, driving item): count=0  total=2
+UVM_ERROR feat_tb.sv(263) @ 25: uvm_test_top.tb_env.scoreboard [SCB/MISMATCH] data mismatch: act=5a exp=a5
+UVM_INFO @ 30: run_objection [OBJTN_TRC] Object uvm_test_top.tb_env.in_agent.driver dropped 1 run_objection objection(s) (driving item): count=0  total=0
+UVM_ERROR feat_tb.sv(48) @ 30: uvm_test_top.tb_env.in_agent.sequencer@@seq [SEQ/CHK] response data was not checked in this sequence
+UVM_INFO @ 30: run_objection [OBJTN_TRC] Object uvm_test_top.tb_env.in_agent.driver all_dropped 1 run_objection objection(s) (driving item): count=0  total=0
+UVM_INFO @ 30: run_objection [OBJTN_TRC] Object uvm_test_top.tb_env.in_agent subtracted 1 run_objection objection(s) from its total (dropped from source object , driving item): count=0  total=0
+UVM_INFO @ 30: run_objection [OBJTN_TRC] Object uvm_test_top.tb_env.in_agent subtracted 1 run_objection objection(s) from its total (all_dropped from source object , driving item): count=0  total=0
+UVM_INFO @ 30: run_objection [OBJTN_TRC] Object uvm_test_top.tb_env subtracted 1 run_objection objection(s) from its total (dropped from source object , driving item): count=0  total=0
+UVM_INFO @ 30: run_objection [OBJTN_TRC] Object uvm_test_top.tb_env subtracted 1 run_objection objection(s) from its total (all_dropped from source object , driving item): count=0  total=0
+UVM_INFO @ 30: run_objection [OBJTN_TRC] Object uvm_test_top subtracted 1 run_objection objection(s) from its total (dropped from source object uvm_test_top.tb_env.in_agent.driver, driving item): count=1  total=1
+UVM_INFO @ 30: run_objection [OBJTN_TRC] Object uvm_top subtracted 1 run_objection objection(s) from its total (dropped from source object uvm_test_top.tb_env.in_agent.driver, driving item): count=0  total=1
+UVM_INFO @ 50: run_objection [OBJTN_TRC] Object uvm_test_top dropped 1 run_objection objection(s) (main stimulus): count=0  total=0
+UVM_INFO @ 50: run_objection [OBJTN_TRC] Object uvm_test_top all_dropped 1 run_objection objection(s) (main stimulus): count=0  total=0
+UVM_INFO @ 50: run_objection [OBJTN_TRC] Object uvm_top subtracted 1 run_objection objection(s) from its total (dropped from source object uvm_test_top, main stimulus): count=0  total=0
+UVM_INFO @ 50: run_objection [OBJTN_TRC] Object uvm_top subtracted 1 run_objection objection(s) from its total (all_dropped from source object uvm_test_top, main stimulus): count=0  total=0
+UVM_ERROR feat_tb.sv(267) @ 50: uvm_test_top.tb_env.scoreboard [SCB/EMPTY] expected queue was never written
+UVM_INFO /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_report_server.svh(1009) @ 50: reporter [UVM/REPORT/SERVER] 
+--- UVM Report Summary ---
+
+** Report counts by severity
+UVM_INFO :  102
+UVM_WARNING :    6
+UVM_ERROR :    3
+UVM_FATAL :    0
+** Report counts by id
+[AGT/CFG]     1
+[CFGDB/GET]    45
+[CFGDB/SET]     6
+[MON/CFG]     2
+[NO_DPI_USED]     1
+[NO_VISIT_CHECK]     1
+[OBJTN_TRC]    45
+[RNTST]     1
+[SCB/EMPTY]     1
+[SCB/MISMATCH]     1
+[SEQ/CHK]     1
+[TB/NOTE]     1
+[UVM/COMP/NAMECHECK]     1
+[UVM/FACTORY/PRINT]     1
+[UVM/RELNOTES]     1
+[UVMTOP]     1
+[UVMTOPO]     1
+
+- /home/claude/ref/dl_uvm/uvm-core/src/base/uvm_root.svh:633: Verilog $finish
+- S i m u l a t i o n   R e p o r t: Verilator 5.54
+- Verilator: $finish at 50ps; walltime 0.051 s; speed 976.282 ps/s
+- Verilator: cpu 0.044 s on 1 threads; allocated 21 MB

@@ -1,0 +1,46 @@
+{"format":"uvm-topology","version":2,"nodes":[
+ {"path":"uvm_test_top","name":"uvm_test_top","type":"feat_test","base":"test","depth":0}
+,{"path":"uvm_test_top.tb_env","name":"tb_env","type":"feat_env","base":"comp","depth":1}
+,{"path":"uvm_test_top.tb_env.coverage","name":"coverage","type":"feat_coverage","base":"comp","depth":2}
+,{"path":"uvm_test_top.tb_env.coverage.analysis_imp","name":"analysis_imp","type":"uvm_analysis_imp","base":"port","depth":3,"dir":"imp","nfrom":0,"conn":[]}
+,{"path":"uvm_test_top.tb_env.in_agent","name":"in_agent","type":"feat_agent","base":"agent","depth":2,"active":"active"}
+,{"path":"uvm_test_top.tb_env.in_agent.ap","name":"ap","type":"uvm_analysis_port","base":"port","depth":3,"dir":"port","nfrom":1,"conn":[]}
+,{"path":"uvm_test_top.tb_env.in_agent.driver","name":"driver","type":"feat_driver_err","base":"driver","depth":3}
+,{"path":"uvm_test_top.tb_env.in_agent.driver.rsp_port","name":"rsp_port","type":"uvm_analysis_port","base":"port","depth":4,"dir":"port","nfrom":0,"conn":[]}
+,{"path":"uvm_test_top.tb_env.in_agent.driver.seq_item_port","name":"seq_item_port","type":"uvm_seq_item_pull_port","base":"port","depth":4,"dir":"port","nfrom":0,"conn":["uvm_test_top.tb_env.in_agent.sequencer.seq_item_export"]}
+,{"path":"uvm_test_top.tb_env.in_agent.monitor","name":"monitor","type":"feat_monitor_cov","base":"monitor","depth":3}
+,{"path":"uvm_test_top.tb_env.in_agent.monitor.ap","name":"ap","type":"uvm_analysis_port","base":"port","depth":4,"dir":"port","nfrom":0,"conn":["uvm_test_top.tb_env.in_agent.ap"]}
+,{"path":"uvm_test_top.tb_env.in_agent.sequencer","name":"sequencer","type":"uvm_sequencer","base":"sequencer","depth":3}
+,{"path":"uvm_test_top.tb_env.in_agent.sequencer.rsp_export","name":"rsp_export","type":"uvm_analysis_export","base":"port","depth":4,"dir":"export","nfrom":0,"conn":["uvm_test_top.tb_env.in_agent.sequencer.sqr_rsp_analysis_fifo.analysis_export"]}
+,{"path":"uvm_test_top.tb_env.in_agent.sequencer.seq_item_export","name":"seq_item_export","type":"uvm_seq_item_pull_imp","base":"port","depth":4,"dir":"imp","nfrom":1,"conn":[]}
+,{"path":"uvm_test_top.tb_env.out_agent","name":"out_agent","type":"feat_agent","base":"agent","depth":2,"active":"passive"}
+,{"path":"uvm_test_top.tb_env.out_agent.ap","name":"ap","type":"uvm_analysis_port","base":"port","depth":3,"dir":"port","nfrom":1,"conn":["uvm_test_top.tb_env.scoreboard.act_imp"]}
+,{"path":"uvm_test_top.tb_env.out_agent.monitor","name":"monitor","type":"feat_monitor_cov","base":"monitor","depth":3}
+,{"path":"uvm_test_top.tb_env.out_agent.monitor.ap","name":"ap","type":"uvm_analysis_port","base":"port","depth":4,"dir":"port","nfrom":0,"conn":["uvm_test_top.tb_env.out_agent.ap"]}
+,{"path":"uvm_test_top.tb_env.scoreboard","name":"scoreboard","type":"feat_scoreboard","base":"scoreboard","depth":2}
+,{"path":"uvm_test_top.tb_env.scoreboard.act_imp","name":"act_imp","type":"uvm_analysis_imp","base":"port","depth":3,"dir":"imp","nfrom":1,"conn":[]}
+,{"path":"uvm_test_top.tb_env.scoreboard.exp_fifo","name":"exp_fifo","type":"uvm_tlm_analysis_fifo #(T)","base":"comp","depth":3}
+,{"path":"uvm_test_top.tb_env.scoreboard.exp_fifo.analysis_export","name":"analysis_export","type":"uvm_analysis_imp","base":"port","depth":4,"dir":"imp","nfrom":0,"conn":[]}
+,{"path":"uvm_test_top.tb_env.scoreboard.exp_fifo.get_ap","name":"get_ap","type":"uvm_analysis_port","base":"port","depth":4,"dir":"port","nfrom":0,"conn":[]}
+,{"path":"uvm_test_top.tb_env.scoreboard.exp_fifo.get_peek_export","name":"get_peek_export","type":"uvm_get_peek_imp","base":"port","depth":4,"dir":"imp","nfrom":0,"conn":[]}
+,{"path":"uvm_test_top.tb_env.scoreboard.exp_fifo.put_ap","name":"put_ap","type":"uvm_analysis_port","base":"port","depth":4,"dir":"port","nfrom":0,"conn":[]}
+,{"path":"uvm_test_top.tb_env.scoreboard.exp_fifo.put_export","name":"put_export","type":"uvm_put_imp","base":"port","depth":4,"dir":"imp","nfrom":0,"conn":[]}
+,{"path":"uvm_test_top.tb_env.virtual_sequencer","name":"virtual_sequencer","type":"feat_virtual_sequencer","base":"sequencer","depth":2}
+,{"path":"uvm_test_top.tb_env.virtual_sequencer.rsp_export","name":"rsp_export","type":"uvm_analysis_export","base":"port","depth":3,"dir":"export","nfrom":0,"conn":["uvm_test_top.tb_env.virtual_sequencer.sqr_rsp_analysis_fifo.analysis_export"]}
+,{"path":"uvm_test_top.tb_env.virtual_sequencer.seq_item_export","name":"seq_item_export","type":"uvm_seq_item_pull_imp","base":"port","depth":3,"dir":"imp","nfrom":0,"conn":[]}
+],"regs":[
+ {"path":"regmodel","name":"regmodel","type":"feat_reg_block","base":"regblock","depth":0,"map":"reg_map","addr":"1000"}
+,{"path":"regmodel.ctrl","name":"ctrl","type":"feat_ctrl_reg","base":"reg","depth":1,"bits":32,"access":"RW","reset":"ff0020","addr":"1000"}
+,{"path":"regmodel.ctrl.enable","name":"enable","type":"uvm_reg_field","base":"regfield","depth":2,"lsb":0,"bits":1,"access":"RW","reset":"0"}
+,{"path":"regmodel.ctrl.mode","name":"mode","type":"uvm_reg_field","base":"regfield","depth":2,"lsb":4,"bits":3,"access":"RW","reset":"2"}
+,{"path":"regmodel.ctrl.irq_mask","name":"irq_mask","type":"uvm_reg_field","base":"regfield","depth":2,"lsb":16,"bits":8,"access":"RW","reset":"ff"}
+,{"path":"regmodel.status","name":"status","type":"feat_status_reg","base":"reg","depth":1,"bits":32,"access":"RO","reset":"0","addr":"1004"}
+,{"path":"regmodel.status.busy","name":"busy","type":"uvm_reg_field","base":"regfield","depth":2,"lsb":0,"bits":1,"access":"RO","reset":"0"}
+,{"path":"regmodel.status.err_code","name":"err_code","type":"uvm_reg_field","base":"regfield","depth":2,"lsb":8,"bits":4,"access":"RO","reset":"0"}
+,{"path":"regmodel.buf_mem","name":"buf_mem","type":"uvm_mem","base":"regmem","depth":1,"bits":32,"size":256,"access":"RW","addr":"1400"}
+,{"path":"regmodel.dma","name":"dma","type":"feat_dma_block","base":"regblock","depth":1,"map":"dma_map","addr":"1100"}
+,{"path":"regmodel.dma.dma_ctrl","name":"dma_ctrl","type":"feat_ctrl_reg","base":"reg","depth":2,"bits":32,"access":"RW","reset":"ff0020","addr":"1100"}
+,{"path":"regmodel.dma.dma_ctrl.enable","name":"enable","type":"uvm_reg_field","base":"regfield","depth":3,"lsb":0,"bits":1,"access":"RW","reset":"0"}
+,{"path":"regmodel.dma.dma_ctrl.mode","name":"mode","type":"uvm_reg_field","base":"regfield","depth":3,"lsb":4,"bits":3,"access":"RW","reset":"2"}
+,{"path":"regmodel.dma.dma_ctrl.irq_mask","name":"irq_mask","type":"uvm_reg_field","base":"regfield","depth":3,"lsb":16,"bits":8,"access":"RW","reset":"ff"}
+]}
