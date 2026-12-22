@@ -35,6 +35,7 @@ td.t{cursor:pointer;color:#1f5fbf;text-decoration:underline;white-space:nowrap}
 .tabs button{margin-right:4px;padding:4px 10px;border:1px solid #9fb3c8;background:#f0f4f8;border-radius:5px 5px 0 0;cursor:pointer}
 .tabs button.on{background:#fff;border-bottom-color:#fff;font-weight:bold}
 .view{display:none}.view.on{display:block}
+.dv{display:none}.dv.on{display:block}
 .chip{display:inline-block;padding:1px 8px;border-radius:9px;font-size:11px;margin:1px;border:1px solid #ccc}
 .legend span{margin-right:12px;font-size:12px}
 .schbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 0 6px;font-size:12px}
@@ -44,6 +45,9 @@ td.t{cursor:pointer;color:#1f5fbf;text-decoration:underline;white-space:nowrap}
 .schbar label{display:flex;align-items:center;gap:3px;cursor:pointer}
 svg g.nav{cursor:pointer}
 .schbar .hint{color:#6b7785}
+.schbar .dep{display:flex;align-items:center;gap:4px;margin-left:6px;padding-left:8px;border-left:1px solid #c9d3de}
+.schbar .dl{font:bold 12px monospace;min-width:44px;text-align:center}
+.schbar button:disabled{color:#b0b8c0;cursor:default;background:#fff}
 .schvp{overflow:auto;border:1px solid #dde3ea;resize:vertical;min-height:80px;box-sizing:border-box;cursor:grab;
        background:#fff}
 .schvp.drag{cursor:grabbing;user-select:none}
@@ -144,7 +148,7 @@ let schDrag=null;
 const schSbw=(()=>{const d=document.createElement('div');
   d.style.cssText='width:100px;height:100px;overflow:scroll;position:absolute;top:-9999px';
   document.body.appendChild(d); const w=d.offsetWidth-d.clientWidth; d.remove(); return w;})();
-function schVp(){return document.querySelector('.view.on .schvp');}
+function schVp(){return document.querySelector('.view.on .dv.on .schvp');}
 function schAuto(){const c=document.getElementById('schauto'); return !c||c.checked;}
 function schInnerW(vp){return vp.offsetWidth-2;}
 function schLabel(vp){const zp=document.getElementById('schzp'); if(zp&&vp) zp.textContent=Math.round(vp._z*100)+'%';}
@@ -190,12 +194,78 @@ document.addEventListener('keydown',ev=>{const tg=(ev.target&&ev.target.tagName)
   if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT'||ev.ctrlKey||ev.metaKey||ev.altKey) return;
   if(ev.key==='+'||ev.key==='='){schZoom(SCH.step); ev.preventDefault();}
   else if(ev.key==='-'){schZoom(1/SCH.step); ev.preventDefault();}
-  else if(ev.key==='0'){schFit(); ev.preventDefault();}});
+  else if(ev.key==='0'){schFit(); ev.preventDefault();}
+  else if(ev.key===']'){schDepth(1); ev.preventDefault();}
+  else if(ev.key==='['){schDepth(-1); ev.preventDefault();}});
+// hierarchy depth: every view has one pre-drawn diagram per depth (.dv), DEPTH.cur is clamped per view
+const DEPTH={cur:(()=>{const b=document.getElementById('schdepth'); return b?(+b.dataset.depth||1):1;})()};
+function schDepthShow(){const v=document.querySelector('.view.on'); if(!v) return;
+  const dv=Array.from(v.querySelectorAll('.dv')); const d=Math.max(1,Math.min(DEPTH.cur,dv.length));
+  dv.forEach((e,k)=>e.classList.toggle('on',k===d-1));
+  const lab=document.getElementById('schdl'); if(lab) lab.textContent=d+' / '+dv.length;
+  const lo=document.getElementById('schdlo'), hi=document.getElementById('schdhi');
+  if(lo) lo.disabled=d<=1; if(hi) hi.disabled=d>=dv.length;
+  const vp=schVp(); if(vp){schInit(vp); schLabel(vp);}}
+function schDepth(delta){const v=document.querySelector('.view.on'); if(!v) return;
+  const n=v.querySelectorAll('.dv').length; const d=Math.max(1,Math.min(DEPTH.cur,n));
+  DEPTH.cur=Math.max(1,Math.min(n,d+delta)); schDepthShow();}
 function showView(i){document.querySelectorAll('.view').forEach((v,k)=>v.classList.toggle('on',k===i));
   document.querySelectorAll('.tabs button').forEach((b,k)=>b.classList.toggle('on',k===i));
-  const vp=schVp(); if(vp){schInit(vp); schLabel(vp);}}
+  schDepthShow();}
 showView(0);
 """
+
+
+def depth_count( depth ):
+  """--depth value (int or 'max') -> the number of hierarchy levels to draw (1 = as before)."""
+  if( depth in (None, '') ):
+    return 1
+  if( str(depth).lower() in ('max', 'all') ):
+    return 99
+  return max(1, int(depth))
+
+
+def scope_views( session, depth, label ):
+  """[(name, [geometry at depth 1, 2, ...])] for every scope; deeper diagrams stop at the scope's own depth
+  and at the size limit of the GUI (schematic.build.MAX_BOXES)."""
+  from ..schematic.build import Expansion, depth_guard
+  views = []
+  if( session.design is None ):
+    return views
+  for path in session.scope_paths():
+    geos = [session.scope_geometry(path)]
+    for d in range(2, min(depth_count(depth), session.max_depth(path)) + 1):
+      exp = Expansion(d)
+      if( depth_guard(session, path, exp) ):
+        break
+      geos.append(session.scope_geometry(path, exp))
+    views.append((label(path), geos))
+  return views
+
+
+def depth_bar_html( views, depth ):
+  """Depth switch of the schematic bar ('' when every view has a single diagram)."""
+  most = max([len(g) for _, g in views] + [1])
+  if( most<=1 ):
+    return ''
+  return ('<span class="dep" id="schdepth" data-depth="%d" title="hierarchy levels drawn inside the module boxes '
+          '(keys [ and ])"><b>Depth</b><button id="schdlo" onclick="schDepth(-1)">&minus;</button>'
+          '<span class="dl" id="schdl">1 / 1</span><button id="schdhi" onclick="schDepth(1)">+</button></span>'
+          % min(depth_count(depth), most))
+
+
+def view_divs_html( views, colors, interactive ):
+  """One .view per tab, one .dv (diagram) per depth."""
+  out = []
+  for name, geos in views:
+    dvs = []
+    for k, geo in enumerate(geos):
+      svg = render_schematic_svg(geo, colors, None, None, interactive, hints='html')
+      vb = re.search(r"viewBox='0 0 ([0-9.]+) ([0-9.]+)'", svg)
+      dvs.append('<div class="dv" data-d="%d"><div class="schvp" data-w="%s" data-h="%s">%s</div></div>'
+                 % (k + 1, vb.group(1), vb.group(2), svg))
+    out.append('<div class="view">%s</div>' % ''.join(dvs))
+  return out
 
 
 # UPF statements: status of every statement, clauses active at the cursor time, live state tags.
@@ -439,19 +509,20 @@ def _table( headers, rows, row_class=None ):
   return '\n'.join(out)
 
 
-def build_report( session, title=None ):
+def build_report( session, title=None, depth=1 ):
+  """depth: hierarchy levels of the block diagrams (int or 'max'); the report can switch between 1 and depth."""
   pi = session.pi
   an = session.analysis
   colors = session.colors
   fmt = session.fmt_time
   title = title or 'UPF Power Viewer report - %s' % (pi.top_file.split('/')[-1])
-  views = []
-  if( session.design is not None ):
-    for path in session.scope_paths():
-      geo = session.scope_geometry(path)
-      name = session.design.find(path).module if path else session.design.top.module
-      views.append(('%s%s' % (name, ' [%s]' % path if path else ''), geo))
-  views.append(('Power network', session.power_network_geometry()))
+
+  def label( path ):
+    name = session.design.find(path).module if path else session.design.top.module
+    return '%s%s' % (name, ' [%s]' % path if path else '')
+
+  views = scope_views(session, depth, label)
+  views.append(('Power network', [session.power_network_geometry()]))
   start = 0
   if( an is not None ):
     viol = [v for v in an.violations if v.code!='SIGNAL_NOT_FOUND']
@@ -502,13 +573,11 @@ def build_report( session, title=None ):
                '<button onclick="schSet(1)" title="actual size">100%</button>'
                '<label title="the box shrinks / grows with the zoomed diagram, so zooming out moves the timeline up">'
                '<input type="checkbox" id="schauto" checked onchange="schAutoChanged()">Auto height</label>'
+               + depth_bar_html(views, depth) +
                '<span class="hint">only the diagram is scaled &middot; Ctrl+wheel: zoom &middot; drag: pan &middot; '
-               'drag the bottom-right corner of the box: maximum height &middot; keys + / - / 0</span></div>')
-  for name, geo in views:
-    svg = render_schematic_svg(geo, colors, None, None, True, hints='html')
-    vb = re.search(r"viewBox='0 0 ([0-9.]+) ([0-9.]+)'", svg)
-    parts.append('<div class="view"><div class="schvp" data-w="%s" data-h="%s">%s</div></div>'
-                 % (vb.group(1), vb.group(2), svg))
+               'drag the bottom-right corner of the box: maximum height &middot; keys + / - / 0'
+               + (' &middot; [ / ]: depth' if depth_bar_html(views, depth) else '') + '</span></div>')
+  parts.extend(view_divs_html(views, colors, True))
   parts.append('</section>')
   if( an is not None ):
     parts.append('<section><h2>Power timeline (click to move the cursor)</h2><div class="scroll">%s</div></section>'
@@ -633,7 +702,7 @@ def _coverage_sections( session, fmt ):
           % (hit, tot, ''.join(srows), ''.join(trows) or '<tr><td colspan=5>none</td></tr>')]
 
 
-def write_report( session, path, title=None ):
+def write_report( session, path, title=None, depth=1 ):
   with open(path, 'w', encoding='utf-8') as fh:
-    fh.write(build_report(session, title))
+    fh.write(build_report(session, title, depth))
   return path

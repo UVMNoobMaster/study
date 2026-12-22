@@ -2,15 +2,17 @@
 
 import math
 
-from PySide6.QtCore import QPointF, QRectF, Qt, Signal
+from PySide6.QtCore import QPointF, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QBrush, QColor, QFontDatabase, QKeySequence, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import (QGraphicsPathItem, QGraphicsRectItem, QGraphicsScene, QGraphicsSimpleTextItem,
-                               QGraphicsView, QHBoxLayout, QLabel, QSpinBox, QStyle, QToolButton, QVBoxLayout, QWidget)
+                               QGraphicsView, QHBoxLayout, QLabel, QMenu, QSizePolicy, QSpinBox, QStyle, QToolButton,
+                               QVBoxLayout, QWidget)
 
-from ..render.style import (ISO_FILL, ISO_STROKE, LS_FILL, LS_STROKE, STATE_FILL, STATE_TEXT, WIRE_COLORS,
-                            wire_width)
+from ..render.style import (ISO_FILL, ISO_STROKE, LS_FILL, LS_STROKE, OPEN_RULE, STATE_FILL, STATE_TEXT, WIRE_COLORS,
+                            open_fill, wire_width)
 from ..ja import schematic as tips
-from ..schematic.layout import scope_label_anchor
+from ..schematic.build import Expansion
+from ..schematic.layout import HEADER, PIN_PITCH, open_boxes, pin_text, scope_label_anchor
 
 
 def wire_color( wire ):
@@ -83,8 +85,19 @@ class NodeItem( QGraphicsRectItem ):
   def mouseDoubleClickEvent( self, ev ):
     path = self.node.meta.get('path')
     if( path is not None and self.node.kind=='inst' ):
-      self.view.openScope.emit(path)
+      view = self.view
+      QTimer.singleShot(0, lambda: view.openScope.emit(path))     # the scene is rebuilt: leave this event first
+      ev.accept()
+      return
     super().mouseDoubleClickEvent(ev)
+
+  def contextMenuEvent( self, ev ):
+    menu = self.view.node_menu(self.node)
+    if( menu is not None ):
+      menu.exec(ev.screenPos())
+      ev.accept()
+      return
+    super().contextMenuEvent(ev)
 
   def hoverEnterEvent( self, ev ):
     self.setPen(QPen(QColor('#E69138'), 2.4))
@@ -92,6 +105,56 @@ class NodeItem( QGraphicsRectItem ):
 
   def hoverLeaveEvent( self, ev ):
     self.setPen(QPen(QColor('#000000'), 1.3))
+    super().hoverLeaveEvent(ev)
+
+
+class ToggleItem( QGraphicsRectItem ):
+  """Small + / - square on a module box: draw its inside open in place / close it again."""
+
+  SIZE = 11.0
+
+  def __init__( self, node, view, x, y ):
+    super().__init__(x, y, self.SIZE, self.SIZE)
+    self.node = node
+    self.view = view
+    self.opened = bool(node.meta.get('expanded'))
+    self.setPen(QPen(QColor('#4A5A6A'), 0.9))
+    self.setBrush(QBrush(QColor('#FFFFFF')))
+    self.setCursor(Qt.PointingHandCursor)
+    self.setAcceptHoverEvents(True)
+    self.setZValue(6)
+    path = QPainterPath()
+    c = self.SIZE / 2.0
+    path.moveTo(x + 2.5, y + c)
+    path.lineTo(x + self.SIZE - 2.5, y + c)
+    if( not self.opened ):
+      path.moveTo(x + c, y + 2.5)
+      path.lineTo(x + c, y + self.SIZE - 2.5)
+    mark = QGraphicsPathItem(path, self)
+    mark.setPen(QPen(QColor('#1F3B5B'), 1.4))
+    mark.setAcceptedMouseButtons(Qt.NoButton)
+    where = node.meta.get('path', '')
+    self.setToolTip(('クリック: %s をたたむ (箱の中を隠す)' if self.opened else
+                     'クリック: %s の中をこの図の中で展開する (1 階層)\n右クリック: ほかの操作 (下をすべて展開 など)') % where)
+
+  def mousePressEvent( self, ev ):
+    if( ev.button()==Qt.LeftButton ):
+      path = self.node.meta.get('path', '')
+      view = self.view
+      QTimer.singleShot(0, lambda: view.toggleExpand.emit(path))    # the scene is rebuilt: leave this event first
+      ev.accept()
+      return
+    super().mousePressEvent(ev)
+
+  def mouseDoubleClickEvent( self, ev ):
+    ev.accept()                 # a quick second click is not "open the module"
+
+  def hoverEnterEvent( self, ev ):
+    self.setBrush(QBrush(QColor('#FFE8CC')))
+    super().hoverEnterEvent(ev)
+
+  def hoverLeaveEvent( self, ev ):
+    self.setBrush(QBrush(QColor('#FFFFFF')))
     super().hoverLeaveEvent(ev)
 
 
@@ -153,6 +216,8 @@ class SchematicView( QGraphicsView ):
   openScope = Signal(str)
   zoomChanged = Signal(float)
   cellActivated = Signal(str, str)   # double-click on a UPF cell / badge: kind (iso, ls, ret, switch), strategy key
+  toggleExpand = Signal(str)         # + / - of a box: draw this instance open / closed in place
+  expandBelow = Signal(str)          # open this instance and everything below it
 
   MIN_ZOOM = 0.05
   MAX_ZOOM = 8.0
@@ -185,6 +250,7 @@ class SchematicView( QGraphicsView ):
     self.dyn_tips = []        # (item, function(state) -> tooltip): tooltips that show the state at the cursor
     self.wire_items = []
     self.clock_items = []     # (clock name, item, normal pen): SDC clock tags / badges
+    self.toggle_items = {}    # instance path -> ToggleItem (+ / - of the boxes)
     self._decos_at = {}
 
   # ----- building ------------------------------------------------------------------
@@ -205,8 +271,12 @@ class SchematicView( QGraphicsView ):
       label = geo.frame_title + ('   {%s}' % geo.frame_meta['domain_label'] if geo.frame_meta.get('domain_label') else '')
       ft = _text(sc, fx + 8, fy + 11, label, 9.5, stroke.name(), True)
       ft.setToolTip(tips.frame_tip(geo))
+    boxes = open_boxes(geo)
+    open_ids = set(n.id for n in boxes)
+    for node in boxes:
+      self._add_open_box(node)
     for node in geo.nodes.values():
-      if( node.kind not in ('inst', 'switch', 'domain', 'supply') ):
+      if( node.kind not in ('inst', 'switch', 'domain', 'supply') or node.id in open_ids ):
         continue
       dname = node.meta.get('domain', '')
       stroke, fill = self.colors.get(dname, ('#888888', '#F2F2F2'))
@@ -245,7 +315,8 @@ class SchematicView( QGraphicsView ):
         lt = _text(sc, s.x1 - 3, s.y1, s.label, 7.0, '#555555', anchor='right')
       lt.setToolTip(tips.stub_tip(s))
     for node in geo.nodes.values():
-      self._add_node(node)
+      if( node.id not in open_ids ):
+        self._add_node(node)
     for d in geo.decos:
       self._add_deco(d)
     self.time_label = _text(sc, geo.width - 10, 16, 't', 9.5, '#B45F06', True, 'right')
@@ -258,8 +329,105 @@ class SchematicView( QGraphicsView ):
     if( not keep_view ):
       self.fit()
 
+  def _add_open_box( self, node ):
+    """A box that shows its inside: halo, background, title band (state colour), title, badges, - button."""
+    sc = self.scene()
+    nest = min(int(node.meta.get('nest', 0) or 0), 8)
+    z0 = -9.0 + 0.4 * nest
+    dname = node.meta.get('domain', '')
+    stroke, fill = self.colors.get(dname, ('#888888', '#F2F2F2'))
+    path = QPainterPath()
+    path.addRoundedRect(QRectF(node.x - 6, node.y - 6, node.w + 12, node.h + 12), 7, 7)
+    halo = sc.addPath(path, QPen(QColor(stroke), 1.2), QBrush(QColor(fill)))
+    halo.setZValue(z0)
+    halo.setToolTip(tips.halo_tip(node))
+    box = NodeItem(node, self)
+    box.setBrush(QBrush(QColor(open_fill(nest))))
+    box.setZValue(z0 + 0.1)
+    sc.addItem(box)
+    self.dyn_tips.append((box, lambda st, n=node: tips.node_tip(n, st)))
+    band = sc.addRect(node.x + 0.65, node.y + 0.65, node.w - 1.3, HEADER - 0.65, QPen(Qt.NoPen),
+                      QBrush(QColor('#FFFFFF')))
+    band.setZValue(z0 + 0.2)
+    band.setAcceptedMouseButtons(Qt.NoButton)     # clicks reach the box (double-click: open the module)
+    band.setToolTip(tips.node_tip(node))
+    self.dyn_tips.append((band, lambda st, n=node: tips.node_tip(n, st)))
+    rule = sc.addLine(node.x, node.y + HEADER, node.x + node.w, node.y + HEADER, QPen(QColor(OPEN_RULE), 0.8))
+    rule.setZValue(z0 + 0.25)
+    if( dname ):
+      self.dom_rects.append((dname, band))
+      hatch = sc.addRect(node.x + 0.65, node.y + 0.65, node.w - 1.3, HEADER - 0.65, QPen(Qt.NoPen),
+                         QBrush(QColor('#8A9099'), Qt.BDiagPattern))
+      hatch.setZValue(z0 + 0.3)
+      hatch.setVisible(False)
+      hatch.setAcceptedMouseButtons(Qt.NoButton)
+      self.dom_hatch.append((dname, hatch))
+      st = _text(sc, node.x + node.w - 8, node.y + 25, 'OFF', 9.5, '#7F7F7F', True, 'right')
+      st.setText('')
+      st.setZValue(4)
+      self.dom_text.append((dname, st, node.x + node.w - 8))
+      self.dyn_tips.append((st, lambda state, d=dname: tips.state_tip(d, (state or {}).get('domain:' + d))))
+    tx = node.x + 8 + ToggleItem.SIZE
+    t = _text(sc, tx, node.y + 10, node.title, 8.6, '#111111', True)
+    t.setZValue(4)
+    t.setAcceptedMouseButtons(Qt.NoButton)
+    if( node.subtitle ):
+      t2 = _text(sc, tx, node.y + 23, node.subtitle, 7.4, self.colors.get(dname, ('#666666', ''))[0])
+      t2.setZValue(4)
+      t2.setAcceptedMouseButtons(Qt.NoButton)
+    self._add_badges(node)
+    path_ = node.meta.get('path', '')
+    tog = ToggleItem(node, self, node.x + 4, node.y + 4)
+    sc.addItem(tog)
+    self.toggle_items[path_] = tog
+
+  def _add_edge_port( self, node ):
+    """Name of a port on the edge of an open box (the box pin outside, the wire inside)."""
+    pin = (node.outputs or node.inputs)[0]
+    side = 'out' if node.kind=='port_in' else 'in'
+    tip = tips.edge_port_tip(node, self._decos_at.get((node.id, pin.name, side), []))
+    y = node.y + PIN_PITCH / 2.0
+    if( node.kind=='port_in' ):
+      t = _text(self.scene(), node.x + 6 + node.in_deco * 28, y, pin_text(pin), 7.4)
+    else:
+      t = _text(self.scene(), node.x + node.w - 6 - node.out_deco * 28, y, pin_text(pin), 7.4, anchor='right')
+    t.setZValue(4)
+    t.setToolTip(tip)
+
+  def _add_badges( self, node ):
+    sc = self.scene()
+    bx = node.x + node.w - 4
+    for b in node.meta.get('badges', []):
+      bx -= 30
+      fill = getattr(b, 'fill', None) or '#FFF2CC'
+      stroke = getattr(b, 'stroke', None) or '#7F6000'
+      r = sc.addRect(bx, node.y + 4, 28, 13, QPen(QColor(stroke), 0.8), QBrush(QColor(fill)))
+      r.setZValue(5)
+      nav = getattr(b, 'nav', None)
+      r.setToolTip(tips.badge_tip(b))
+      txt = _text(sc, bx + 14, node.y + 10.5, b.kind, 6.4, '#222222', anchor='center')
+      txt.setZValue(6)
+      txt.setAcceptedMouseButtons(Qt.NoButton)
+      if( not nav ):
+        self.dyn_tips.append((r, lambda st, bb=b: tips.badge_tip(bb, st)))
+      if( nav ):
+        self.upf_items[r] = tuple(nav)
+        self.deco_items.append((nav[1], r, QPen(r.pen())))
+        if( nav[0]=='clock' ):
+          self.clock_items.append((nav[1], r, QPen(r.pen())))
+        continue
+      self.upf_items[r] = ('switch' if b.kind=='PSW' else 'ret', b.detail.get('key', ''))
+      self.deco_items.append((b.detail.get('key', ''), r, QPen(r.pen())))
+      if( b.kind=='PSW' ):
+        self.psw_badges.append((b.detail.get('key', ''), r, txt))
+      else:
+        self.ret_badges.append((b.detail.get('key', ''), r, txt))
+
   def _add_node( self, node ):
     sc = self.scene()
+    if( node.kind in ('port_in', 'port_out') ):
+      self._add_edge_port(node)
+      return
     if( node.kind in ('upf_in', 'upf_out') ):
       path = QPainterPath()
       path.addRoundedRect(QRectF(node.x, node.y + 1, node.w, node.h - 2), 8, 8)
@@ -316,32 +484,11 @@ class SchematicView( QGraphicsView ):
       color = self.colors.get(dname, ('#666666', ''))[0]
       t2 = _text(sc, node.x + 6, node.y + 23, node.subtitle, 7.4, color)
       t2.setZValue(4)
-    bx = node.x + node.w - 4
-    for b in node.meta.get('badges', []):
-      bx -= 30
-      fill = getattr(b, 'fill', None) or '#FFF2CC'
-      stroke = getattr(b, 'stroke', None) or '#7F6000'
-      r = sc.addRect(bx, node.y + 4, 28, 13, QPen(QColor(stroke), 0.8), QBrush(QColor(fill)))
-      r.setZValue(5)
-      nav = getattr(b, 'nav', None)
-      r.setToolTip(tips.badge_tip(b))
-      txt = _text(sc, bx + 14, node.y + 10.5, b.kind, 6.4, '#222222', anchor='center')
-      txt.setZValue(6)
-      txt.setAcceptedMouseButtons(Qt.NoButton)
-      if( not nav ):
-        self.dyn_tips.append((r, lambda st, bb=b: tips.badge_tip(bb, st)))
-      if( nav ):
-        self.upf_items[r] = tuple(nav)
-        self.deco_items.append((nav[1], r, QPen(r.pen())))
-        if( nav[0]=='clock' ):
-          self.clock_items.append((nav[1], r, QPen(r.pen())))
-        continue
-      self.upf_items[r] = ('switch' if b.kind=='PSW' else 'ret', b.detail.get('key', ''))
-      self.deco_items.append((b.detail.get('key', ''), r, QPen(r.pen())))
-      if( b.kind=='PSW' ):
-        self.psw_badges.append((b.detail.get('key', ''), r, txt))
-      else:
-        self.ret_badges.append((b.detail.get('key', ''), r, txt))
+    self._add_badges(node)
+    if( node.kind=='inst' and node.meta.get('expandable') ):
+      tog = ToggleItem(node, self, node.x + 4, node.y + node.h - 4 - ToggleItem.SIZE)
+      sc.addItem(tog)
+      self.toggle_items[node.meta.get('path', '')] = tog
     in_off = 6 + node.in_deco * 28
     out_off = 6 + node.out_deco * 28
     for p in node.inputs:
@@ -520,7 +667,7 @@ class SchematicView( QGraphicsView ):
     super().wheelEvent(ev)
 
   def mouseDoubleClickEvent( self, ev ):
-    item = self.itemAt(ev.pos())
+    item = self.itemAt(ev.position().toPoint() if hasattr(ev, 'position') else ev.pos())
     if( item is not None and item in self.upf_items ):
       kind, key = self.upf_items[item]
       self.cellActivated.emit(kind, key)
@@ -570,6 +717,64 @@ class SchematicView( QGraphicsView ):
         return True
     return False
 
+  def inst_node( self, path ):
+    if( self.geo is None ):
+      return None
+    return self.geo.nodes.get('i:' + path) if path else None
+
+  def anchor_of( self, path ):
+    """Viewport position of the top-left corner of the box of path (None when not shown)."""
+    node = self.inst_node(path)
+    if( node is None ):
+      return None
+    return self.mapFromScene(QPointF(node.x, node.y))
+
+  def remember( self, path ):
+    """Before a re-layout: where the box of path is, and which part of the diagram is on the screen."""
+    node = self.inst_node(path)
+    if( node is None ):
+      return None
+    return (path, node.x, node.y, self.mapToScene(self.viewport().rect()).boundingRect())
+
+  def keep_in_place( self, memo ):
+    """After a re-layout (same zoom): show the box of memo at the same place on the screen.
+
+    The scene rectangle grows by the visible part when needed, so the view neither recentres a smaller
+    diagram nor stops at its edge.
+    """
+    if( memo is None ):
+      return False
+    path, x0, y0, visible = memo
+    node = self.inst_node(path)
+    if( node is None ):
+      return False
+    target = visible.translated(node.x - x0, node.y - y0)
+    sc = self.scene()
+    sc.setSceneRect(sc.sceneRect().united(target))
+    self.centerOn(target.center())
+    return True
+
+  def node_menu( self, node ):
+    """Right-click menu of a module box (None for other boxes)."""
+    path = node.meta.get('path')
+    if( node.kind!='inst' or path is None ):
+      return None
+    menu = QMenu(self)
+
+    def later( signal ):
+      return lambda *_: QTimer.singleShot(0, lambda: signal.emit(path))   # the scene is rebuilt afterwards
+
+    if( node.meta.get('expanded') ):
+      menu.addAction('この箱をたたむ (中を隠す)').triggered.connect(later(self.toggleExpand))
+    elif( node.meta.get('expandable') ):
+      menu.addAction('この中を図の中で展開 (1 階層)').triggered.connect(later(self.toggleExpand))
+    if( node.meta.get('expandable') ):
+      menu.addAction('この中を下まですべて展開').triggered.connect(later(self.expandBelow))
+    if( node.meta.get('has_children') ):
+      menu.addSeparator()
+      menu.addAction('このモジュールの階層へ移動 (ダブルクリック)').triggered.connect(later(self.openScope))
+    return menu if menu.actions() else None
+
   def render_png( self, path, scale=2.0 ):
     from PySide6.QtGui import QImage
     rect = self.scene().sceneRect()
@@ -593,9 +798,17 @@ class SchematicPane( QWidget ):
 
   heightRequest = Signal(int)    # preferred pane height for the current zoom
   expandRequest = Signal()       # make the pane as tall as allowed before fitting
+  expansionChanged = Signal(str)  # how deep the diagram shows the hierarchy changed ('' = all, else the toggled box)
+  limitReached = Signal(str)      # a deeper diagram was refused / limited (message for the status bar)
 
   def __init__( self, parent=None ):
     super().__init__(parent)
+    self.expansion = Expansion()
+    self.scope_path = None         # scope of the diagram (None: no hierarchy, e.g. the power network)
+    self.max_depth = 1
+    self.guard = None              # fn(scope, Expansion) -> None or a message: refuse diagrams that are too large
+    self.paths_below = None        # fn(path) -> the instances to open for "open everything below"
+    self.message = ''              # why the last change was refused / limited
     self.view = SchematicView()
     self.bar = QWidget()
     self.bar.setObjectName('schbar')
@@ -617,6 +830,19 @@ class SchematicPane( QWidget ):
                                  '(ペインの下のバーをドラッグすると最大の高さを決められます)', self._auto_toggled)
     self.act_auto.setCheckable(True)
     self.act_auto.setChecked(True)
+    # text = menu entry, icon text = button of the bar
+    self.act_depth_less = self._action('1 階層浅く', '表示する階層を 1 つ浅くする ([)\n'
+                                       '(個別に開いた箱も閉じます)', self.depth_less, ['['])
+    self.act_depth_less.setIconText('\u2212')
+    self.act_depth_more = self._action('1 階層深く (箱の中を描く)', '表示する階層を 1 つ深くする (])\n'
+                                       '箱の中に、その下の階層のモジュールと配線を描きます', self.depth_more, [']'])
+    self.act_depth_more.setIconText('+')
+    self.act_depth_all = self._action('一番下まですべて展開', '一番下の階層まで箱の中に描く (Ctrl+])', self.depth_all,
+                                      ['Ctrl+]'])
+    self.act_depth_all.setIconText('すべて展開')
+    self.act_depth_one = self._action('1 階層だけに戻す', '1 階層だけ表示する (いままでの表示、Ctrl+[)', self.depth_one,
+                                      ['Ctrl+['])
+    self.act_depth_one.setIconText('1 階層')
     hb.addWidget(self._button(self.act_zoom_out, 26))
     self.spin = QSpinBox()
     self.spin.setRange(int(SchematicView.MIN_ZOOM * 100), int(SchematicView.MAX_ZOOM * 100))
@@ -629,10 +855,28 @@ class SchematicPane( QWidget ):
     hb.addWidget(self._button(self.act_zoom_in, 26))
     for act in (self.act_fit, self.act_fit_width, self.act_100, self.act_auto):
       hb.addWidget(self._button(act))
-    hint = QLabel('Ctrl+ホイール: 拡大・縮小   ドラッグ: 移動   ダブルクリック: モジュールを開く   下のバー: ペインの高さ')
+    sep = QLabel('|')
+    sep.setStyleSheet('color:#B8C2CC;padding:0 4px')
+    hb.addWidget(sep)
+    lab = QLabel('階層')
+    lab.setStyleSheet('font-weight:bold;color:#1F3B5B')
+    lab.setToolTip('ブロック図に描く階層の深さ: 1 = 子のモジュールだけ (いままでの表示)、2 = 子の箱の中に孫も描く …')
+    hb.addWidget(lab)
+    hb.addWidget(self._button(self.act_depth_less, 26))
+    self.depth_label = QLabel('')
+    self.depth_label.setMinimumWidth(62)
+    self.depth_label.setAlignment(Qt.AlignCenter)
+    hb.addWidget(self.depth_label)
+    hb.addWidget(self._button(self.act_depth_more, 26))
+    hb.addWidget(self._button(self.act_depth_all))
+    hb.addWidget(self._button(self.act_depth_one))
+    hint = QLabel('Ctrl+ホイール: 拡大・縮小   ドラッグ: 移動   ダブルクリック: モジュールを開く   箱の＋ / −: その場で展開 / たたむ'
+                  '   下のバー: ペインの高さ')
     hint.setStyleSheet('color:#6B7785')
+    hint.setMinimumWidth(0)
+    hint.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
     hb.addStretch(1)
-    hb.addWidget(hint)
+    hb.addWidget(hint, 100)
     lay = QVBoxLayout(self)
     lay.setContentsMargins(0, 0, 0, 0)
     lay.setSpacing(0)
@@ -640,7 +884,112 @@ class SchematicPane( QWidget ):
     lay.addWidget(self.view, 1)
     self.view.zoomChanged.connect(self._zoomed)
     self.spin.valueChanged.connect(lambda v: self.view.set_zoom(v / 100.0))
+    self.view.toggleExpand.connect(self.toggle)
+    self.view.expandBelow.connect(self.open_below)
     self.max_view_height = None
+    self._update_depth()
+
+  # ----- hierarchy depth ---------------------------------------------------------------------------
+  def set_scope( self, path, max_depth=1 ):
+    """The diagram now shows scope path (None: a diagram without hierarchy, e.g. the power network)."""
+    self.scope_path = path
+    self.max_depth = max(1, int(max_depth or 1))
+    self._update_depth()
+
+  def _level( self, path ):
+    """1 = child of the scope shown, 2 = grandchild, ... (from the drawn box: generate blocks put '/' in names)."""
+    node = self.view.inst_node(path)
+    if( node is not None and node.meta.get('level') ):
+      return int(node.meta['level'])
+    base = self.scope_path or ''
+    rel = path[len(base) + 1:] if base else path
+    return rel.count('/') + 1
+
+  def _commit( self, exp, toggled='' ):
+    if( self.scope_path is None ):
+      return False
+    msg = self.guard(self.scope_path, exp) if self.guard is not None else None
+    if( msg ):
+      self.message = msg
+      self.limitReached.emit(msg)
+      return False
+    self.message = ''
+    self.expansion = exp
+    self._update_depth()
+    self.expansionChanged.emit(toggled)
+    return True
+
+  def depth_more( self ):
+    e = self.expansion
+    if( e.depth>=self.max_depth ):
+      return False
+    return self._commit(Expansion(e.depth + 1, e.opened, ()))
+
+  def depth_less( self ):
+    e = self.expansion
+    if( e.depth<=1 and not e.opened ):
+      return False
+    return self._commit(Expansion(max(1, e.depth - 1), (), e.closed))
+
+  def depth_all( self ):
+    """As deep as the scope goes (or as deep as the guard allows)."""
+    for d in range(self.max_depth, 0, -1):
+      exp = Expansion(d)
+      ok = self.guard is None or self.scope_path is None or not self.guard(self.scope_path, exp)
+      if( ok ):
+        done = self._commit(exp)
+        if( d<self.max_depth ):
+          self.message = '図が大きくなりすぎるため、深さ %d までにしました (最大 %d)' % (d, self.max_depth)
+          self.limitReached.emit(self.message)
+        return done
+    return False
+
+  def depth_one( self ):
+    return self._commit(Expansion(1))
+
+  def toggle( self, path ):
+    """+ / - of one box: open it in place (whatever the depth) or close it."""
+    e = self.expansion
+    level = self._level(path)
+    opened = set(e.opened)
+    closed = set(e.closed)
+    if( e.is_open(path, level) ):
+      opened.discard(path)
+      if( level<e.depth ):
+        closed.add(path)
+    else:
+      closed.discard(path)
+      if( level>=e.depth ):
+        opened.add(path)
+    return self._commit(Expansion(e.depth, opened, closed), path)
+
+  def open_below( self, paths ):
+    """Open the given boxes (a path or a list: an instance and everything below it)."""
+    if( isinstance(paths, str) ):
+      paths = self.paths_below(paths) if self.paths_below is not None else [paths]
+    paths = list(paths)
+    e = self.expansion
+    exp = Expansion(e.depth, set(e.opened) | set(paths), set(e.closed) - set(paths))
+    return self._commit(exp, paths[0] if paths else '')
+
+  def _update_depth( self ):
+    e = self.expansion
+    has_scope = self.scope_path is not None
+    extra = len(e.opened) + len(e.closed)
+    self.depth_label.setText(('深さ %d / %d%s' % (min(e.depth, self.max_depth), self.max_depth, ' *' if extra else ''))
+                             if has_scope else '-')
+    self.depth_label.setToolTip('表示している階層の深さ / この階層から下の最大の深さ%s\n'
+                                '[ / ]: 浅く / 深く   箱の左下の＋: その箱だけ展開   左上の−: たたむ'
+                                % ('\n* = 個別に展開 / たたんだ箱が %d 個あります' % extra if extra else ''))
+    self.act_depth_more.setEnabled(has_scope and e.depth<self.max_depth)
+    self.act_depth_less.setEnabled(has_scope and (e.depth>1 or bool(e.opened)))
+    self.act_depth_all.setEnabled(has_scope and self.max_depth>1)
+    self.act_depth_one.setEnabled(has_scope and not e.is_default())
+
+  def content_changed( self ):
+    """The diagram was replaced without fitting (a box opened / closed): follow it with the auto height."""
+    if( self.auto_height ):
+      self.heightRequest.emit(self.preferred_height())
 
   def _action( self, text, tip, slot, keys=() ):
     act = QAction(text, self)

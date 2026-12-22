@@ -376,9 +376,12 @@ class SdcPlan:
 
 class SdcScopeView( ScopeView ):
 
-  def __init__( self, design, plan, scope_path, bundle=True ):
-    super().__init__(design, plan, scope_path, None, None, bundle)
+  def __init__( self, design, plan, scope_path, bundle=True, expansion=None, nested=False, level=0 ):
+    super().__init__(design, plan, scope_path, None, None, bundle, expansion, nested, level)
     self._annotate()
+
+  def _nested_view( self, path ):
+    return SdcScopeView(self.design, self.plan, path, self.bundle, self.expansion, True, self.level + 1)
 
   def _dom_label( self, path ):
     clocks = self.plan.inst_clocks.get(path, [])

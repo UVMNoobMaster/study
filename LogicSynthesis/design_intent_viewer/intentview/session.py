@@ -11,7 +11,7 @@ from .power.cells import plan_cells
 from .power.coverage import coverage_summary, power_state_coverage
 from .power.supply import SupplyNetwork
 from .render.style import domain_colors
-from .schematic.build import PowerNetworkView, ScopeView
+from .schematic.build import PowerNetworkView, ScopeView, geo_cache_put, max_depth, visible_instances
 from .upf.builder import load_upf
 from .wave import format_time, open_wave
 
@@ -281,12 +281,21 @@ class Session:
         out.append(node.path)
     return out
 
-  def scope_geometry( self, path ):
-    key = ('scope', path, self.cfg.bundle_buses)
+  def scope_geometry( self, path, expansion=None ):
+    """Block diagram of one scope; expansion (schematic.build.Expansion): how deep the hierarchy is drawn."""
+    exp = expansion if (expansion is not None and not expansion.is_default()) else None
+    key = ('scope', path, self.cfg.bundle_buses, exp.key(path) if exp is not None else None)
     if( key not in self._geo_cache ):
-      view = ScopeView(self.design, self.plan, path, self.pi, self.network, bundle=self.cfg.bundle_buses)
-      self._geo_cache[key] = view.geometry()
+      view = ScopeView(self.design, self.plan, path, self.pi, self.network, bundle=self.cfg.bundle_buses, expansion=exp)
+      geo_cache_put(self._geo_cache, key, view.geometry(), exp is not None)
     return self._geo_cache[key]
+
+  def max_depth( self, path ):
+    """Deepest useful hierarchy depth of the block diagram of path (1 = only its children)."""
+    return max_depth(self.design.find(path)) if self.design is not None else 1
+
+  def visible_instances( self, path, expansion ):
+    return visible_instances(self.design.find(path), expansion) if self.design is not None else 0
 
   def power_network_geometry( self ):
     key = ('pnet',)

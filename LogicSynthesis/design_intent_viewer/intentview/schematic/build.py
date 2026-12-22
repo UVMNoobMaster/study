@@ -2,14 +2,16 @@
 
 * scope view    : one hierarchy level (children of an instance), ports on
                   the frame, isolation / level shifter cells on the domain
-                  boundary ports, retention / power switch badges
+                  boundary ports, retention / power switch badges.  With an
+                  Expansion, children can be drawn open: their box shows the
+                  next hierarchy level inside (recursively, nested boxes)
 * power network : supply ports -> power switches -> power domains
 """
 
 import re
 from collections import OrderedDict
 
-from .layout import Decoration, LNet, LNode, LPin, layout
+from .layout import PIN_PITCH, TOGGLE_W, Decoration, LNet, LNode, LPin, embed, layout, text_width
 
 _CLK_RE = re.compile(r'(^|_)(clk|clock|ck)(_|\d|$)|clk', re.I)
 _RST_RE = re.compile(r'(^|_)(rst|reset|res|por)(_|n|b|\d|$)', re.I)
@@ -84,10 +86,120 @@ def _short_usage( usage ):
   return text if len(text)<=40 else text[:38] + '..'
 
 
-class ScopeView:
-  """Layout input for the children of one design scope."""
+def expandable( inst ):
+  """An instance whose box can show its inside: it has children and is not a black box."""
+  return inst is not None and bool(inst.children) and not getattr(inst, 'black_box', False)
 
-  def __init__( self, design, plan, scope_path, pi=None, network=None, bundle=True ):
+
+class Expansion:
+  """How deep a block diagram shows the hierarchy below its scope.
+
+  depth 1 = the children of the scope as boxes (the classic one-level view), depth 2 = the children that
+  have children are drawn open with their own children inside, and so on.  ``opened`` / ``closed`` are
+  instance paths drawn open / closed whatever the depth (the GUI's per-box + / - buttons).
+  """
+
+  def __init__( self, depth=1, opened=(), closed=() ):
+    self.depth = max(1, int(depth))
+    self.opened = frozenset(opened)
+    self.closed = frozenset(p for p in closed if p not in self.opened)
+
+  def is_open( self, path, level ):
+    """level: 1 = a child of the scope drawn, 2 = a grandchild, ..."""
+    if( path in self.closed ):
+      return False
+    return path in self.opened or level<self.depth
+
+  def key( self, scope='' ):
+    """Cache key for the diagram of one scope (only the overrides below the scope count)."""
+    def below( p ):
+      return not scope or p.startswith(scope + '/')
+    return (self.depth, tuple(sorted(p for p in self.opened if below(p))),
+            tuple(sorted(p for p in self.closed if below(p))))
+
+  def is_default( self ):
+    return self.depth==1 and not self.opened and not self.closed
+
+  def __repr__( self ):
+    return 'Expansion(depth=%d, opened=%d, closed=%d)' % (self.depth, len(self.opened), len(self.closed))
+
+
+def max_depth( inst ):
+  """Deepest useful Expansion depth below inst: 1 = only children (or none), 2 = grandchildren exist, ..."""
+  if( not expandable(inst) ):
+    return 1
+  best = 1
+  stack = [(inst, 0)]
+  while( stack ):
+    node, lv = stack.pop()
+    if( lv>=1 ):
+      best = max(best, lv)
+    if( lv==0 or expandable(node) ):
+      for c in node.children:
+        stack.append((c, lv + 1))
+  return best
+
+
+def visible_instances( inst, expansion ):
+  """Number of instance boxes the diagram of inst draws with this expansion (open boxes included)."""
+  if( inst is None ):
+    return 0
+  total = 0
+  stack = [(c, 1) for c in inst.children]
+  while( stack ):
+    node, lv = stack.pop()
+    total += 1
+    if( expandable(node) and expansion.is_open(node.path, lv) ):
+      for c in node.children:
+        stack.append((c, lv + 1))
+  return total
+
+
+def open_paths( inst ):
+  """inst and every instance below it that can be drawn open (for "open everything below")."""
+  out = []
+  stack = [inst]
+  while( stack ):
+    node = stack.pop()
+    if( expandable(node) ):
+      out.append(node.path)
+      stack.extend(node.children)
+  return out
+
+
+GEO_CACHE_EXTRA = 24     # diagrams kept per session besides the one-level ones (GUI: opening / closing boxes)
+MAX_BOXES = 2000         # the GUI refuses deeper diagrams with more module boxes than this
+
+
+def depth_guard( session, scope, expansion ):
+  """None when the diagram of scope with this expansion is small enough to draw, else why not (Japanese)."""
+  n = session.visible_instances(scope, expansion)
+  if( n>MAX_BOXES ):
+    return ('この深さでは %s の図にモジュールの箱が %d 個になり、多すぎるため表示しません (上限 %d)。'
+            '箱の＋で見たいところだけ展開してください' % (scope or 'トップ', n, MAX_BOXES))
+  return None
+
+
+def geo_cache_put( cache, key, geo, extra ):
+  """Store a diagram; of the deeper (``extra``) ones only the newest GEO_CACHE_EXTRA are kept."""
+  if( extra ):
+    order = cache.setdefault('__extra__', [])
+    order.append(key)
+    while( len(order)>GEO_CACHE_EXTRA ):
+      cache.pop(order.pop(0), None)
+  cache[key] = geo
+
+
+class ScopeView:
+  """Layout input for the children of one design scope.
+
+  nested=True builds the inside of an open box one level up: the ports of the scope sit on the box
+  edges ('port_in' / 'port_out', bundled like the box pins), node ids and net names carry the scope
+  path (unique in the merged drawing) and the cells of the box pins are drawn here, inside the box.
+  """
+
+  def __init__( self, design, plan, scope_path, pi=None, network=None, bundle=True, expansion=None, nested=False,
+                level=0 ):
     self.design = design
     self.plan = plan
     self.pi = pi
@@ -96,11 +208,25 @@ class ScopeView:
     if( self.scope is None ):
       raise KeyError('scope %s not found' % scope_path)
     self.bundle = bundle
+    self.expansion = expansion
+    self.nested = nested
+    self.level = level
+    self.ns = (self.scope.path + '/') if nested else ''
+    self.min_width = 0.0
     self.nodes = []
     self.nets = []
     self.decos = []
+    self.inner_views = OrderedDict()   # node id of an open child box -> ScopeView of its inside
     self.usage = pi.logic_references() if pi is not None else {}
     self._build()
+
+  def _nested_view( self, path ):
+    return ScopeView(self.design, self.plan, path, self.pi, self.network, self.bundle, self.expansion, True,
+                     self.level + 1)
+
+  def _opens( self, child ):
+    exp = self.expansion
+    return exp is not None and expandable(child) and exp.is_open(child.path, self.level + 1)
 
   def _dom_label( self, path ):
     dname = self.plan.domain_of.get(path, '') if self.plan is not None else ''
@@ -140,7 +266,8 @@ class ScopeView:
         width_of[root] = max(width_of.get(root, 0), width)
 
     sdom, slabel = self._dom_label(sp)
-    for p in scope.ports:
+    port_nodes = self._edge_ports(add, sdom) if self.nested else {}
+    for p in ([] if self.nested else scope.ports):
       if( p.direction=='in' or p.direction=='?' or p.direction=='iface' ):
         node = LNode('in:' + p.name, p.name, 'scope_in', outputs=[LPin(p.name, p.width, p.name, {'port': p})],
                      meta={'path': sp, 'port': p, 'domain': sdom})
@@ -176,10 +303,18 @@ class ScopeView:
         (outs if is_out else ins).append(pin)
       badges = self.plan.badges.get(child.path, []) if self.plan is not None else []
       title = '%s (%s)' % (child.module, child.name)
+      is_open = self._opens(child)
       node = LNode('i:' + child.path, title, 'inst', ins, outs, dlabel,
                    meta={'path': child.path, 'module': child.module, 'inst': child.name, 'domain': dname,
-                         'badges': badges, 'has_children': bool(child.children), 'black_box': child.black_box})
+                         'badges': badges, 'has_children': bool(child.children), 'black_box': child.black_box,
+                         'nest': self.level, 'level': self.level + 1, 'expandable': expandable(child),
+                         'expanded': is_open})
       self.nodes.append(node)
+      if( is_open ):
+        inner = self._nested_view(child.path)
+        inner.min_width = max(150.0, text_width(title, 7.0) + 16 + TOGGLE_W + 30 * len(badges),
+                              text_width(dlabel, 6.0) + 16)
+        self.inner_views[node.id] = inner
       for p in child.ports:
         conn = child.conns.get(p.name)
         pin_name = bundles[p.name][0] if p.name in bundles else p.name
@@ -206,9 +341,18 @@ class ScopeView:
           for cell in self.plan.cells_at(child.path, p.name):
             if( cell.placement=='fanout' ):
               continue
+            if( is_open and cell.placement=='inside' ):
+              continue                      # drawn inside the open box, next to its edge port
             placement = 'outside' if cell.placement=='fanout_load' else cell.placement
             self.decos.append(Decoration(node.id, pin_name, side, placement, cell.kind, cell.label, cell))
-    if( self.plan is not None ):
+    if( self.plan is not None and self.nested ):
+      for p in scope.ports:
+        pnode, pin_name = port_nodes[p.name]
+        side = 'in' if pnode.kind=='port_out' else 'out'
+        for cell in self.plan.cells_at(sp, p.name):
+          if( cell.placement=='inside' ):
+            self.decos.append(Decoration(pnode.id, pin_name, side, 'inside', cell.kind, cell.label, cell))
+    if( self.plan is not None and not self.nested ):
       for p in scope.ports:
         for cell in self.plan.cells_at(sp, p.name):
           if( cell.placement in ('fanout', 'fanout_load') ):
@@ -237,28 +381,29 @@ class ScopeView:
       width = width_of.get(root)
       usage = self._net_usage(sp, info['names'], drivers + loads)
       if( usage and not drivers ):
-        tag = LNode('upf_in:' + root, '%s \u25c2 %s' % (root, _short_usage(usage)), 'upf_in',
-                    outputs=[LPin(root, width, root)], meta={'usage': usage, 'net': root})
+        tag = LNode('upf_in:' + self.ns + root, '%s \u25c2 %s' % (root, _short_usage(usage)), 'upf_in',
+                    outputs=[LPin(root, width, root)], meta={'usage': usage, 'net': root, 'nest': self.level})
         self.nodes.append(tag)
         drivers = [(tag.id, root)]
       elif( usage and not loads ):
-        tag = LNode('upf_out:' + root, '%s \u25b8 %s' % (root, _short_usage(usage)), 'upf_out',
-                    inputs=[LPin(root, width, root)], meta={'usage': usage, 'net': root})
+        tag = LNode('upf_out:' + self.ns + root, '%s \u25b8 %s' % (root, _short_usage(usage)), 'upf_out',
+                    inputs=[LPin(root, width, root)], meta={'usage': usage, 'net': root, 'nest': self.level})
         self.nodes.append(tag)
         loads = [(tag.id, root)]
       if( info['bundle'] ):
-        name = root if len(info['names'])==1 else '%s+%d' % (root, len(info['names']) - 1)
+        short = root if len(info['names'])==1 else '%s+%d' % (root, len(info['names']) - 1)
         kind = 'bus'
       else:
-        name = root
+        short = root
         kind = net_kind(root, width)
+      name = self.ns + short
       drv = drivers[0] if drivers else None
       extra = drivers[1:]
-      self.nets.append(LNet(name, drv, loads, width, kind, {'nets': info['names'], 'stub_label': name,
-                                                            'usage': usage}))
+      self.nets.append(LNet(name, drv, loads, width, kind, {'nets': info['names'], 'stub_label': short,
+                                                            'usage': usage, 'scope': sp}))
       for k, d in enumerate(extra):
         self.nets.append(LNet('%s#drv%d' % (name, k + 1), d, [], width, kind,
-                              {'nets': info['names'], 'stub_label': '%s (multi-driven)' % name}))
+                              {'nets': info['names'], 'stub_label': '%s (multi-driven)' % short, 'scope': sp}))
     self.title = '%s%s' % (scope.module, '  [%s]' % sp if sp else '')
     self.meta = {'path': sp, 'domain': sdom, 'domain_label': slabel,
                  'badges': self.plan.badges.get(sp, []) if self.plan is not None else []}
@@ -286,8 +431,73 @@ class ScopeView:
             return 'bundle' in p.meta
     return False
 
+  def _edge_ports( self, add, sdom ):
+    """Ports of a nested scope on the edges of its box, bundled like the pins of the box one level up.
+
+    Returns {port name: (edge port node, pin name)}.
+    """
+    scope = self.scope
+    sp = scope.path
+    bundles = _bundles(scope.ports) if self.bundle else {}
+    groups = OrderedDict()
+    for p in scope.ports:
+      if( p.name in bundles ):
+        bname, proto = bundles[p.name]
+        g = groups.setdefault(bname, {'proto': proto, 'members': [], 'out': 0, 'in': 0})
+        g['members'].append(p)
+        g['out' if p.direction in ('out', 'inout') else 'in'] += 1
+    made = {}
+    out = {}
+
+    def port_node( name, pin, is_out ):
+      nid = '%s:%s/%s' % ('pout' if is_out else 'pin', sp, name)
+      node = LNode(nid, name, 'port_out' if is_out else 'port_in', inputs=[pin] if is_out else [],
+                   outputs=[] if is_out else [pin],
+                   meta={'path': sp, 'module': scope.module, 'inst': scope.name, 'port': pin.meta.get('port'),
+                         'domain': sdom, 'nest': self.level})
+      self.nodes.append(node)
+      return node
+
+    for p in scope.ports:
+      if( p.name in bundles ):
+        bname = bundles[p.name][0]
+        g = groups[bname]
+        is_out = g['out']>=g['in']
+        if( bname not in made ):
+          made[bname] = port_node(bname, LPin(bname, len(g['members']), bname,
+                                              {'bundle': g['members'], 'proto': g['proto']}), is_out)
+        node = made[bname]
+        add(p.name, ('load' if is_out else 'drv', node.id, bname), None)
+        out[p.name] = (node, bname)
+        continue
+      is_out = p.direction in ('out', 'inout')
+      node = port_node(p.name, LPin(p.name, p.width, p.name, {'port': p}), is_out)
+      add(p.name, ('load' if is_out else 'drv', node.id, p.name), p.width)
+      out[p.name] = (node, p.name)
+    return out
+
+  def port_offsets( self ):
+    """(side, pin) -> y of the edge ports, for the pins of the open box one level up (after geometry())."""
+    out = {}
+    for n in self.nodes:
+      if( n.kind=='port_in' ):
+        out[('in', n.outputs[0].name)] = n.y + PIN_PITCH / 2.0
+      elif( n.kind=='port_out' ):
+        out[('out', n.inputs[0].name)] = n.y + PIN_PITCH / 2.0
+    return out
+
   def geometry( self ):
-    return layout(self.nodes, self.nets, self.decos, True, self.title, self.meta)
+    for node in self.nodes:
+      view = self.inner_views.get(node.id)
+      if( view is not None ):
+        node.inner = view.geometry()
+        node.pin_y = view.port_offsets()
+    geo = layout(self.nodes, self.nets, self.decos, not self.nested, self.title, self.meta, self.nested,
+                 self.min_width)
+    for node in self.nodes:
+      if( node.inner is not None ):
+        embed(geo, node.inner, node.x, node.y)
+    return geo
 
 
 class PowerNetworkView:

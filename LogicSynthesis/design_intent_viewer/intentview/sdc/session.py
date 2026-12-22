@@ -11,6 +11,7 @@ from .analysis import SdcAnalysis
 from .builder import build_sdc
 from .objects import ObjectDB
 from .rtlgraph import TimingGraph, scan_modules
+from ..schematic.build import geo_cache_put, max_depth, visible_instances
 from .schematic import SdcPlan, SdcScopeView, clock_colors
 from .tcleval import evaluate_sdc
 
@@ -186,11 +187,21 @@ class SdcSession:
       return []
     return [n.path for n in self.design.top.walk() if n.children or not n.path]
 
-  def scope_geometry( self, path ):
-    if( path not in self._geo_cache ):
-      view = SdcScopeView(self.design, self.plan, path, self.cfg.bundle_buses)
-      self._geo_cache[path] = view.geometry()
-    return self._geo_cache[path]
+  def scope_geometry( self, path, expansion=None ):
+    """Block diagram of one scope; expansion (schematic.build.Expansion): how deep the hierarchy is drawn."""
+    exp = expansion if (expansion is not None and not expansion.is_default()) else None
+    key = path if exp is None else ('exp', path, exp.key(path))
+    if( key not in self._geo_cache ):
+      view = SdcScopeView(self.design, self.plan, path, self.cfg.bundle_buses, exp)
+      geo_cache_put(self._geo_cache, key, view.geometry(), exp is not None)
+    return self._geo_cache[key]
+
+  def max_depth( self, path ):
+    """Deepest useful hierarchy depth of the block diagram of path (1 = only its children)."""
+    return max_depth(self.design.find(path)) if self.design is not None else 1
+
+  def visible_instances( self, path, expansion ):
+    return visible_instances(self.design.find(path), expansion) if self.design is not None else 0
 
   def state_at( self, t ):
     return {'__time_label': ''}

@@ -58,6 +58,10 @@ CORE の中 (MAC は multicycle の終点):
 
 ![u_core](doc/svg/u_core.svg)
 
+トップから下の階層まで描いた図 (`--depth 2`、draw.io は [doc/sdc_demo_schematic_depth2.drawio](doc/sdc_demo_schematic_depth2.drawio))。CORE の箱を開き、中の MAC と配線を描いています。箱の中の `clk` も CLK_SYS の色で、`rx_data` の `CDC` タグは箱の縁の内側にあります。GUI ではブロック図の上の **階層 +**、HTML レポート ([doc/sdc_demo_report.html](doc/sdc_demo_report.html)、`--depth max` で出力) では **Depth − / +** で切り替えられます。
+
+![SDC_DEMO depth 2](doc/svg_depth2/top.svg)
+
 ---
 
 ## 2. 端子表
@@ -359,16 +363,28 @@ sdcview check -c sdcview.json --fail-on warning
 
 このディレクトリで実行します。それぞれ独立しているので、必要なものだけ実行します。
 
-HTML レポート (正常波形) とブロック図 (draw.io / SVG):
+HTML レポート (正常波形、ブロック図の深さを 1 〜 2 で切り替えられる):
 
 ```bash
-sdcview report -c sdcview.json -o doc/sdc_demo_report.html --drawio doc/sdc_demo_schematic.drawio --svg-dir doc/svg
+sdcview report -c sdcview.json -o doc/sdc_demo_report.html --depth max
+```
+
+ブロック図 (draw.io / SVG、1 階層ずつのページ):
+
+```bash
+sdcview report -c sdcview.json -o /tmp/r.html --drawio doc/sdc_demo_schematic.drawio --svg-dir doc/svg
+```
+
+ブロック図 (draw.io / SVG、下の階層まで描いたページ):
+
+```bash
+sdcview report -c sdcview.json -o /tmp/r.html --depth 2 --drawio doc/sdc_demo_schematic_depth2.drawio --svg-dir doc/svg_depth2
 ```
 
 HTML レポート (バグ注入波形):
 
 ```bash
-sdcview report -c sdcview.json --wave wave/sdc_demo_bug.vcd -o doc/sdc_demo_bug_report.html
+sdcview report -c sdcview.json --wave wave/sdc_demo_bug.vcd -o doc/sdc_demo_bug_report.html --depth max
 ```
 
 SDC の記述の状態 (Markdown):
@@ -417,7 +433,9 @@ examples/sdc_demo/
 ├── wave/                              sdc_demo.vcd, sdc_demo.fst, sdc_demo_bug.vcd
 └── doc/
     ├── sdc_demo_schematic.drawio      ブロック図 (draw.io)
+    ├── sdc_demo_schematic_depth2.drawio  ブロック図 (draw.io、下の階層まで描いたページ)
     ├── svg/                           top.svg, u_core.svg (ブロック図)
+    ├── svg_depth2/                    top.svg, u_core.svg (下の階層まで描いたブロック図)
     ├── wavedrom/                      clkdiv / core_mac / slow_ctrl / rx_if / sync2 (.json + .svg)
     ├── make_wavedrom.py               WaveDrom の生成スクリプト
     ├── sdc_demo_report.html           HTML レポート (正常波形)

@@ -21,6 +21,10 @@ PST は `RUN` / `CPU_ONLY` / `SLEEP` のみ合法で、「CPU が OFF で DSP �
 - `ISO 0` / `ISO 1` は isolation cell、`LS` は level shifter、`PSW` / `RET` は power switch / retention です。
 - 紫のタグは RTL 上は未接続で UPF のセルだけが使うネットです (例: `cpu_pwr_ack ◂ SW_CPU ack` は power switch の ack が駆動、`isolate_CPU_CORE ▸ ISO_CPU, ISO_CPU_IRQ` は isolation enable)。
 
+下の階層まで描いた図 (`--depth 2`、draw.io は [doc/lp_demo_schematic_depth2.drawio](doc/lp_demo_schematic_depth2.drawio))。PMU の箱を開き、中の 2 つの PWR_FSM と配線を描いています。箱の左右の縁の名前が PMU のポート、箱の外の線が LP_DEMO の配線、箱の中の線が PMU の中の配線です。GUI ではブロック図の上の **階層 +**、HTML レポート ([doc/lp_demo_report.html](doc/lp_demo_report.html)、`--depth max` で出力) では **Depth − / +** で切り替えられます。
+
+![LP_DEMO depth 2](doc/svg_depth2/LP_DEMO.svg)
+
 バグ注入波形の 1.15 us 時点 (PD_CPU が OFF でクランプ中、PD_DSP が RAMP_UP なのに isolation 解除):
 
 ![LP_DEMO at 1.15us](doc/svg_t1150ns/LP_DEMO.svg)
@@ -337,8 +341,10 @@ gtkwave wave/lp_demo_pseudo.vcd
 ### ドキュメント一式を再生成する
 
 ```bash
-upfview report -c upfview_lp_demo.json -o doc/lp_demo_report.html \
-       --drawio doc/lp_demo_schematic.drawio --svg-dir doc/svg
+upfview report -c upfview_lp_demo.json -o doc/lp_demo_report.html --depth max
+upfview report -c upfview_lp_demo.json -o /tmp/r.html --drawio doc/lp_demo_schematic.drawio --svg-dir doc/svg
+upfview report -c upfview_lp_demo.json -o /tmp/r.html --depth 2 \
+       --drawio doc/lp_demo_schematic_depth2.drawio --svg-dir doc/svg_depth2
 upfview report -c upfview_lp_demo.json -o /tmp/r.html --svg-dir doc/svg_t1150ns --svg-time 1.15us
 upfview report -c upfview_lp_demo.json --wave wave/lp_demo.vcd -o /tmp/r.html \
        --wavedrom doc/wavedrom/lp_demo_power_sequence.json
@@ -347,10 +353,10 @@ upfview upf -c upfview_lp_demo.json --quiet --format md -o doc/lp_demo_upf_state
 upfview pseudo -c upfview_lp_demo_pseudo.json --quiet \
        --template pseudo/lp_demo_tour.pseq --expand pseudo/lp_demo_tour_expanded.pseq \
        --vcd wave/lp_demo_pseudo.vcd --steps doc/pseudo/lp_demo_pseudo_steps.md \
-       --wavedrom doc/pseudo/wavedrom/lp_demo_pseudo_tour.json --report doc/pseudo/lp_demo_pseudo_report.html
+       --wavedrom doc/pseudo/wavedrom/lp_demo_pseudo_tour.json --report doc/pseudo/lp_demo_pseudo_report.html --depth max
 upfview pseudo -c upfview_lp_demo_pseudo.json --quiet --scenario pseudo/lp_demo_bug.pseq \
        --steps doc/pseudo/lp_demo_pseudo_bug_steps.md --wavedrom doc/pseudo/wavedrom/lp_demo_pseudo_bug.json \
-       --report doc/pseudo/lp_demo_pseudo_bug_report.html
+       --report doc/pseudo/lp_demo_pseudo_bug_report.html --depth max
 upfview report -c upfview_lp_demo_pseudo.json -o /tmp/r.html --svg-dir doc/pseudo/svg_t600ns --svg-time 600ns
 ```
 
@@ -369,6 +375,6 @@ examples/lp_demo/
 ├── tb/tb_lp_demo.sv                   テストベンチ (+WAVE=, +BUG)
 ├── sim/Makefile, sim/design_rtl.f     Icarus / Verilator
 ├── wave/                              lp_demo.vcd / lp_demo.fst / lp_demo_bug.vcd / lp_demo_verilator.fst / lp_demo_pseudo.vcd (疑似)
-└── doc/                               ブロック図 (drawio / svg)、端子表、UPF の記述の状態 (md)、WaveDrom、HTML レポート
+└── doc/                               ブロック図 (drawio / svg、下の階層まで描いた *_depth2.drawio / svg_depth2)、端子表、UPF の記述の状態 (md)、WaveDrom、HTML レポート
     └── pseudo/                        疑似波形の手順書・WaveDrom・HTML レポート・SVG (600 ns)
 ```

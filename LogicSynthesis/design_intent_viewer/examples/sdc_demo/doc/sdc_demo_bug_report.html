@@ -24,6 +24,7 @@ td.t{cursor:pointer;color:#1f5fbf;text-decoration:underline;white-space:nowrap}
 .tabs button{margin-right:4px;padding:4px 10px;border:1px solid #9fb3c8;background:#f0f4f8;border-radius:5px 5px 0 0;cursor:pointer}
 .tabs button.on{background:#fff;border-bottom-color:#fff;font-weight:bold}
 .view{display:none}.view.on{display:block}
+.dv{display:none}.dv.on{display:block}
 .chip{display:inline-block;padding:1px 8px;border-radius:9px;font-size:11px;margin:1px;border:1px solid #ccc}
 .legend span{margin-right:12px;font-size:12px}
 .schbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 0 6px;font-size:12px}
@@ -33,6 +34,9 @@ td.t{cursor:pointer;color:#1f5fbf;text-decoration:underline;white-space:nowrap}
 .schbar label{display:flex;align-items:center;gap:3px;cursor:pointer}
 svg g.nav{cursor:pointer}
 .schbar .hint{color:#6b7785}
+.schbar .dep{display:flex;align-items:center;gap:4px;margin-left:6px;padding-left:8px;border-left:1px solid #c9d3de}
+.schbar .dl{font:bold 12px monospace;min-width:44px;text-align:center}
+.schbar button:disabled{color:#b0b8c0;cursor:default;background:#fff}
 .schvp{overflow:auto;border:1px solid #dde3ea;resize:vertical;min-height:80px;box-sizing:border-box;cursor:grab;
        background:#fff}
 .schvp.drag{cursor:grabbing;user-select:none}
@@ -96,7 +100,7 @@ clocks     : CLK_SYS 5 ns, CLK_EXT 30 ns, CLK_DIV2 10 ns (gen), VCLK_SLOW 10 ns 
 constraints: 11 I/O delay ports, 7 exceptions, 1 clock groups, 1 case analysis
 paths      : 47 (timed 23, false_path 13, clock_groups 5, multicycle 5, unconstrained 1), 2 disabled by case analysis
 waveform   : wave/sdc_demo_bug.vcd (VCD, pywellen), end 2 us
-findings   : 2 error(s), 5 warning(s), 0 info</pre><pre>generated 2026-12-22 21:08 by SDC Viewer (sdcview, intentview 1.3.1)</pre></header><main>
+findings   : 2 error(s), 5 warning(s), 0 info</pre><pre>generated 2026-12-23 00:22 by SDC Viewer (sdcview, intentview 1.4.0)</pre></header><main>
 <section><h2>指摘 (Findings) (7)</h2><table class=""><tr><th>time</th><th>severity</th><th>code</th><th>message</th></tr>
 <tr class="err"><td><a onclick="tlGo('wavetl',19800)">19.8 ns</a></td><td>error</td><td>CLOCK_PERIOD_MISMATCH</td><td>clock CLK_EXT: tb_sdc_demo.u_sdc_demo.clk_ext has period 25 ns in the waveform, the SDC says 30 ns  -&gt; the constraint is slower (optimistic) than the clock in the simulation</td></tr>
 <tr class="err"><td><a onclick="tlGo('wavetl',952000)">952 ns</a></td><td>error</td><td>CASE_ANALYSIS_VIOLATED</td><td>set_case_analysis 0 test_mode: the waveform has test_mode = 1 for 300 ns  -&gt; the timing analysis assumes the constant; paths through test_mode are not checked in this mode</td></tr>
@@ -921,8 +925,8 @@ input din_vld changes 3.2 ns after the rising edge of CLK_SYS in the waveform; s
 <section><h2>Schematic (SDC の制約を RTL 上に表示)</h2><div class="legend"><span><span class="ck" style="background:#1E8E3E"></span>CLK_SYS</span><span><span class="ck" style="background:#D35400"></span>CLK_EXT</span><span><span class="ck" style="background:#8E44AD"></span>CLK_DIV2</span><span><span class="ck" style="background:#7B7D7D"></span>VCLK_SLOW</span><span>CLK / GEN = clock source</span><span>IN / OUT = I/O delay (colour of its clock)</span><span>=0 / =1 = case analysis</span><span>FP / MCn / MAX = exception</span><span>CDC grey = crossing cut, red = still timed</span><span>! = unconstrained</span><span>double-click a tag / badge: its SDC statement</span></div><div class="tabs">
 <button onclick="showView(0)">SDC_DEMO</button>
 <button onclick="showView(1)">CORE [u_core]</button>
-</div><div class="schbar"><b>Zoom</b><button onclick="schZoom(1/SCH.step)">&minus;</button><span class="zp" id="schzp">100%</span><button onclick="schZoom(SCH.step)">+</button><button onclick="schFit()">Fit</button><button onclick="schFitWidth()">Fit width</button><button onclick="schSet(1)">100%</button><label><input type="checkbox" id="schauto" checked onchange="schAutoChanged()">Auto height</label><span class="hint">Ctrl+wheel: zoom &middot; drag: pan &middot; keys + / - / 0</span></div>
-<div class="view"><div class="schvp" data-w="1473" data-h="684"><svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1473 684' width='1473' height='684'>
+</div><div class="schbar"><b>Zoom</b><button onclick="schZoom(1/SCH.step)">&minus;</button><span class="zp" id="schzp">100%</span><button onclick="schZoom(SCH.step)">+</button><button onclick="schFit()">Fit</button><button onclick="schFitWidth()">Fit width</button><button onclick="schSet(1)">100%</button><label><input type="checkbox" id="schauto" checked onchange="schAutoChanged()">Auto height</label><span class="dep" id="schdepth" data-depth="2" title="hierarchy levels drawn inside the module boxes (keys [ and ])"><b>Depth</b><button id="schdlo" onclick="schDepth(-1)">&minus;</button><span class="dl" id="schdl">1 / 1</span><button id="schdhi" onclick="schDepth(1)">+</button></span><span class="hint">Ctrl+wheel: zoom &middot; drag: pan &middot; keys + / - / 0 &middot; [ / ]: depth</span></div>
+<div class="view"><div class="dv" data-d="1"><div class="schvp" data-w="1473" data-h="684"><svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1473 684' width='1473' height='684'>
 <defs><pattern id='hatch' patternUnits='userSpaceOnUse' width='6' height='6' patternTransform='rotate(45)'><line x1='0' y1='0' x2='0' y2='6' stroke='#9AA0A6' stroke-width='1.2'/></pattern></defs>
 <rect x='0' y='0' width='1473' height='684' fill='#FFFFFF'/>
 <rect x='115.6' y='34.0' width='1212.4' height='610.0' fill='none' stroke='#1E8E3E' stroke-width='1.6' rx='4' data-domain='CLK_SYS'/>
@@ -1330,8 +1334,550 @@ ext_vld から中のレジスタまでのパスをタイミング解析します
 <g><rect x='1291.0' y='297.0' width='24.0' height='14.0' rx='3.5' fill='#FDEDEC' stroke='#C0392B' stroke-width='1.1'/><text x='1303.0' y='307.0' font-size='7.4' text-anchor='middle' font-weight='bold' fill='#C0392B' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >!</text><title>!: 制約なし
 出力 dbg_out にはタイミングパスがあるのに set_output_delay がありません。
 このポートのパスはタイミング解析されません (set_output_delay を書くか、false path にします)。</title></g>
-</svg></div></div>
-<div class="view"><div class="schvp" data-w="757" data-h="492"><svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 757 492' width='757' height='492'>
+</svg></div></div><div class="dv" data-d="2"><div class="schvp" data-w="1867" data-h="731"><svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1867 731' width='1867' height='731'>
+<defs><pattern id='hatch' patternUnits='userSpaceOnUse' width='6' height='6' patternTransform='rotate(45)'><line x1='0' y1='0' x2='0' y2='6' stroke='#9AA0A6' stroke-width='1.2'/></pattern></defs>
+<rect x='0' y='0' width='1867' height='731' fill='#FFFFFF'/>
+<rect x='115.6' y='34.0' width='1606.0' height='657.0' fill='none' stroke='#1E8E3E' stroke-width='1.6' rx='4' data-domain='CLK_SYS'/>
+<text x='123.6' y='49.0' font-size='11' text-anchor='start' font-weight='bold' fill='#1E8E3E' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >SDC_DEMO   {CLK_SYS, CLK_EXT, CLK_DIV2}<title>スコープ SDC_DEMO の境界
+{ } の中 = このスコープの中のレジスタが使うクロック (枠の色 = いちばん多いクロック)
+左の五角形 = 入力ポート、右の五角形 = 出力ポート (名前は枠の外)</title></text>
+<rect x='718.4' y='124.0' width='685.2' height='412.0' rx='7' fill='#D6EADC' stroke='#1E8E3E' stroke-width='1.2' stroke-dasharray='none' data-halo='CLK_SYS'><title>u_core の中のレジスタの主なクロック CLK_SYS (枠の色 = クロックの色)</title></rect>
+<rect x='724.4' y='130.0' width='673.2' height='400.0' fill='#F5F8FC' stroke='#000' stroke-width='1.3' data-open='u_core'><title>インスタンス u_core (モジュール CORE)
+中のレジスタのクロック: CLK_SYS (5 ns)
+枠と副題の色 = いちばん多いクロック (CLK_SYS) の色
+右上のバッジ: MCP = マルチサイクルの端点、CDC = 別のクロックからのデータ、CASE = case analysis で解析されないパス
+ポートの横のタグ (IN / OUT / CDC など) にマウスを合わせると説明が出ます
+この箱は中の階層をその場で展開して表示しています (中のモジュールと配線)</title></rect>
+<rect x='725.0' y='130.7' width='671.9' height='33.4' fill='#FFFFFF' stroke='none' data-domain='CLK_SYS'><title>インスタンス u_core (モジュール CORE)
+中のレジスタのクロック: CLK_SYS (5 ns)
+枠と副題の色 = いちばん多いクロック (CLK_SYS) の色
+右上のバッジ: MCP = マルチサイクルの端点、CDC = 別のクロックからのデータ、CASE = case analysis で解析されないパス
+ポートの横のタグ (IN / OUT / CDC など) にマウスを合わせると説明が出ます
+この箱は中の階層をその場で展開して表示しています (中のモジュールと配線)</title></rect>
+<line x1='724.4' y1='164.0' x2='1397.6' y2='164.0' stroke='#9AA4AE' stroke-width='0.8'/>
+<rect x='238.6' y='64.0' width='177.0' height='100.0' rx='7' fill='#D6EADC' stroke='#1E8E3E' stroke-width='1.2' stroke-dasharray='none' data-halo='CLK_SYS'><title>u_clkdiv の中のレジスタの主なクロック CLK_SYS (枠の色 = クロックの色)</title></rect>
+<rect x='1457.6' y='236.0' width='189.0' height='118.0' rx='7' fill='#EADDF0' stroke='#8E44AD' stroke-width='1.2' stroke-dasharray='none' data-halo='CLK_DIV2'><title>u_slow_ctrl の中のレジスタの主なクロック CLK_DIV2 (枠の色 = クロックの色)</title></rect>
+<rect x='238.6' y='354.0' width='208.8' height='136.0' rx='7' fill='#F7E0D1' stroke='#D35400' stroke-width='1.2' stroke-dasharray='none' data-halo='CLK_EXT'><title>u_rx_if の中のレジスタの主なクロック CLK_EXT (枠の色 = クロックの色)</title></rect>
+<rect x='511.4' y='321.0' width='163.0' height='118.0' rx='7' fill='#D6EADC' stroke='#1E8E3E' stroke-width='1.2' stroke-dasharray='none' data-halo='CLK_SYS'><title>u_sync2 の中のレジスタの主なクロック CLK_SYS (枠の色 = クロックの色)</title></rect>
+<rect x='993.8' y='372.0' width='162.0' height='154.0' rx='7' fill='#D6EADC' stroke='#1E8E3E' stroke-width='1.2' stroke-dasharray='none' data-halo='CLK_SYS'><title>u_core/u_mac の中のレジスタの主なクロック CLK_SYS (枠の色 = クロックの色)</title></rect>
+<path d='M 226.6 325.0 L 459.4 325.0 M 499.4 468.0 L 686.4 468.0 M 196.6 211.0 L 201.6 211.0 M 201.6 113.0 L 226.6 113.0 M 201.6 325.0 L 226.6 325.0 M 201.6 113.0 L 201.6 325.0 M 459.4 325.0 L 474.4 325.0 M 474.4 468.0 L 499.4 468.0 M 474.4 370.0 L 499.4 370.0 M 474.4 325.0 L 474.4 468.0 M 686.4 468.0 L 691.4 468.0 M 691.4 401.0 L 706.4 401.0 M 691.4 401.0 L 691.4 468.0 M 122.6 211.0 L 196.6 211.0 M 226.6 113.0 L 244.6 113.0 M 706.4 401.0 L 724.4 401.0 M 499.4 370.0 L 517.4 370.0' fill='none' stroke='#1E8E3E' stroke-width='1.8' stroke-linecap='square'><title>ネット clk_sys
+SDC のクロック CLK_SYS (5 ns) が通る配線 (色 = クロックの色)
+つながる先: 3 か所 (黒い点 = 分岐)</title></path>
+<path d='M 226.6 519.0 L 459.4 519.0 M 499.4 556.0 L 686.4 556.0 M 706.4 565.0 L 1415.6 565.0 M 196.6 348.0 L 211.6 348.0 M 211.6 131.0 L 226.6 131.0 M 211.6 519.0 L 226.6 519.0 M 211.6 421.0 L 226.6 421.0 M 211.6 131.0 L 211.6 519.0 M 459.4 519.0 L 484.4 519.0 M 484.4 556.0 L 499.4 556.0 M 484.4 388.0 L 499.4 388.0 M 484.4 388.0 L 484.4 556.0 M 686.4 556.0 L 701.4 556.0 M 701.4 445.0 L 706.4 445.0 M 701.4 565.0 L 706.4 565.0 M 701.4 445.0 L 701.4 565.0 M 1415.6 565.0 L 1420.6 565.0 M 1420.6 303.0 L 1445.6 303.0 M 1420.6 303.0 L 1420.6 565.0 M 122.6 348.0 L 196.6 348.0 M 226.6 131.0 L 244.6 131.0 M 706.4 445.0 L 724.4 445.0 M 1445.6 303.0 L 1463.6 303.0 M 226.6 421.0 L 244.6 421.0 M 499.4 388.0 L 517.4 388.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット rst_n
+データ: CLK_SYS で送り出される
+つながる先: 5 か所 (黒い点 = 分岐)</title></path>
+<path d='M 226.6 193.0 L 459.4 193.0 M 499.4 160.0 L 686.4 160.0 M 196.6 167.0 L 221.6 167.0 M 221.6 193.0 L 226.6 193.0 M 221.6 167.0 L 221.6 193.0 M 459.4 193.0 L 464.4 193.0 M 464.4 160.0 L 499.4 160.0 M 464.4 160.0 L 464.4 193.0 M 686.4 160.0 L 691.4 160.0 M 691.4 181.0 L 706.4 181.0 M 691.4 160.0 L 691.4 181.0 M 122.6 167.0 L 196.6 167.0 M 706.4 181.0 L 724.4 181.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット test_mode
+定数 0 として扱う (case analysis / 固定値)</title></path>
+<path d='M 226.6 237.0 L 459.4 237.0 M 499.4 204.0 L 686.4 204.0 M 196.6 255.0 L 221.6 255.0 M 221.6 237.0 L 226.6 237.0 M 221.6 237.0 L 221.6 255.0 M 459.4 237.0 L 464.4 237.0 M 464.4 204.0 L 499.4 204.0 M 464.4 204.0 L 464.4 237.0 M 686.4 204.0 L 691.4 204.0 M 691.4 225.0 L 706.4 225.0 M 691.4 204.0 L 691.4 225.0 M 122.6 255.0 L 196.6 255.0 M 706.4 225.0 L 724.4 225.0' fill='none' stroke='#1F5FBF' stroke-width='2.0' stroke-linecap='square'><title>ネット cfg_mode [2 ビット]
+データ: CLK_SYS で送り出される</title></path>
+<path d='M 226.6 563.0 L 459.4 563.0 M 499.4 512.0 L 686.4 512.0 M 196.6 563.0 L 226.6 563.0 M 459.4 563.0 L 474.4 563.0 M 474.4 512.0 L 499.4 512.0 M 474.4 512.0 L 474.4 563.0 M 686.4 512.0 L 691.4 512.0 M 691.4 489.0 L 706.4 489.0 M 691.4 489.0 L 691.4 512.0 M 122.6 563.0 L 196.6 563.0 M 706.4 489.0 L 724.4 489.0' fill='none' stroke='#1F5FBF' stroke-width='2.0' stroke-linecap='square'><title>ネット din [8 ビット]
+データ: CLK_SYS で送り出される</title></path>
+<path d='M 226.6 281.0 L 459.4 281.0 M 499.4 248.0 L 686.4 248.0 M 196.6 299.0 L 221.6 299.0 M 221.6 281.0 L 226.6 281.0 M 221.6 281.0 L 221.6 299.0 M 459.4 281.0 L 464.4 281.0 M 464.4 248.0 L 499.4 248.0 M 464.4 248.0 L 464.4 281.0 M 686.4 248.0 L 691.4 248.0 M 691.4 269.0 L 706.4 269.0 M 691.4 248.0 L 691.4 269.0 M 122.6 299.0 L 196.6 299.0 M 706.4 269.0 L 724.4 269.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット din_vld
+データ: CLK_SYS で送り出される</title></path>
+<path d='M 1445.6 163.0 L 1658.6 163.0 M 1415.6 181.0 L 1430.6 181.0 M 1430.6 163.0 L 1445.6 163.0 M 1430.6 163.0 L 1430.6 181.0 M 1658.6 163.0 L 1663.6 163.0 M 1663.6 172.0 L 1668.6 172.0 M 1663.6 163.0 L 1663.6 172.0 M 1668.6 172.0 L 1714.6 172.0 M 1397.6 181.0 L 1415.6 181.0' fill='none' stroke='#1F5FBF' stroke-width='2.0' stroke-linecap='square'><title>ネット dout [8 ビット]
+データ: CLK_SYS で送り出される</title></path>
+<path d='M 1445.6 207.0 L 1658.6 207.0 M 1415.6 225.0 L 1430.6 225.0 M 1430.6 207.0 L 1445.6 207.0 M 1430.6 207.0 L 1430.6 225.0 M 1658.6 207.0 L 1663.6 207.0 M 1663.6 216.0 L 1668.6 216.0 M 1663.6 207.0 L 1663.6 216.0 M 1668.6 216.0 L 1714.6 216.0 M 1397.6 225.0 L 1415.6 225.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット dout_vld
+データ: CLK_SYS で送り出される</title></path>
+<path d='M 499.4 600.0 L 686.4 600.0 M 706.4 624.0 L 1415.6 624.0 M 1445.6 640.0 L 1658.6 640.0 M 459.4 439.0 L 464.4 439.0 M 464.4 600.0 L 499.4 600.0 M 464.4 439.0 L 464.4 600.0 M 686.4 600.0 L 691.4 600.0 M 691.4 624.0 L 706.4 624.0 M 691.4 600.0 L 691.4 624.0 M 1415.6 624.0 L 1420.6 624.0 M 1420.6 640.0 L 1445.6 640.0 M 1420.6 624.0 L 1420.6 640.0 M 1658.6 640.0 L 1663.6 640.0 M 1663.6 648.0 L 1668.6 648.0 M 1663.6 640.0 L 1663.6 648.0 M 1668.6 648.0 L 1714.6 648.0 M 441.4 439.0 L 459.4 439.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット ext_ack
+データ: CLK_EXT で送り出される</title></path>
+<path d='M 1445.6 383.0 L 1658.6 383.0 M 1415.6 313.0 L 1440.6 313.0 M 1440.6 383.0 L 1445.6 383.0 M 1440.6 313.0 L 1440.6 383.0 M 1658.6 383.0 L 1663.6 383.0 M 1663.6 392.0 L 1668.6 392.0 M 1663.6 383.0 L 1663.6 392.0 M 1668.6 392.0 L 1714.6 392.0 M 1397.6 313.0 L 1415.6 313.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット led
+データ: CLK_SYS で送り出される</title></path>
+<path d='M 1445.6 427.0 L 1658.6 427.0 M 1415.6 357.0 L 1430.6 357.0 M 1430.6 427.0 L 1445.6 427.0 M 1430.6 357.0 L 1430.6 427.0 M 1658.6 427.0 L 1663.6 427.0 M 1663.6 436.0 L 1668.6 436.0 M 1663.6 427.0 L 1663.6 436.0 M 1668.6 436.0 L 1714.6 436.0 M 1397.6 357.0 L 1415.6 357.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット dbg_out
+データ: CLK_SYS で送り出される</title></path>
+<path d='M 499.4 108.0 L 686.4 108.0 M 706.4 95.0 L 1415.6 95.0 M 459.4 113.0 L 464.4 113.0 M 464.4 108.0 L 499.4 108.0 M 464.4 108.0 L 464.4 113.0 M 686.4 108.0 L 691.4 108.0 M 691.4 95.0 L 706.4 95.0 M 691.4 95.0 L 691.4 108.0 M 1415.6 95.0 L 1420.6 95.0 M 1420.6 285.0 L 1445.6 285.0 M 1420.6 95.0 L 1420.6 285.0 M 409.6 113.0 L 459.4 113.0 M 1445.6 285.0 L 1463.6 285.0' fill='none' stroke='#8E44AD' stroke-width='1.8' stroke-linecap='square'><title>ネット clk_div2
+SDC のクロック CLK_DIV2 (10 ns) が通る配線 (色 = クロックの色)</title></path>
+<path d='M 499.4 292.0 L 686.4 292.0 M 459.4 403.0 L 464.4 403.0 M 464.4 292.0 L 499.4 292.0 M 464.4 292.0 L 464.4 403.0 M 686.4 292.0 L 691.4 292.0 M 691.4 313.0 L 706.4 313.0 M 691.4 292.0 L 691.4 313.0 M 706.4 313.0 L 724.4 313.0 M 441.4 403.0 L 459.4 403.0' fill='none' stroke='#1F5FBF' stroke-width='2.0' stroke-linecap='square'><title>ネット rx_data [4 ビット]
+データ: CLK_EXT で送り出される</title></path>
+<path d='M 196.6 392.0 L 201.6 392.0 M 201.6 403.0 L 226.6 403.0 M 201.6 392.0 L 201.6 403.0 M 122.6 392.0 L 196.6 392.0 M 226.6 403.0 L 244.6 403.0' fill='none' stroke='#D35400' stroke-width='1.8' stroke-linecap='square'><title>ネット clk_ext
+SDC のクロック CLK_EXT (30 ns) が通る配線 (色 = クロックの色)</title></path>
+<path d='M 196.6 436.0 L 201.6 436.0 M 201.6 439.0 L 226.6 439.0 M 201.6 436.0 L 201.6 439.0 M 122.6 436.0 L 196.6 436.0 M 226.6 439.0 L 244.6 439.0' fill='none' stroke='#1F5FBF' stroke-width='2.0' stroke-linecap='square'><title>ネット ext_din [4 ビット]
+データ: CLK_EXT で送り出される</title></path>
+<path d='M 196.6 480.0 L 201.6 480.0 M 201.6 457.0 L 226.6 457.0 M 201.6 457.0 L 201.6 480.0 M 122.6 480.0 L 196.6 480.0 M 226.6 457.0 L 244.6 457.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット ext_vld
+データ: CLK_EXT で送り出される</title></path>
+<path d='M 459.4 421.0 L 494.4 421.0 M 494.4 406.0 L 499.4 406.0 M 494.4 406.0 L 494.4 421.0 M 441.4 421.0 L 459.4 421.0 M 499.4 406.0 L 517.4 406.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット rx_tgl
+データ: CLK_EXT で送り出される</title></path>
+<path d='M 686.4 370.0 L 691.4 370.0 M 691.4 357.0 L 706.4 357.0 M 691.4 357.0 L 691.4 370.0 M 706.4 357.0 L 724.4 357.0 M 668.4 370.0 L 686.4 370.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット sync_tgl
+データ: CLK_SYS で送り出される</title></path>
+<path d='M 1415.6 269.0 L 1430.6 269.0 M 1430.6 321.0 L 1445.6 321.0 M 1430.6 269.0 L 1430.6 321.0 M 1397.6 269.0 L 1415.6 269.0 M 1445.6 321.0 L 1463.6 321.0' fill='none' stroke='#1F5FBF' stroke-width='2.0' stroke-linecap='square'><title>ネット coef [8 ビット]
+データ: CLK_SYS で送り出される</title></path>
+<path d='M 1658.6 285.0 L 1663.6 285.0 M 1663.6 294.0 L 1668.6 294.0 M 1663.6 285.0 L 1663.6 294.0 M 1668.6 294.0 L 1714.6 294.0 M 1640.6 285.0 L 1658.6 285.0' fill='none' stroke='#1F5FBF' stroke-width='2.0' stroke-linecap='square'><title>ネット slow_out [8 ビット]
+データ: CLK_DIV2 で送り出される</title></path>
+<path d='M 923.0 401.0 L 928.0 401.0 M 928.0 421.0 L 933.0 421.0 M 928.0 401.0 L 928.0 421.0 M 759.6 401.0 L 923.0 401.0 M 933.0 421.0 L 999.8 421.0' fill='none' stroke='#1E8E3E' stroke-width='1.8' stroke-linecap='square'><title>ネット u_core/clk
+SDC のクロック CLK_SYS (5 ns) が通る配線 (色 = クロックの色)</title></path>
+<path d='M 923.0 445.0 L 928.0 445.0 M 928.0 439.0 L 933.0 439.0 M 928.0 439.0 L 928.0 445.0 M 772.4 445.0 L 923.0 445.0 M 933.0 439.0 L 999.8 439.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット u_core/rst_n
+データ: CLK_SYS で送り出される</title></path>
+<path d='M 923.0 489.0 L 928.0 489.0 M 928.0 475.0 L 933.0 475.0 M 928.0 475.0 L 928.0 489.0 M 785.2 489.0 L 923.0 489.0 M 933.0 475.0 L 999.8 475.0' fill='none' stroke='#1F5FBF' stroke-width='2.0' stroke-linecap='square'><title>ネット u_core/din [8 ビット]
+データ: CLK_SYS で送り出される</title></path>
+<circle cx='201.6' cy='211.0' r='3.2' fill='#1E8E3E'><title>分岐点: ネット clk_sys がここで枝分かれします</title></circle>
+<circle cx='211.6' cy='348.0' r='3.2' fill='#202020'><title>分岐点: ネット rst_n がここで枝分かれします</title></circle>
+<circle cx='211.6' cy='421.0' r='3.2' fill='#202020'><title>分岐点: ネット rst_n がここで枝分かれします</title></circle>
+<circle cx='474.4' cy='370.0' r='3.2' fill='#1E8E3E'><title>分岐点: ネット clk_sys がここで枝分かれします</title></circle>
+<circle cx='484.4' cy='519.0' r='3.2' fill='#202020'><title>分岐点: ネット rst_n がここで枝分かれします</title></circle>
+<circle cx='701.4' cy='556.0' r='3.2' fill='#202020'><title>分岐点: ネット rst_n がここで枝分かれします</title></circle>
+<line x1='798.0' y1='181.0' x2='820.0' y2='181.0' stroke='#202020' stroke-width='1.2' stroke-dasharray='3 2'><title>ネット test_mode
+このスコープの中ではほかにつながる先がありません
+(上や下の階層で使われるか、使われていない信号)</title></line>
+<text x='823.0' y='184.5' font-size='9' text-anchor='start' font-weight='normal' fill='#555' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >test_mode<title>ネット test_mode
+このスコープの中ではほかにつながる先がありません
+(上や下の階層で使われるか、使われていない信号)</title></text>
+<line x1='817.2' y1='225.0' x2='839.2' y2='225.0' stroke='#1F5FBF' stroke-width='1.2' stroke-dasharray='3 2'><title>ネット cfg_mode
+このスコープの中ではほかにつながる先がありません
+(上や下の階層で使われるか、使われていない信号)</title></line>
+<text x='842.2' y='228.5' font-size='9' text-anchor='start' font-weight='normal' fill='#555' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >cfg_mode<title>ネット cfg_mode
+このスコープの中ではほかにつながる先がありません
+(上や下の階層で使われるか、使われていない信号)</title></text>
+<line x1='785.2' y1='269.0' x2='807.2' y2='269.0' stroke='#202020' stroke-width='1.2' stroke-dasharray='3 2'><title>ネット din_vld
+このスコープの中ではほかにつながる先がありません
+(上や下の階層で使われるか、使われていない信号)</title></line>
+<text x='810.2' y='272.5' font-size='9' text-anchor='start' font-weight='normal' fill='#555' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >din_vld<title>ネット din_vld
+このスコープの中ではほかにつながる先がありません
+(上や下の階層で使われるか、使われていない信号)</title></text>
+<line x1='838.8' y1='313.0' x2='860.8' y2='313.0' stroke='#1F5FBF' stroke-width='1.2' stroke-dasharray='3 2'><title>ネット rx_data
+このスコープの中ではほかにつながる先がありません
+(上や下の階層で使われるか、使われていない信号)</title></line>
+<text x='863.8' y='316.5' font-size='9' text-anchor='start' font-weight='normal' fill='#555' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >rx_data<title>ネット rx_data
+このスコープの中ではほかにつながる先がありません
+(上や下の階層で使われるか、使われていない信号)</title></text>
+<line x1='791.6' y1='357.0' x2='813.6' y2='357.0' stroke='#202020' stroke-width='1.2' stroke-dasharray='3 2'><title>ネット sync_tgl
+このスコープの中ではほかにつながる先がありません
+(上や下の階層で使われるか、使われていない信号)</title></line>
+<text x='816.6' y='360.5' font-size='9' text-anchor='start' font-weight='normal' fill='#555' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >sync_tgl<title>ネット sync_tgl
+このスコープの中ではほかにつながる先がありません
+(上や下の階層で使われるか、使われていない信号)</title></text>
+<line x1='1308.4' y1='181.0' x2='1330.4' y2='181.0' stroke='#1F5FBF' stroke-width='1.2' stroke-dasharray='3 2'><title>ネット dout
+このスコープの中ではほかにつながる先がありません
+(上や下の階層で使われるか、使われていない信号)</title></line>
+<text x='1305.4' y='184.5' font-size='9' text-anchor='end' font-weight='normal' fill='#555' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >dout<title>ネット dout
+このスコープの中ではほかにつながる先がありません
+(上や下の階層で使われるか、使われていない信号)</title></text>
+<line x1='1308.4' y1='225.0' x2='1330.4' y2='225.0' stroke='#202020' stroke-width='1.2' stroke-dasharray='3 2'><title>ネット dout_vld
+このスコープの中ではほかにつながる先がありません
+(上や下の階層で使われるか、使われていない信号)</title></line>
+<text x='1305.4' y='228.5' font-size='9' text-anchor='end' font-weight='normal' fill='#555' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >dout_vld<title>ネット dout_vld
+このスコープの中ではほかにつながる先がありません
+(上や下の階層で使われるか、使われていない信号)</title></text>
+<line x1='1282.8' y1='269.0' x2='1304.8' y2='269.0' stroke='#1F5FBF' stroke-width='1.2' stroke-dasharray='3 2'><title>ネット coef_out
+このスコープの中ではほかにつながる先がありません
+(上や下の階層で使われるか、使われていない信号)</title></line>
+<text x='1279.8' y='272.5' font-size='9' text-anchor='end' font-weight='normal' fill='#555' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >coef_out<title>ネット coef_out
+このスコープの中ではほかにつながる先がありません
+(上や下の階層で使われるか、使われていない信号)</title></text>
+<line x1='1340.4' y1='313.0' x2='1362.4' y2='313.0' stroke='#202020' stroke-width='1.2' stroke-dasharray='3 2'><title>ネット led
+このスコープの中ではほかにつながる先がありません
+(上や下の階層で使われるか、使われていない信号)</title></line>
+<text x='1337.4' y='316.5' font-size='9' text-anchor='end' font-weight='normal' fill='#555' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >led<title>ネット led
+このスコープの中ではほかにつながる先がありません
+(上や下の階層で使われるか、使われていない信号)</title></text>
+<line x1='1314.8' y1='357.0' x2='1336.8' y2='357.0' stroke='#202020' stroke-width='1.2' stroke-dasharray='3 2'><title>ネット dbg_out
+このスコープの中ではほかにつながる先がありません
+(上や下の階層で使われるか、使われていない信号)</title></line>
+<text x='1311.8' y='360.5' font-size='9' text-anchor='end' font-weight='normal' fill='#555' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >dbg_out<title>ネット dbg_out
+このスコープの中ではほかにつながる先がありません
+(上や下の階層で使われるか、使われていない信号)</title></text>
+<line x1='977.8' y1='457.0' x2='999.8' y2='457.0' stroke='#202020' stroke-width='1.2' stroke-dasharray='3 2'><title>ネット mac_en
+このスコープの中ではほかにつながる先がありません
+(上や下の階層で使われるか、使われていない信号)</title></line>
+<text x='974.8' y='460.5' font-size='9' text-anchor='end' font-weight='normal' fill='#555' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >mac_en<title>ネット mac_en
+このスコープの中ではほかにつながる先がありません
+(上や下の階層で使われるか、使われていない信号)</title></text>
+<line x1='977.8' y1='493.0' x2='999.8' y2='493.0' stroke='#1F5FBF' stroke-width='1.2' stroke-dasharray='3 2'><title>ネット rx_q
+このスコープの中ではほかにつながる先がありません
+(上や下の階層で使われるか、使われていない信号)</title></line>
+<text x='974.8' y='496.5' font-size='9' text-anchor='end' font-weight='normal' fill='#555' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >rx_q<title>ネット rx_q
+このスコープの中ではほかにつながる先がありません
+(上や下の階層で使われるか、使われていない信号)</title></text>
+<line x1='1149.8' y1='421.0' x2='1171.8' y2='421.0' stroke='#1F5FBF' stroke-width='1.2' stroke-dasharray='3 2'><title>ネット mac_acc
+このスコープの中ではほかにつながる先がありません
+(上や下の階層で使われるか、使われていない信号)</title></line>
+<text x='1174.8' y='424.5' font-size='9' text-anchor='start' font-weight='normal' fill='#555' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >mac_acc<title>ネット mac_acc
+このスコープの中ではほかにつながる先がありません
+(上や下の階層で使われるか、使われていない信号)</title></text>
+<polygon points='108.6,204.0 117.6,204.0 122.6,211.0 117.6,218.0 108.6,218.0' fill='#FFFFFF' stroke='#333' stroke-width='1'><title>このスコープ (SDC_DEMO) の入力ポート clk_sys
+上の階層からの信号がここから入ります
+説明 (RTL のコメント): system clock 200 MHz (CLK_SYS)</title></polygon>
+<text x='103.6' y='214.4' font-size='9.5' text-anchor='end' font-weight='normal' fill='#333' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >clk_sys<title>このスコープ (SDC_DEMO) の入力ポート clk_sys
+上の階層からの信号がここから入ります
+説明 (RTL のコメント): system clock 200 MHz (CLK_SYS)</title></text>
+<polygon points='108.6,385.0 117.6,385.0 122.6,392.0 117.6,399.0 108.6,399.0' fill='#FFFFFF' stroke='#333' stroke-width='1'><title>このスコープ (SDC_DEMO) の入力ポート clk_ext
+上の階層からの信号がここから入ります
+説明 (RTL のコメント): external interface clock 33 MHz (CLK_EXT)</title></polygon>
+<text x='103.6' y='395.4' font-size='9.5' text-anchor='end' font-weight='normal' fill='#333' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >clk_ext<title>このスコープ (SDC_DEMO) の入力ポート clk_ext
+上の階層からの信号がここから入ります
+説明 (RTL のコメント): external interface clock 33 MHz (CLK_EXT)</title></text>
+<polygon points='108.6,341.0 117.6,341.0 122.6,348.0 117.6,355.0 108.6,355.0' fill='#FFFFFF' stroke='#333' stroke-width='1'><title>このスコープ (SDC_DEMO) の入力ポート rst_n
+上の階層からの信号がここから入ります
+説明 (RTL のコメント): asynchronous reset, active low</title></polygon>
+<text x='103.6' y='351.4' font-size='9.5' text-anchor='end' font-weight='normal' fill='#333' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >rst_n<title>このスコープ (SDC_DEMO) の入力ポート rst_n
+上の階層からの信号がここから入ります
+説明 (RTL のコメント): asynchronous reset, active low</title></text>
+<polygon points='108.6,160.0 117.6,160.0 122.6,167.0 117.6,174.0 108.6,174.0' fill='#FFFFFF' stroke='#333' stroke-width='1'><title>このスコープ (SDC_DEMO) の入力ポート test_mode
+上の階層からの信号がここから入ります
+説明 (RTL のコメント): test mode, 0 in functional mode</title></polygon>
+<text x='103.6' y='170.4' font-size='9.5' text-anchor='end' font-weight='normal' fill='#333' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >test_mode<title>このスコープ (SDC_DEMO) の入力ポート test_mode
+上の階層からの信号がここから入ります
+説明 (RTL のコメント): test mode, 0 in functional mode</title></text>
+<polygon points='108.6,248.0 117.6,248.0 122.6,255.0 117.6,262.0 108.6,262.0' fill='#FFFFFF' stroke='#333' stroke-width='1'><title>このスコープ (SDC_DEMO) の入力ポート cfg_mode [2]
+上の階層からの信号がここから入ります
+説明 (RTL のコメント): static configuration</title></polygon>
+<text x='103.6' y='258.4' font-size='9.5' text-anchor='end' font-weight='normal' fill='#333' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >cfg_mode<title>このスコープ (SDC_DEMO) の入力ポート cfg_mode [2]
+上の階層からの信号がここから入ります
+説明 (RTL のコメント): static configuration</title></text>
+<polygon points='108.6,556.0 117.6,556.0 122.6,563.0 117.6,570.0 108.6,570.0' fill='#FFFFFF' stroke='#333' stroke-width='1'><title>このスコープ (SDC_DEMO) の入力ポート din [8]
+上の階層からの信号がここから入ります
+説明 (RTL のコメント): input data</title></polygon>
+<text x='103.6' y='566.4' font-size='9.5' text-anchor='end' font-weight='normal' fill='#333' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >din<title>このスコープ (SDC_DEMO) の入力ポート din [8]
+上の階層からの信号がここから入ります
+説明 (RTL のコメント): input data</title></text>
+<polygon points='108.6,292.0 117.6,292.0 122.6,299.0 117.6,306.0 108.6,306.0' fill='#FFFFFF' stroke='#333' stroke-width='1'><title>このスコープ (SDC_DEMO) の入力ポート din_vld
+上の階層からの信号がここから入ります
+説明 (RTL のコメント): input data valid</title></polygon>
+<text x='103.6' y='302.4' font-size='9.5' text-anchor='end' font-weight='normal' fill='#333' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >din_vld<title>このスコープ (SDC_DEMO) の入力ポート din_vld
+上の階層からの信号がここから入ります
+説明 (RTL のコメント): input data valid</title></text>
+<polygon points='108.6,429.0 117.6,429.0 122.6,436.0 117.6,443.0 108.6,443.0' fill='#FFFFFF' stroke='#333' stroke-width='1'><title>このスコープ (SDC_DEMO) の入力ポート ext_din [4]
+上の階層からの信号がここから入ります
+説明 (RTL のコメント): external data (clk_ext)</title></polygon>
+<text x='103.6' y='439.4' font-size='9.5' text-anchor='end' font-weight='normal' fill='#333' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >ext_din<title>このスコープ (SDC_DEMO) の入力ポート ext_din [4]
+上の階層からの信号がここから入ります
+説明 (RTL のコメント): external data (clk_ext)</title></text>
+<polygon points='108.6,473.0 117.6,473.0 122.6,480.0 117.6,487.0 108.6,487.0' fill='#FFFFFF' stroke='#333' stroke-width='1'><title>このスコープ (SDC_DEMO) の入力ポート ext_vld
+上の階層からの信号がここから入ります
+説明 (RTL のコメント): external data valid (clk_ext)</title></polygon>
+<text x='103.6' y='483.4' font-size='9.5' text-anchor='end' font-weight='normal' fill='#333' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >ext_vld<title>このスコープ (SDC_DEMO) の入力ポート ext_vld
+上の階層からの信号がここから入ります
+説明 (RTL のコメント): external data valid (clk_ext)</title></text>
+<polygon points='1714.6,165.0 1723.6,165.0 1728.6,172.0 1723.6,179.0 1714.6,179.0' fill='#FFFFFF' stroke='#333' stroke-width='1'><title>このスコープ (SDC_DEMO) の出力ポート dout [8]
+ここから上の階層へ出ていきます
+説明 (RTL のコメント): output data</title></polygon>
+<text x='1733.6' y='175.4' font-size='9.5' text-anchor='start' font-weight='normal' fill='#333' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >dout<title>このスコープ (SDC_DEMO) の出力ポート dout [8]
+ここから上の階層へ出ていきます
+説明 (RTL のコメント): output data</title></text>
+<polygon points='1714.6,209.0 1723.6,209.0 1728.6,216.0 1723.6,223.0 1714.6,223.0' fill='#FFFFFF' stroke='#333' stroke-width='1'><title>このスコープ (SDC_DEMO) の出力ポート dout_vld
+ここから上の階層へ出ていきます
+説明 (RTL のコメント): output data valid</title></polygon>
+<text x='1733.6' y='219.4' font-size='9.5' text-anchor='start' font-weight='normal' fill='#333' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >dout_vld<title>このスコープ (SDC_DEMO) の出力ポート dout_vld
+ここから上の階層へ出ていきます
+説明 (RTL のコメント): output data valid</title></text>
+<polygon points='1714.6,287.0 1723.6,287.0 1728.6,294.0 1723.6,301.0 1714.6,301.0' fill='#FFFFFF' stroke='#333' stroke-width='1'><title>このスコープ (SDC_DEMO) の出力ポート slow_out [8]
+ここから上の階層へ出ていきます
+説明 (RTL のコメント): slow control output (CLK_DIV2)</title></polygon>
+<text x='1733.6' y='297.4' font-size='9.5' text-anchor='start' font-weight='normal' fill='#333' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >slow_out<title>このスコープ (SDC_DEMO) の出力ポート slow_out [8]
+ここから上の階層へ出ていきます
+説明 (RTL のコメント): slow control output (CLK_DIV2)</title></text>
+<polygon points='1714.6,641.0 1723.6,641.0 1728.6,648.0 1723.6,655.0 1714.6,655.0' fill='#FFFFFF' stroke='#333' stroke-width='1'><title>このスコープ (SDC_DEMO) の出力ポート ext_ack
+ここから上の階層へ出ていきます
+説明 (RTL のコメント): external acknowledge (clk_ext)</title></polygon>
+<text x='1733.6' y='651.4' font-size='9.5' text-anchor='start' font-weight='normal' fill='#333' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >ext_ack<title>このスコープ (SDC_DEMO) の出力ポート ext_ack
+ここから上の階層へ出ていきます
+説明 (RTL のコメント): external acknowledge (clk_ext)</title></text>
+<polygon points='1714.6,385.0 1723.6,385.0 1728.6,392.0 1723.6,399.0 1714.6,399.0' fill='#FFFFFF' stroke='#333' stroke-width='1'><title>このスコープ (SDC_DEMO) の出力ポート led
+ここから上の階層へ出ていきます
+説明 (RTL のコメント): status LED</title></polygon>
+<text x='1733.6' y='395.4' font-size='9.5' text-anchor='start' font-weight='normal' fill='#333' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >led<title>このスコープ (SDC_DEMO) の出力ポート led
+ここから上の階層へ出ていきます
+説明 (RTL のコメント): status LED</title></text>
+<polygon points='1714.6,429.0 1723.6,429.0 1728.6,436.0 1723.6,443.0 1714.6,443.0' fill='#FFFFFF' stroke='#333' stroke-width='1'><title>このスコープ (SDC_DEMO) の出力ポート dbg_out
+ここから上の階層へ出ていきます
+説明 (RTL のコメント): debug output</title></polygon>
+<text x='1733.6' y='439.4' font-size='9.5' text-anchor='start' font-weight='normal' fill='#333' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >dbg_out<title>このスコープ (SDC_DEMO) の出力ポート dbg_out
+ここから上の階層へ出ていきます
+説明 (RTL のコメント): debug output</title></text>
+<rect x='244.6' y='70.0' width='165.0' height='88.0' fill='#FFFFFF' stroke='#000' stroke-width='1.3' data-domain='CLK_SYS'><title>インスタンス u_clkdiv (モジュール CLKDIV)
+中のレジスタのクロック: CLK_SYS (5 ns)
+枠と副題の色 = いちばん多いクロック (CLK_SYS) の色
+右上のバッジ: GEN = generated clock の出る点
+ポートの横のタグ (IN / OUT / CDC など) にマウスを合わせると説明が出ます</title></rect>
+<text x='250.6' y='84.0' font-size='11' text-anchor='start' font-weight='bold' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' pointer-events='none'>CLKDIV (u_clkdiv)</text>
+<text x='250.6' y='97.0' font-size='9.5' text-anchor='start' font-weight='normal' fill='#1E8E3E' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' pointer-events='none'>CLK_SYS</text>
+<g class='nav' data-nav='clock|CLK_DIV2'><rect x='375.6' y='74.0' width='28' height='13' rx='3' fill='#DDC6E6' stroke='#8E44AD' stroke-width='0.8'/><text x='389.6' y='83.5' font-size='8' text-anchor='middle' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >GEN</text><title>GEN: この中にgenerated clock CLK_DIV2 の出る点 (u_clkdiv/clk_out) があります
+周期 10 ns、CLK_SYS から生成、2 分周
+ダブルクリック: SDC の記述へ</title></g>
+<line x1='244.6' y1='113.0' x2='248.6' y2='113.0' stroke='#000' stroke-width='1.2'/>
+<text x='250.6' y='116.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >clk_in<title>u_clkdiv の入力ポート clk_in
+説明 (RTL のコメント): master clock (CLK_SYS)</title></text>
+<line x1='244.6' y1='131.0' x2='248.6' y2='131.0' stroke='#000' stroke-width='1.2'/>
+<text x='250.6' y='134.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >rst_n<title>u_clkdiv の入力ポート rst_n
+説明 (RTL のコメント): asynchronous reset, active low</title></text>
+<line x1='405.6' y1='113.0' x2='409.6' y2='113.0' stroke='#000' stroke-width='1.2'/>
+<text x='375.6' y='116.5' font-size='9.5' text-anchor='end' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >clk_out<title>u_clkdiv の出力ポート clk_out
+説明 (RTL のコメント): divided clock
+GEN: GEN: generated clock CLK_DIV2 のソース (create_generated_clock)</title></text>
+<text x='730.4' y='144.0' font-size='11' text-anchor='start' font-weight='bold' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' pointer-events='none'>CORE (u_core)</text>
+<text x='730.4' y='157.0' font-size='9.5' text-anchor='start' font-weight='normal' fill='#1E8E3E' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' pointer-events='none'>CLK_SYS</text>
+<g class='nav' data-nav='exception|3'><rect x='1363.6' y='134.0' width='28' height='13' rx='3' fill='#DACCE0' stroke='#6C3483' stroke-width='0.8'/><text x='1377.6' y='143.5' font-size='8' text-anchor='middle' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >MCP</text><title>MCP: この中に MCP 2 (exceptions.sdc:13) の始点 / 終点のレジスタがあります
+この記述が決めている検査 4 件、ほかの記述に取られた検査 1 件
+ダブルクリック: SDC の記述へ</title></g>
+<g class='nav' data-nav='group|0'><rect x='1333.6' y='134.0' width='28' height='13' rx='3' fill='#EAECEE' stroke='#7F8C8D' stroke-width='0.8'/><text x='1347.6' y='143.5' font-size='8' text-anchor='middle' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >CDC</text><title>CDC: この中のレジスタに、別のクロック (CLK_EXT → CLK_SYS) から来るデータがあります
+u_rx_if/rx_data_reg → u_core/rx_q_reg
+扱い: クロックグループで切られている (タイミング解析しない)
+決めている記述: set_clock_groups ASYNC_EXT (clocks.sdc:29)
+ダブルクリック: SDC の記述へ</title></g>
+<g class='nav' data-nav='case|0'><rect x='1303.6' y='134.0' width='28' height='13' rx='3' fill='#FCF3CF' stroke='#8E5A00' stroke-width='0.8'/><text x='1317.6' y='143.5' font-size='8' text-anchor='middle' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >CASE</text><title>CASE: case analysis (定数) のために、この中のレジスタへのパスが 2 本
+タイミング解析されていません (そのモードでは存在しないパス)。
+例: din → u_core/dout_q_reg
+ダブルクリック: set_case_analysis の記述へ</title></g>
+<line x1='724.4' y1='401.0' x2='728.4' y2='401.0' stroke='#000' stroke-width='1.2'/>
+<line x1='724.4' y1='445.0' x2='728.4' y2='445.0' stroke='#000' stroke-width='1.2'/>
+<line x1='724.4' y1='181.0' x2='728.4' y2='181.0' stroke='#000' stroke-width='1.2'/>
+<line x1='724.4' y1='225.0' x2='728.4' y2='225.0' stroke='#000' stroke-width='1.2'/>
+<line x1='724.4' y1='489.0' x2='728.4' y2='489.0' stroke='#000' stroke-width='1.2'/>
+<line x1='724.4' y1='269.0' x2='728.4' y2='269.0' stroke='#000' stroke-width='1.2'/>
+<line x1='724.4' y1='313.0' x2='728.4' y2='313.0' stroke='#000' stroke-width='1.2'/>
+<line x1='724.4' y1='357.0' x2='728.4' y2='357.0' stroke='#000' stroke-width='1.2'/>
+<line x1='1393.6' y1='181.0' x2='1397.6' y2='181.0' stroke='#000' stroke-width='1.2'/>
+<line x1='1393.6' y1='225.0' x2='1397.6' y2='225.0' stroke='#000' stroke-width='1.2'/>
+<line x1='1393.6' y1='269.0' x2='1397.6' y2='269.0' stroke='#000' stroke-width='1.2'/>
+<line x1='1393.6' y1='313.0' x2='1397.6' y2='313.0' stroke='#000' stroke-width='1.2'/>
+<line x1='1393.6' y1='357.0' x2='1397.6' y2='357.0' stroke='#000' stroke-width='1.2'/>
+<rect x='1463.6' y='242.0' width='177.0' height='106.0' fill='#FFFFFF' stroke='#000' stroke-width='1.3' data-domain='CLK_DIV2'><title>インスタンス u_slow_ctrl (モジュール SLOW_CTRL)
+中のレジスタのクロック: CLK_DIV2 (10 ns)
+枠と副題の色 = いちばん多いクロック (CLK_DIV2) の色
+ポートの横のタグ (IN / OUT / CDC など) にマウスを合わせると説明が出ます</title></rect>
+<text x='1469.6' y='256.0' font-size='11' text-anchor='start' font-weight='bold' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' pointer-events='none'>SLOW_CTRL (u_slow_ctrl)</text>
+<text x='1469.6' y='269.0' font-size='9.5' text-anchor='start' font-weight='normal' fill='#8E44AD' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' pointer-events='none'>CLK_DIV2</text>
+<line x1='1463.6' y1='285.0' x2='1467.6' y2='285.0' stroke='#000' stroke-width='1.2'/>
+<text x='1469.6' y='288.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >clk<title>u_slow_ctrl の入力ポート clk
+説明 (RTL のコメント): clock (CLK_DIV2)</title></text>
+<line x1='1463.6' y1='303.0' x2='1467.6' y2='303.0' stroke='#000' stroke-width='1.2'/>
+<text x='1469.6' y='306.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >rst_n<title>u_slow_ctrl の入力ポート rst_n
+説明 (RTL のコメント): asynchronous reset, active low</title></text>
+<line x1='1463.6' y1='321.0' x2='1467.6' y2='321.0' stroke='#000' stroke-width='1.2'/>
+<text x='1469.6' y='324.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >coef_in [8]<title>u_slow_ctrl の入力ポート coef_in [8]
+説明 (RTL のコメント): coefficient from CORE (CLK_SYS)</title></text>
+<line x1='1636.6' y1='285.0' x2='1640.6' y2='285.0' stroke='#000' stroke-width='1.2'/>
+<text x='1634.6' y='288.5' font-size='9.5' text-anchor='end' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >slow_out [8]<title>u_slow_ctrl の出力ポート slow_out [8]
+説明 (RTL のコメント): filtered coefficient</title></text>
+<rect x='244.6' y='360.0' width='196.8' height='124.0' fill='#FFFFFF' stroke='#000' stroke-width='1.3' data-domain='CLK_EXT'><title>インスタンス u_rx_if (モジュール RX_IF)
+中のレジスタのクロック: CLK_EXT (30 ns)
+枠と副題の色 = いちばん多いクロック (CLK_EXT) の色
+右上のバッジ: CDC = 別のクロックからのデータ
+ポートの横のタグ (IN / OUT / CDC など) にマウスを合わせると説明が出ます</title></rect>
+<text x='250.6' y='374.0' font-size='11' text-anchor='start' font-weight='bold' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' pointer-events='none'>RX_IF (u_rx_if)</text>
+<text x='250.6' y='387.0' font-size='9.5' text-anchor='start' font-weight='normal' fill='#D35400' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' pointer-events='none'>CLK_EXT</text>
+<g class='nav' data-nav='group|0'><rect x='407.4' y='364.0' width='28' height='13' rx='3' fill='#EAECEE' stroke='#7F8C8D' stroke-width='0.8'/><text x='421.4' y='373.5' font-size='8' text-anchor='middle' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >CDC</text><title>CDC: この中のレジスタに、別のクロック (CLK_SYS → CLK_EXT) から来るデータがあります
+rst_n → u_rx_if/ext_ack_reg
+扱い: クロックグループで切られている (タイミング解析しない)
+決めている記述: set_clock_groups ASYNC_EXT (clocks.sdc:29)
+ダブルクリック: SDC の記述へ</title></g>
+<line x1='244.6' y1='403.0' x2='248.6' y2='403.0' stroke='#000' stroke-width='1.2'/>
+<text x='278.6' y='406.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >clk<title>u_rx_if の入力ポート clk
+説明 (RTL のコメント): clock (CLK_EXT)</title></text>
+<line x1='244.6' y1='421.0' x2='248.6' y2='421.0' stroke='#000' stroke-width='1.2'/>
+<text x='278.6' y='424.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >rst_n<title>u_rx_if の入力ポート rst_n
+説明 (RTL のコメント): asynchronous reset, active low
+CDC: CDC: クロック乗り換え CLK_SYS → CLK_EXT</title></text>
+<line x1='244.6' y1='439.0' x2='248.6' y2='439.0' stroke='#000' stroke-width='1.2'/>
+<text x='278.6' y='442.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >ext_din [4]<title>u_rx_if の入力ポート ext_din [4]
+説明 (RTL のコメント): external data</title></text>
+<line x1='244.6' y1='457.0' x2='248.6' y2='457.0' stroke='#000' stroke-width='1.2'/>
+<text x='278.6' y='460.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >ext_vld<title>u_rx_if の入力ポート ext_vld
+説明 (RTL のコメント): external data valid</title></text>
+<line x1='437.4' y1='403.0' x2='441.4' y2='403.0' stroke='#000' stroke-width='1.2'/>
+<text x='435.4' y='406.5' font-size='9.5' text-anchor='end' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >rx_data [4]<title>u_rx_if の出力ポート rx_data [4]
+説明 (RTL のコメント): captured data (to CORE, CDC)</title></text>
+<line x1='437.4' y1='421.0' x2='441.4' y2='421.0' stroke='#000' stroke-width='1.2'/>
+<text x='435.4' y='424.5' font-size='9.5' text-anchor='end' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >rx_tgl<title>u_rx_if の出力ポート rx_tgl
+説明 (RTL のコメント): toggles on every capture (to SYNC2)</title></text>
+<line x1='437.4' y1='439.0' x2='441.4' y2='439.0' stroke='#000' stroke-width='1.2'/>
+<text x='435.4' y='442.5' font-size='9.5' text-anchor='end' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >ext_ack<title>u_rx_if の出力ポート ext_ack
+説明 (RTL のコメント): acknowledge to the external device</title></text>
+<rect x='517.4' y='327.0' width='151.0' height='106.0' fill='#FFFFFF' stroke='#000' stroke-width='1.3' data-domain='CLK_SYS'><title>インスタンス u_sync2 (モジュール SYNC2)
+中のレジスタのクロック: CLK_SYS (5 ns)
+枠と副題の色 = いちばん多いクロック (CLK_SYS) の色
+右上のバッジ: CDC = 別のクロックからのデータ
+ポートの横のタグ (IN / OUT / CDC など) にマウスを合わせると説明が出ます</title></rect>
+<text x='523.4' y='341.0' font-size='11' text-anchor='start' font-weight='bold' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' pointer-events='none'>SYNC2 (u_sync2)</text>
+<text x='523.4' y='354.0' font-size='9.5' text-anchor='start' font-weight='normal' fill='#1E8E3E' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' pointer-events='none'>CLK_SYS</text>
+<g class='nav' data-nav='group|0'><rect x='634.4' y='331.0' width='28' height='13' rx='3' fill='#EAECEE' stroke='#7F8C8D' stroke-width='0.8'/><text x='648.4' y='340.5' font-size='8' text-anchor='middle' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >CDC</text><title>CDC: この中のレジスタに、別のクロック (CLK_EXT → CLK_SYS) から来るデータがあります
+u_rx_if/rx_tgl_reg → u_sync2/ff_reg
+扱い: クロックグループで切られている (タイミング解析しない)
+決めている記述: set_clock_groups ASYNC_EXT (clocks.sdc:29)
+ダブルクリック: SDC の記述へ</title></g>
+<line x1='517.4' y1='370.0' x2='521.4' y2='370.0' stroke='#000' stroke-width='1.2'/>
+<text x='551.4' y='373.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >clk<title>u_sync2 の入力ポート clk
+説明 (RTL のコメント): destination clock (CLK_SYS)</title></text>
+<line x1='517.4' y1='388.0' x2='521.4' y2='388.0' stroke='#000' stroke-width='1.2'/>
+<text x='551.4' y='391.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >rst_n<title>u_sync2 の入力ポート rst_n
+説明 (RTL のコメント): asynchronous reset, active low</title></text>
+<line x1='517.4' y1='406.0' x2='521.4' y2='406.0' stroke='#000' stroke-width='1.2'/>
+<text x='551.4' y='409.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >d<title>u_sync2 の入力ポート d
+説明 (RTL のコメント): asynchronous input
+CDC: CDC: クロック乗り換え CLK_EXT → CLK_SYS</title></text>
+<line x1='664.4' y1='370.0' x2='668.4' y2='370.0' stroke='#000' stroke-width='1.2'/>
+<text x='662.4' y='373.5' font-size='9.5' text-anchor='end' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >q<title>u_sync2 の出力ポート q
+説明 (RTL のコメント): synchronized output</title></text>
+<text x='730.4' y='404.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >clk<title>u_core の入力ポート clk
+説明 (RTL のコメント): clock (CLK_SYS)
+箱の縁の端子: 箱の外の線 = 一つ上の階層の配線、箱の中の線 = このモジュールの中の配線</title></text>
+<text x='730.4' y='448.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >rst_n<title>u_core の入力ポート rst_n
+説明 (RTL のコメント): asynchronous reset, active low
+箱の縁の端子: 箱の外の線 = 一つ上の階層の配線、箱の中の線 = このモジュールの中の配線</title></text>
+<text x='730.4' y='184.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >test_mode<title>u_core の入力ポート test_mode
+説明 (RTL のコメント): test mode (set_case_analysis 0)
+箱の縁の端子: 箱の外の線 = 一つ上の階層の配線、箱の中の線 = このモジュールの中の配線</title></text>
+<text x='730.4' y='228.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >cfg_mode [2]<title>u_core の入力ポート cfg_mode [2]
+説明 (RTL のコメント): static configuration (false path)
+箱の縁の端子: 箱の外の線 = 一つ上の階層の配線、箱の中の線 = このモジュールの中の配線</title></text>
+<text x='730.4' y='492.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >din [8]<title>u_core の入力ポート din [8]
+説明 (RTL のコメント): input data
+箱の縁の端子: 箱の外の線 = 一つ上の階層の配線、箱の中の線 = このモジュールの中の配線</title></text>
+<text x='730.4' y='272.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >din_vld<title>u_core の入力ポート din_vld
+説明 (RTL のコメント): input data valid
+箱の縁の端子: 箱の外の線 = 一つ上の階層の配線、箱の中の線 = このモジュールの中の配線</title></text>
+<text x='758.4' y='316.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >rx_data [4]<title>u_core の入力ポート rx_data [4]
+説明 (RTL のコメント): data from RX_IF (CLK_EXT domain)
+CDC: CDC: クロック乗り換え CLK_EXT → CLK_SYS
+箱の縁の端子: 箱の外の線 = 一つ上の階層の配線、箱の中の線 = このモジュールの中の配線</title></text>
+<text x='730.4' y='360.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >sync_tgl<title>u_core の入力ポート sync_tgl
+説明 (RTL のコメント): toggle from SYNC2 (synchronized)
+箱の縁の端子: 箱の外の線 = 一つ上の階層の配線、箱の中の線 = このモジュールの中の配線</title></text>
+<text x='1391.6' y='184.5' font-size='9.5' text-anchor='end' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >dout [8]<title>u_core の出力ポート dout [8]
+説明 (RTL のコメント): output data
+箱の縁の端子: 箱の外の線 = 一つ上の階層の配線、箱の中の線 = このモジュールの中の配線</title></text>
+<text x='1391.6' y='228.5' font-size='9.5' text-anchor='end' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >dout_vld<title>u_core の出力ポート dout_vld
+説明 (RTL のコメント): output data valid
+箱の縁の端子: 箱の外の線 = 一つ上の階層の配線、箱の中の線 = このモジュールの中の配線</title></text>
+<text x='1391.6' y='272.5' font-size='9.5' text-anchor='end' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >coef_out [8]<title>u_core の出力ポート coef_out [8]
+説明 (RTL のコメント): coefficient to SLOW_CTRL (CLK_DIV2)
+箱の縁の端子: 箱の外の線 = 一つ上の階層の配線、箱の中の線 = このモジュールの中の配線</title></text>
+<text x='1391.6' y='316.5' font-size='9.5' text-anchor='end' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >led<title>u_core の出力ポート led
+説明 (RTL のコメント): status LED (false path)
+箱の縁の端子: 箱の外の線 = 一つ上の階層の配線、箱の中の線 = このモジュールの中の配線</title></text>
+<text x='1391.6' y='360.5' font-size='9.5' text-anchor='end' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >dbg_out<title>u_core の出力ポート dbg_out
+説明 (RTL のコメント): debug output
+箱の縁の端子: 箱の外の線 = 一つ上の階層の配線、箱の中の線 = このモジュールの中の配線</title></text>
+<rect x='999.8' y='378.0' width='150.0' height='142.0' fill='#FFFFFF' stroke='#000' stroke-width='1.3' data-domain='CLK_SYS'><title>インスタンス u_core/u_mac (モジュール MAC)
+中のレジスタのクロック: CLK_SYS (5 ns)
+枠と副題の色 = いちばん多いクロック (CLK_SYS) の色
+右上のバッジ: MCP = マルチサイクルの端点
+ポートの横のタグ (IN / OUT / CDC など) にマウスを合わせると説明が出ます</title></rect>
+<text x='1005.8' y='392.0' font-size='11' text-anchor='start' font-weight='bold' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' pointer-events='none'>MAC (u_mac)</text>
+<text x='1005.8' y='405.0' font-size='9.5' text-anchor='start' font-weight='normal' fill='#1E8E3E' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' pointer-events='none'>CLK_SYS</text>
+<g class='nav' data-nav='exception|3'><rect x='1115.8' y='382.0' width='28' height='13' rx='3' fill='#DACCE0' stroke='#6C3483' stroke-width='0.8'/><text x='1129.8' y='391.5' font-size='8' text-anchor='middle' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >MCP</text><title>MCP: この中に MCP 2 (exceptions.sdc:13) の始点 / 終点のレジスタがあります
+この記述が決めている検査 4 件、ほかの記述に取られた検査 1 件
+ダブルクリック: SDC の記述へ</title></g>
+<line x1='999.8' y1='421.0' x2='1003.8' y2='421.0' stroke='#000' stroke-width='1.2'/>
+<text x='1005.8' y='424.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >clk<title>u_core/u_mac の入力ポート clk
+説明 (RTL のコメント): clock (CLK_SYS)</title></text>
+<line x1='999.8' y1='439.0' x2='1003.8' y2='439.0' stroke='#000' stroke-width='1.2'/>
+<text x='1005.8' y='442.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >rst_n<title>u_core/u_mac の入力ポート rst_n
+説明 (RTL のコメント): asynchronous reset, active low</title></text>
+<line x1='999.8' y1='457.0' x2='1003.8' y2='457.0' stroke='#000' stroke-width='1.2'/>
+<text x='1005.8' y='460.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >en<title>u_core/u_mac の入力ポート en
+説明 (RTL のコメント): accumulate enable (every 2nd cycle)</title></text>
+<line x1='999.8' y1='475.0' x2='1003.8' y2='475.0' stroke='#000' stroke-width='1.2'/>
+<text x='1005.8' y='478.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >a [8]<title>u_core/u_mac の入力ポート a [8]
+説明 (RTL のコメント): operand a</title></text>
+<line x1='999.8' y1='493.0' x2='1003.8' y2='493.0' stroke='#000' stroke-width='1.2'/>
+<text x='1005.8' y='496.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >b [4]<title>u_core/u_mac の入力ポート b [4]
+説明 (RTL のコメント): operand b</title></text>
+<line x1='1145.8' y1='421.0' x2='1149.8' y2='421.0' stroke='#000' stroke-width='1.2'/>
+<text x='1143.8' y='424.5' font-size='9.5' text-anchor='end' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >acc [8]<title>u_core/u_mac の出力ポート acc [8]
+説明 (RTL のコメント): accumulator (2-cycle path)</title></text>
+<g class='nav' data-nav='clock|CLK_DIV2'><rect x='381.6' y='106.0' width='24.0' height='14.0' rx='3.5' fill='#EEE2F2' stroke='#8E44AD' stroke-width='1.1'/><text x='393.6' y='116.0' font-size='7.4' text-anchor='middle' font-weight='bold' fill='#8E44AD' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >GEN</text><title>GEN: generated clock CLK_DIV2 のソース (create_generated_clock)
+CLK_SYS から生成、2 分周、周期 10 ns、波形 {0 5}
+ここから先の 2 個のレジスタが CLK_DIV2 で動きます (配線の色 = このクロックの色)
+ダブルクリック: SDC の記述へ</title></g>
+<g class='nav' data-nav='group|0'><rect x='248.6' y='414.0' width='24.0' height='14.0' rx='3.5' fill='#EBEDED' stroke='#7F8C8D' stroke-width='1.1'/><text x='260.6' y='424.0' font-size='7.4' text-anchor='middle' font-weight='bold' fill='#7F8C8D' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >CDC</text><title>CDC: クロック乗り換え CLK_SYS → CLK_EXT
+rst_n → u_rx_if/ext_ack_reg
+扱い: クロックグループで切られている (タイミング解析しない)
+決めている記述: set_clock_groups ASYNC_EXT (clocks.sdc:29)
+色: 灰色 = 切られている、赤 = タイミング解析される
+ダブルクリック: その記述へ</title></g>
+<g class='nav' data-nav='group|0'><rect x='521.4' y='399.0' width='24.0' height='14.0' rx='3.5' fill='#EBEDED' stroke='#7F8C8D' stroke-width='1.1'/><text x='533.4' y='409.0' font-size='7.4' text-anchor='middle' font-weight='bold' fill='#7F8C8D' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >CDC</text><title>CDC: クロック乗り換え CLK_EXT → CLK_SYS
+u_rx_if/rx_tgl_reg → u_sync2/ff_reg
+扱い: クロックグループで切られている (タイミング解析しない)
+決めている記述: set_clock_groups ASYNC_EXT (clocks.sdc:29)
+色: 灰色 = 切られている、赤 = タイミング解析される
+ダブルクリック: その記述へ</title></g>
+<g class='nav' data-nav='clock|CLK_SYS'><rect x='126.6' y='204.0' width='24.0' height='14.0' rx='3.5' fill='#DDEEE2' stroke='#1E8E3E' stroke-width='1.1'/><text x='138.6' y='214.0' font-size='7.4' text-anchor='middle' font-weight='bold' fill='#1E8E3E' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >CLK</text><title>CLK: クロック CLK_SYS のソース (create_clock)
+通常のクロック、周期 5 ns、波形 {0 2.5}
+ここから先の 9 個のレジスタが CLK_SYS で動きます (配線の色 = このクロックの色)
+ダブルクリック: SDC の記述へ</title></g>
+<g class='nav' data-nav='clock|CLK_EXT'><rect x='126.6' y='385.0' width='24.0' height='14.0' rx='3.5' fill='#F8E5D8' stroke='#D35400' stroke-width='1.1'/><text x='138.6' y='395.0' font-size='7.4' text-anchor='middle' font-weight='bold' fill='#D35400' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >CLK</text><title>CLK: クロック CLK_EXT のソース (create_clock)
+通常のクロック、周期 30 ns、波形 {0 15}
+ここから先の 3 個のレジスタが CLK_EXT で動きます (配線の色 = このクロックの色)
+ダブルクリック: SDC の記述へ</title></g>
+<g class='nav' data-nav='io|rst_n'><rect x='126.6' y='341.0' width='24.0' height='14.0' rx='3.5' fill='#DDEEE2' stroke='#1E8E3E' stroke-width='1.1'/><text x='138.6' y='351.0' font-size='7.4' text-anchor='middle' font-weight='bold' fill='#1E8E3E' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >IN</text><title>IN: 入力ディレイ (set_input_delay) max 1.5 ns / min 0.5 ns (基準 CLK_SYS)
+外部の回路から CLK_SYS のエッジのあと、この時間でデータが届く前提で
+rst_n から中のレジスタまでのパスをタイミング解析します。
+色 = 基準のクロックの色
+ダブルクリック: SDC の記述へ</title></g>
+<g class='nav' data-nav='exception|0'><rect x='154.6' y='341.0' width='24.0' height='14.0' rx='3.5' fill='#E5E7EA' stroke='#566573' stroke-width='1.1'/><text x='166.6' y='351.0' font-size='7.4' text-anchor='middle' font-weight='bold' fill='#566573' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >FP</text><title>FP: フォルスパス: このパスはタイミング解析しません (exceptions.sdc:8)
+この記述が決めている検査 22 件、ほかの記述に取られた検査 6 件
+ダブルクリック: SDC の記述へ</title></g>
+<g class='nav' data-nav='case|0'><rect x='126.6' y='160.0' width='24.0' height='14.0' rx='3.5' fill='#EEE6D8' stroke='#8E5A00' stroke-width='1.1'/><text x='138.6' y='170.0' font-size='7.4' text-anchor='middle' font-weight='bold' fill='#8E5A00' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >=0</text><title>=0: case analysis (set_case_analysis)
+test_mode を定数 0 として扱います (モードの固定)。
+この値のために通らなくなったパスはタイミング解析しません。
+ダブルクリック: SDC の記述へ</title></g>
+<g class='nav' data-nav='io|test_mode'><rect x='154.6' y='160.0' width='24.0' height='14.0' rx='3.5' fill='#DDEEE2' stroke='#1E8E3E' stroke-width='1.1'/><text x='166.6' y='170.0' font-size='7.4' text-anchor='middle' font-weight='bold' fill='#1E8E3E' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >IN</text><title>IN: 入力ディレイ (set_input_delay) max 1.5 ns / min 0.5 ns (基準 CLK_SYS)
+外部の回路から CLK_SYS のエッジのあと、この時間でデータが届く前提で
+test_mode から中のレジスタまでのパスをタイミング解析します。
+色 = 基準のクロックの色
+ダブルクリック: SDC の記述へ</title></g>
+<g class='nav' data-nav='io|cfg_mode'><rect x='126.6' y='248.0' width='24.0' height='14.0' rx='3.5' fill='#DDEEE2' stroke='#1E8E3E' stroke-width='1.1'/><text x='138.6' y='258.0' font-size='7.4' text-anchor='middle' font-weight='bold' fill='#1E8E3E' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >IN</text><title>IN: 入力ディレイ (set_input_delay) max 1.5 ns / min 0.5 ns (基準 CLK_SYS)
+外部の回路から CLK_SYS のエッジのあと、この時間でデータが届く前提で
+cfg_mode から中のレジスタまでのパスをタイミング解析します。
+色 = 基準のクロックの色
+ダブルクリック: SDC の記述へ</title></g>
+<g class='nav' data-nav='exception|1'><rect x='154.6' y='248.0' width='24.0' height='14.0' rx='3.5' fill='#E5E7EA' stroke='#566573' stroke-width='1.1'/><text x='166.6' y='258.0' font-size='7.4' text-anchor='middle' font-weight='bold' fill='#566573' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >FP</text><title>FP: フォルスパス: このパスはタイミング解析しません (exceptions.sdc:9)
+この記述が決めている検査 4 件、ほかの記述に取られた検査 0 件
+ダブルクリック: SDC の記述へ</title></g>
+<g class='nav' data-nav='io|din'><rect x='126.6' y='556.0' width='24.0' height='14.0' rx='3.5' fill='#DDEEE2' stroke='#1E8E3E' stroke-width='1.1'/><text x='138.6' y='566.0' font-size='7.4' text-anchor='middle' font-weight='bold' fill='#1E8E3E' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >IN</text><title>IN: 入力ディレイ (set_input_delay) max 1.5 ns / min 0.5 ns (基準 CLK_SYS)
+外部の回路から CLK_SYS のエッジのあと、この時間でデータが届く前提で
+din から中のレジスタまでのパスをタイミング解析します。
+色 = 基準のクロックの色
+ダブルクリック: SDC の記述へ</title></g>
+<g class='nav' data-nav='io|din_vld'><rect x='126.6' y='292.0' width='24.0' height='14.0' rx='3.5' fill='#DDEEE2' stroke='#1E8E3E' stroke-width='1.1'/><text x='138.6' y='302.0' font-size='7.4' text-anchor='middle' font-weight='bold' fill='#1E8E3E' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >IN</text><title>IN: 入力ディレイ (set_input_delay) max 1.5 ns / min 0.5 ns (基準 CLK_SYS)
+外部の回路から CLK_SYS のエッジのあと、この時間でデータが届く前提で
+din_vld から中のレジスタまでのパスをタイミング解析します。
+色 = 基準のクロックの色
+ダブルクリック: SDC の記述へ</title></g>
+<g class='nav' data-nav='io|ext_din'><rect x='126.6' y='429.0' width='24.0' height='14.0' rx='3.5' fill='#F8E5D8' stroke='#D35400' stroke-width='1.1'/><text x='138.6' y='439.0' font-size='7.4' text-anchor='middle' font-weight='bold' fill='#D35400' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >IN</text><title>IN: 入力ディレイ (set_input_delay) max 6 ns / min 1 ns (基準 CLK_EXT)
+外部の回路から CLK_EXT のエッジのあと、この時間でデータが届く前提で
+ext_din から中のレジスタまでのパスをタイミング解析します。
+色 = 基準のクロックの色
+ダブルクリック: SDC の記述へ</title></g>
+<g class='nav' data-nav='io|ext_vld'><rect x='126.6' y='473.0' width='24.0' height='14.0' rx='3.5' fill='#F8E5D8' stroke='#D35400' stroke-width='1.1'/><text x='138.6' y='483.0' font-size='7.4' text-anchor='middle' font-weight='bold' fill='#D35400' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >IN</text><title>IN: 入力ディレイ (set_input_delay) max 6 ns / min 1 ns (基準 CLK_EXT)
+外部の回路から CLK_EXT のエッジのあと、この時間でデータが届く前提で
+ext_vld から中のレジスタまでのパスをタイミング解析します。
+色 = 基準のクロックの色
+ダブルクリック: SDC の記述へ</title></g>
+<g class='nav' data-nav='io|dout'><rect x='1684.6' y='165.0' width='24.0' height='14.0' rx='3.5' fill='#DDEEE2' stroke='#1E8E3E' stroke-width='1.1'/><text x='1696.6' y='175.0' font-size='7.4' text-anchor='middle' font-weight='bold' fill='#1E8E3E' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >OUT</text><title>OUT: 出力ディレイ (set_output_delay) max 1 ns / min -0.2 ns (基準 CLK_SYS)
+外部の回路が CLK_SYS のエッジのこの時間前までにデータを必要とする前提で
+中のレジスタから dout までのパスをタイミング解析します。
+色 = 基準のクロックの色
+ダブルクリック: SDC の記述へ</title></g>
+<g class='nav' data-nav='io|dout_vld'><rect x='1684.6' y='209.0' width='24.0' height='14.0' rx='3.5' fill='#DDEEE2' stroke='#1E8E3E' stroke-width='1.1'/><text x='1696.6' y='219.0' font-size='7.4' text-anchor='middle' font-weight='bold' fill='#1E8E3E' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >OUT</text><title>OUT: 出力ディレイ (set_output_delay) max 1 ns / min -0.2 ns (基準 CLK_SYS)
+外部の回路が CLK_SYS のエッジのこの時間前までにデータを必要とする前提で
+中のレジスタから dout_vld までのパスをタイミング解析します。
+色 = 基準のクロックの色
+ダブルクリック: SDC の記述へ</title></g>
+<g class='nav' data-nav='io|slow_out'><rect x='1684.6' y='287.0' width='24.0' height='14.0' rx='3.5' fill='#EBEBEB' stroke='#7B7D7D' stroke-width='1.1'/><text x='1696.6' y='297.0' font-size='7.4' text-anchor='middle' font-weight='bold' fill='#7B7D7D' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >OUT</text><title>OUT: 出力ディレイ (set_output_delay) 3 ns (基準 VCLK_SLOW) (仮想クロック)
+外部の回路が VCLK_SLOW のエッジのこの時間前までにデータを必要とする前提で
+中のレジスタから slow_out までのパスをタイミング解析します。
+色 = 基準のクロックの色
+ダブルクリック: SDC の記述へ</title></g>
+<g class='nav' data-nav='io|ext_ack'><rect x='1684.6' y='641.0' width='24.0' height='14.0' rx='3.5' fill='#F8E5D8' stroke='#D35400' stroke-width='1.1'/><text x='1696.6' y='651.0' font-size='7.4' text-anchor='middle' font-weight='bold' fill='#D35400' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >OUT</text><title>OUT: 出力ディレイ (set_output_delay) 2 ns (基準 CLK_EXT)
+外部の回路が CLK_EXT のエッジのこの時間前までにデータを必要とする前提で
+中のレジスタから ext_ack までのパスをタイミング解析します。
+色 = 基準のクロックの色
+ダブルクリック: SDC の記述へ</title></g>
+<g class='nav' data-nav='exception|2'><rect x='1684.6' y='385.0' width='24.0' height='14.0' rx='3.5' fill='#EBEDED' stroke='#7F8C8D' stroke-width='1.1' stroke-dasharray='2 1.5'/><text x='1696.6' y='395.0' font-size='7.4' text-anchor='middle' font-weight='bold' fill='#7F8C8D' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >FP</text><title>FP: フォルスパス: このパスはタイミング解析しません (exceptions.sdc:10)
+この記述が決めている検査 0 件、ほかの記述に取られた検査 2 件
+点線 = この記述はほかの記述に上書きされて効いていません
+ダブルクリック: SDC の記述へ</title></g>
+<g><rect x='1684.6' y='429.0' width='24.0' height='14.0' rx='3.5' fill='#FDEDEC' stroke='#C0392B' stroke-width='1.1'/><text x='1696.6' y='439.0' font-size='7.4' text-anchor='middle' font-weight='bold' fill='#C0392B' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >!</text><title>!: 制約なし
+出力 dbg_out にはタイミングパスがあるのに set_output_delay がありません。
+このポートのパスはタイミング解析されません (set_output_delay を書くか、false path にします)。</title></g>
+<g class='nav' data-nav='group|0'><rect x='728.4' y='306.0' width='24.0' height='14.0' rx='3.5' fill='#EBEDED' stroke='#7F8C8D' stroke-width='1.1'/><text x='740.4' y='316.0' font-size='7.4' text-anchor='middle' font-weight='bold' fill='#7F8C8D' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >CDC</text><title>CDC: クロック乗り換え CLK_EXT → CLK_SYS
+u_rx_if/rx_data_reg → u_core/rx_q_reg
+扱い: クロックグループで切られている (タイミング解析しない)
+決めている記述: set_clock_groups ASYNC_EXT (clocks.sdc:29)
+色: 灰色 = 切られている、赤 = タイミング解析される
+ダブルクリック: その記述へ</title></g>
+</svg></div></div></div>
+<div class="view"><div class="dv" data-d="1"><div class="schvp" data-w="757" data-h="492"><svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 757 492' width='757' height='492'>
 <defs><pattern id='hatch' patternUnits='userSpaceOnUse' width='6' height='6' patternTransform='rotate(45)'><line x1='0' y1='0' x2='0' y2='6' stroke='#9AA0A6' stroke-width='1.2'/></pattern></defs>
 <rect x='0' y='0' width='757' height='492' fill='#FFFFFF'/>
 <rect x='115.6' y='34.0' width='496.4' height='418.0' fill='none' stroke='#1E8E3E' stroke-width='1.6' rx='4' data-domain='CLK_SYS'/>
@@ -1535,7 +2081,7 @@ u_rx_if/rx_data_reg → u_core/rx_q_reg
 決めている記述: set_clock_groups ASYNC_EXT (clocks.sdc:29)
 色: 灰色 = 切られている、赤 = タイミング解析される
 ダブルクリック: その記述へ</title></g>
-</svg></div></div>
+</svg></div></div></div>
 </section>
 <section><h2>RTL タイミングパスと決定した制約 (47)</h2><div class="pf" style="margin-bottom:6px"><button data-st="all" onclick="pathFilter('all')">all 47</button><button data-st="timed" onclick="pathFilter('timed')">タイミング検証 24</button><button data-st="multicycle" onclick="pathFilter('multicycle')">マルチサイクル 5</button><button data-st="false_path" onclick="pathFilter('false_path')">フォルスパス 13</button><button data-st="clock_groups" onclick="pathFilter('clock_groups')">クロックグループで切断 5</button><button data-st="unconstrained" onclick="pathFilter('unconstrained')">未制約 1</button></div><div class="scroll"><table id="ptab"><tr><th>start</th><th>end</th><th>launch &rarr; capture</th><th>setup</th><th>hold</th><th>decided by</th></tr><tr data-st="timed timed"><td>u_clkdiv/cnt_reg</td><td>u_clkdiv/cnt_reg</td><td>CLK_SYS &rarr; CLK_SYS</td><td class="st-timed">setup 5 ns</td><td class="st-timed">hold 0 ns</td><td>-</td></tr><tr data-st="false_path false_path"><td>rst_n</td><td>u_clkdiv/cnt_reg</td><td>CLK_SYS &rarr; CLK_SYS <small>(recovery)</small></td><td class="st-false_path">false path</td><td class="st-false_path">false path</td><td>FP (exceptions.sdc:8)</td></tr><tr data-st="timed timed"><td>u_clkdiv/clk_q_reg</td><td>u_clkdiv/clk_q_reg</td><td>CLK_SYS &rarr; CLK_SYS</td><td class="st-timed">setup 5 ns</td><td class="st-timed">hold 0 ns</td><td>-</td></tr><tr data-st="timed timed"><td>u_clkdiv/cnt_reg</td><td>u_clkdiv/clk_q_reg</td><td>CLK_SYS &rarr; CLK_SYS</td><td class="st-timed">setup 5 ns</td><td class="st-timed">hold 0 ns</td><td>-</td></tr><tr data-st="false_path false_path"><td>rst_n</td><td>u_clkdiv/clk_q_reg</td><td>CLK_SYS &rarr; CLK_SYS <small>(recovery)</small></td><td class="st-false_path">false path</td><td class="st-false_path">false path</td><td>FP (exceptions.sdc:8)</td></tr><tr data-st="timed timed"><td>din_vld</td><td>u_core/mac_en_reg</td><td>CLK_SYS &rarr; CLK_SYS</td><td class="st-timed">setup 5 ns</td><td class="st-timed">hold 0 ns</td><td>-</td></tr><tr data-st="timed timed"><td>u_core/mac_en_reg</td><td>u_core/mac_en_reg</td><td>CLK_SYS &rarr; CLK_SYS</td><td class="st-timed">setup 5 ns</td><td class="st-timed">hold 0 ns</td><td>-</td></tr><tr data-st="false_path false_path"><td>rst_n</td><td>u_core/mac_en_reg</td><td>CLK_SYS &rarr; CLK_SYS <small>(recovery)</small></td><td class="st-false_path">false path</td><td class="st-false_path">false path</td><td>FP (exceptions.sdc:8)</td></tr><tr data-st="timed timed"><td>u_sync2/ff_reg</td><td>u_core/tgl_q_reg</td><td>CLK_SYS &rarr; CLK_SYS</td><td class="st-timed">setup 5 ns</td><td class="st-timed">hold 0 ns</td><td>-</td></tr><tr data-st="false_path false_path"><td>rst_n</td><td>u_core/tgl_q_reg</td><td>CLK_SYS &rarr; CLK_SYS <small>(recovery)</small></td><td class="st-false_path">false path</td><td class="st-false_path">false path</td><td>FP (exceptions.sdc:8)</td></tr><tr data-st="timed timed"><td>u_core/tgl_q_reg</td><td>u_core/rx_q_reg</td><td>CLK_SYS &rarr; CLK_SYS</td><td class="st-timed">setup 5 ns</td><td class="st-timed">hold 0 ns</td><td>-</td></tr><tr data-st="clock_groups clock_groups"><td>u_rx_if/rx_data_reg</td><td>u_core/rx_q_reg</td><td>CLK_EXT &rarr; CLK_SYS</td><td class="st-clock_groups">asynchronous clocks (set_clock_groups ASYNC_EXT)</td><td class="st-clock_groups">asynchronous clocks (set_clock_groups ASYNC_EXT)</td><td>set_clock_groups ASYNC_EXT (clocks.sdc:29)</td></tr><tr data-st="timed timed"><td>u_sync2/ff_reg</td><td>u_core/rx_q_reg</td><td>CLK_SYS &rarr; CLK_SYS</td><td class="st-timed">setup 5 ns</td><td class="st-timed">hold 0 ns</td><td>-</td></tr><tr data-st="false_path false_path"><td>rst_n</td><td>u_core/rx_q_reg</td><td>CLK_SYS &rarr; CLK_SYS <small>(recovery)</small></td><td class="st-false_path">false path</td><td class="st-false_path">false path</td><td>FP (exceptions.sdc:8)</td></tr><tr data-st="timed timed"><td>u_core/mac_en_reg</td><td>u_core/dout_q_reg</td><td>CLK_SYS &rarr; CLK_SYS</td><td class="st-timed">setup 5 ns</td><td class="st-timed">hold 0 ns</td><td>-</td></tr><tr data-st="timed timed"><td>u_core/u_mac/acc_reg</td><td>u_core/dout_q_reg</td><td>CLK_SYS &rarr; CLK_SYS</td><td class="st-timed">setup 5 ns</td><td class="st-timed">hold 0 ns</td><td>-</td></tr><tr data-st="false_path false_path"><td>rst_n</td><td>u_core/dout_q_reg</td><td>CLK_SYS &rarr; CLK_SYS <small>(recovery)</small></td><td class="st-false_path">false path</td><td class="st-false_path">false path</td><td>FP (exceptions.sdc:8)</td></tr><tr data-st="timed timed"><td>u_core/mac_en_reg</td><td>u_core/vld_q_reg</td><td>CLK_SYS &rarr; CLK_SYS</td><td class="st-timed">setup 5 ns</td><td class="st-timed">hold 0 ns</td><td>-</td></tr><tr data-st="false_path false_path"><td>rst_n</td><td>u_core/vld_q_reg</td><td>CLK_SYS &rarr; CLK_SYS <small>(recovery)</small></td><td class="st-false_path">false path</td><td class="st-false_path">false path</td><td>FP (exceptions.sdc:8)</td></tr><tr data-st="multicycle multicycle"><td>din</td><td>u_core/u_mac/acc_reg</td><td>CLK_SYS &rarr; CLK_SYS</td><td class="st-multicycle">multicycle 2: setup 10 ns</td><td class="st-multicycle">multicycle 1: hold 0 ns</td><td>MCP 2 (exceptions.sdc:13)</td></tr><tr data-st="multicycle multicycle"><td>u_core/mac_en_reg</td><td>u_core/u_mac/acc_reg</td><td>CLK_SYS &rarr; CLK_SYS</td><td class="st-multicycle">multicycle 2: setup 10 ns</td><td class="st-multicycle">multicycle 1: hold 0 ns</td><td>MCP 2 (exceptions.sdc:13)</td></tr><tr data-st="multicycle multicycle"><td>u_core/rx_q_reg</td><td>u_core/u_mac/acc_reg</td><td>CLK_SYS &rarr; CLK_SYS</td><td class="st-multicycle">multicycle 2: setup 10 ns</td><td class="st-multicycle">multicycle 1: hold 0 ns</td><td>MCP 2 (exceptions.sdc:13)</td></tr><tr data-st="multicycle multicycle"><td>u_core/u_mac/acc_reg</td><td>u_core/u_mac/acc_reg</td><td>CLK_SYS &rarr; CLK_SYS</td><td class="st-multicycle">multicycle 2: setup 10 ns</td><td class="st-multicycle">multicycle 1: hold 0 ns</td><td>MCP 2 (exceptions.sdc:13)</td></tr><tr data-st="false_path false_path"><td>rst_n</td><td>u_core/u_mac/acc_reg</td><td>CLK_SYS &rarr; CLK_SYS <small>(recovery)</small></td><td class="st-false_path">false path</td><td class="st-false_path">false path</td><td>FP (exceptions.sdc:8)</td></tr><tr data-st="false_path false_path"><td>cfg_mode</td><td>u_slow_ctrl/coef_q_reg</td><td>CLK_SYS &rarr; CLK_DIV2</td><td class="st-false_path">false path</td><td class="st-false_path">false path</td><td>FP (exceptions.sdc:9)</td></tr><tr data-st="multicycle timed"><td>u_core/u_mac/acc_reg</td><td>u_slow_ctrl/coef_q_reg</td><td>CLK_SYS &rarr; CLK_DIV2</td><td class="st-multicycle">multicycle 2 -start: setup 10 ns</td><td class="st-timed">hold 5 ns</td><td>MCP 2 (exceptions.sdc:17)</td></tr><tr data-st="false_path false_path"><td>rst_n</td><td>u_slow_ctrl/coef_q_reg</td><td>CLK_SYS &rarr; CLK_DIV2 <small>(recovery)</small></td><td class="st-false_path">false path</td><td class="st-false_path">false path</td><td>FP (exceptions.sdc:8)</td></tr><tr data-st="timed timed"><td>u_slow_ctrl/coef_q_reg</td><td>u_slow_ctrl/slow_out_reg</td><td>CLK_DIV2 &rarr; CLK_DIV2</td><td class="st-timed">setup 10 ns</td><td class="st-timed">hold 0 ns</td><td>-</td></tr><tr data-st="timed timed"><td>u_slow_ctrl/slow_out_reg</td><td>u_slow_ctrl/slow_out_reg</td><td>CLK_DIV2 &rarr; CLK_DIV2</td><td class="st-timed">setup 10 ns</td><td class="st-timed">hold 0 ns</td><td>-</td></tr><tr data-st="false_path false_path"><td>rst_n</td><td>u_slow_ctrl/slow_out_reg</td><td>CLK_SYS &rarr; CLK_DIV2 <small>(recovery)</small></td><td class="st-false_path">false path</td><td class="st-false_path">false path</td><td>FP (exceptions.sdc:8)</td></tr><tr data-st="timed timed"><td>ext_din</td><td>u_rx_if/rx_data_reg</td><td>CLK_EXT &rarr; CLK_EXT</td><td class="st-timed">setup 30 ns</td><td class="st-timed">hold 0 ns</td><td>-</td></tr><tr data-st="timed timed"><td>ext_vld</td><td>u_rx_if/rx_data_reg</td><td>CLK_EXT &rarr; CLK_EXT</td><td class="st-timed">setup 30 ns</td><td class="st-timed">hold 0 ns</td><td>-</td></tr><tr data-st="clock_groups clock_groups"><td>rst_n</td><td>u_rx_if/rx_data_reg</td><td>CLK_SYS &rarr; CLK_EXT <small>(recovery)</small></td><td class="st-clock_groups">asynchronous clocks (set_clock_groups ASYNC_EXT)</td><td class="st-clock_groups">asynchronous clocks (set_clock_groups ASYNC_EXT)</td><td>set_clock_groups ASYNC_EXT (clocks.sdc:29)</td></tr><tr data-st="timed timed"><td>ext_vld</td><td>u_rx_if/rx_tgl_reg</td><td>CLK_EXT &rarr; CLK_EXT</td><td class="st-timed">setup 30 ns</td><td class="st-timed">hold 0 ns</td><td>-</td></tr><tr data-st="timed timed"><td>u_rx_if/rx_tgl_reg</td><td>u_rx_if/rx_tgl_reg</td><td>CLK_EXT &rarr; CLK_EXT</td><td class="st-timed">setup 30 ns</td><td class="st-timed">hold 0 ns</td><td>-</td></tr><tr data-st="clock_groups clock_groups"><td>rst_n</td><td>u_rx_if/rx_tgl_reg</td><td>CLK_SYS &rarr; CLK_EXT <small>(recovery)</small></td><td class="st-clock_groups">asynchronous clocks (set_clock_groups ASYNC_EXT)</td><td class="st-clock_groups">asynchronous clocks (set_clock_groups ASYNC_EXT)</td><td>set_clock_groups ASYNC_EXT (clocks.sdc:29)</td></tr><tr data-st="timed timed"><td>ext_vld</td><td>u_rx_if/ext_ack_reg</td><td>CLK_EXT &rarr; CLK_EXT</td><td class="st-timed">setup 30 ns</td><td class="st-timed">hold 0 ns</td><td>-</td></tr><tr data-st="clock_groups clock_groups"><td>rst_n</td><td>u_rx_if/ext_ack_reg</td><td>CLK_SYS &rarr; CLK_EXT <small>(recovery)</small></td><td class="st-clock_groups">asynchronous clocks (set_clock_groups ASYNC_EXT)</td><td class="st-clock_groups">asynchronous clocks (set_clock_groups ASYNC_EXT)</td><td>set_clock_groups ASYNC_EXT (clocks.sdc:29)</td></tr><tr data-st="clock_groups clock_groups"><td>u_rx_if/rx_tgl_reg</td><td>u_sync2/ff_reg</td><td>CLK_EXT &rarr; CLK_SYS</td><td class="st-clock_groups">asynchronous clocks (set_clock_groups ASYNC_EXT)</td><td class="st-clock_groups">asynchronous clocks (set_clock_groups ASYNC_EXT)</td><td>set_clock_groups ASYNC_EXT (clocks.sdc:29)</td></tr><tr data-st="timed timed"><td>u_sync2/ff_reg</td><td>u_sync2/ff_reg</td><td>CLK_SYS &rarr; CLK_SYS</td><td class="st-timed">setup 5 ns</td><td class="st-timed">hold 0 ns</td><td>-</td></tr><tr data-st="false_path false_path"><td>rst_n</td><td>u_sync2/ff_reg</td><td>CLK_SYS &rarr; CLK_SYS <small>(recovery)</small></td><td class="st-false_path">false path</td><td class="st-false_path">false path</td><td>FP (exceptions.sdc:8)</td></tr><tr data-st="timed timed"><td>u_core/dout_q_reg</td><td>dout</td><td>CLK_SYS &rarr; CLK_SYS</td><td class="st-timed">setup 5 ns</td><td class="st-timed">hold 0 ns</td><td>-</td></tr><tr data-st="timed timed"><td>u_core/vld_q_reg</td><td>dout_vld</td><td>CLK_SYS &rarr; CLK_SYS</td><td class="st-timed">setup 5 ns</td><td class="st-timed">hold 0 ns</td><td>-</td></tr><tr data-st="timed timed"><td>u_slow_ctrl/slow_out_reg</td><td>slow_out</td><td>CLK_DIV2 &rarr; VCLK_SLOW</td><td class="st-timed">setup 10 ns</td><td class="st-timed">hold 0 ns</td><td>-</td></tr><tr data-st="timed timed"><td>u_rx_if/ext_ack_reg</td><td>ext_ack</td><td>CLK_EXT &rarr; CLK_EXT</td><td class="st-timed">setup 30 ns</td><td class="st-timed">hold 0 ns</td><td>-</td></tr><tr data-st="false_path false_path"><td>cfg_mode</td><td>led</td><td>CLK_SYS &rarr; -</td><td class="st-false_path">false path (output led has no set_output_delay)</td><td class="st-false_path">false path (output led has no set_output_delay)</td><td>FP (exceptions.sdc:9)</td></tr><tr data-st="unconstrained unconstrained"><td>u_core/tgl_q_reg</td><td>dbg_out</td><td>CLK_SYS &rarr; -</td><td class="st-unconstrained">output dbg_out has no set_output_delay</td><td class="st-unconstrained">output dbg_out has no set_output_delay</td><td>-</td></tr></table></div><p style="font-size:12px"><b>case analysis で無効になったパス</b>: din -&gt; u_core/dout_q_reg; test_mode -&gt; u_core/dout_q_reg</p></section>
 <section><h2>ポートの入出力ディレイ</h2><table class=""><tr><th>port</th><th>dir</th><th>bits</th><th>state</th><th>delay @clock</th><th>paths</th><th>other</th></tr>
@@ -1604,7 +2150,7 @@ let schDrag=null;
 const schSbw=(()=>{const d=document.createElement('div');
   d.style.cssText='width:100px;height:100px;overflow:scroll;position:absolute;top:-9999px';
   document.body.appendChild(d); const w=d.offsetWidth-d.clientWidth; d.remove(); return w;})();
-function schVp(){return document.querySelector('.view.on .schvp');}
+function schVp(){return document.querySelector('.view.on .dv.on .schvp');}
 function schAuto(){const c=document.getElementById('schauto'); return !c||c.checked;}
 function schInnerW(vp){return vp.offsetWidth-2;}
 function schLabel(vp){const zp=document.getElementById('schzp'); if(zp&&vp) zp.textContent=Math.round(vp._z*100)+'%';}
@@ -1650,10 +2196,24 @@ document.addEventListener('keydown',ev=>{const tg=(ev.target&&ev.target.tagName)
   if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT'||ev.ctrlKey||ev.metaKey||ev.altKey) return;
   if(ev.key==='+'||ev.key==='='){schZoom(SCH.step); ev.preventDefault();}
   else if(ev.key==='-'){schZoom(1/SCH.step); ev.preventDefault();}
-  else if(ev.key==='0'){schFit(); ev.preventDefault();}});
+  else if(ev.key==='0'){schFit(); ev.preventDefault();}
+  else if(ev.key===']'){schDepth(1); ev.preventDefault();}
+  else if(ev.key==='['){schDepth(-1); ev.preventDefault();}});
+// hierarchy depth: every view has one pre-drawn diagram per depth (.dv), DEPTH.cur is clamped per view
+const DEPTH={cur:(()=>{const b=document.getElementById('schdepth'); return b?(+b.dataset.depth||1):1;})()};
+function schDepthShow(){const v=document.querySelector('.view.on'); if(!v) return;
+  const dv=Array.from(v.querySelectorAll('.dv')); const d=Math.max(1,Math.min(DEPTH.cur,dv.length));
+  dv.forEach((e,k)=>e.classList.toggle('on',k===d-1));
+  const lab=document.getElementById('schdl'); if(lab) lab.textContent=d+' / '+dv.length;
+  const lo=document.getElementById('schdlo'), hi=document.getElementById('schdhi');
+  if(lo) lo.disabled=d<=1; if(hi) hi.disabled=d>=dv.length;
+  const vp=schVp(); if(vp){schInit(vp); schLabel(vp);}}
+function schDepth(delta){const v=document.querySelector('.view.on'); if(!v) return;
+  const n=v.querySelectorAll('.dv').length; const d=Math.max(1,Math.min(DEPTH.cur,n));
+  DEPTH.cur=Math.max(1,Math.min(n,d+delta)); schDepthShow();}
 function showView(i){document.querySelectorAll('.view').forEach((v,k)=>v.classList.toggle('on',k===i));
   document.querySelectorAll('.tabs button').forEach((b,k)=>b.classList.toggle('on',k===i));
-  const vp=schVp(); if(vp){schInit(vp); schLabel(vp);}}
+  schDepthShow();}
 showView(0);
 
 const U = JSON.parse(document.getElementById('upfeff').textContent);

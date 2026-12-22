@@ -124,17 +124,30 @@ def _load( cfg, quiet=False ):
   return s
 
 
-def cmd_report( a ):
-  s = _load(config_from_args(a))
-  from ..report.html import write_report
-  out = write_report(s, a.output)
-  print('report  : %s' % out)
+def schematic_pages( s, depth=1, power_network='Power network' ):
+  """(name, geometry) per scope, drawn depth levels deep (deeper than the GUI's size limit: as deep as fits)."""
+  from ..report.html import depth_count
+  from ..schematic.build import Expansion, depth_guard
   pages = []
   if( s.design is not None ):
     for path in s.scope_paths():
       node = s.design.find(path)
-      pages.append(('%s%s' % (node.module, ' [%s]' % path if path else ''), s.scope_geometry(path)))
-  pages.append(('Power network', s.power_network_geometry()))
+      d = min(depth_count(depth), s.max_depth(path))
+      while( d>1 and depth_guard(s, path, Expansion(d)) ):
+        d -= 1
+      pages.append(('%s%s' % (node.module, ' [%s]' % path if path else ''),
+                    s.scope_geometry(path, Expansion(d) if d>1 else None)))
+  if( power_network ):
+    pages.append((power_network, s.power_network_geometry()))
+  return pages
+
+
+def cmd_report( a ):
+  s = _load(config_from_args(a))
+  from ..report.html import write_report
+  out = write_report(s, a.output, depth=a.depth)
+  print('report  : %s' % out)
+  pages = schematic_pages(s, a.depth)
   if( a.drawio ):
     from ..render.drawio import export_drawio
     export_drawio(pages, s.colors, a.drawio)
@@ -405,7 +418,7 @@ def cmd_pseudo( a ):
     print('wavedrom: %s%s' % (a.wavedrom, (' + ' + svg) if ok else ' (pip install wavedrom for SVG)'))
   if( a.report ):
     from ..report.html import write_report
-    write_report(s, a.report)
+    write_report(s, a.report, depth=a.depth)
     print('report  : %s' % a.report)
   if( a.fail_on=='error' and errors ):
     return 1
@@ -472,6 +485,20 @@ def cmd_gui( a ):
   return run_gui(cfg if cfg.upf else None, getattr(a, 'config', None))
 
 
+def depth_arg( text ):
+  """--depth: a positive number or 'max'."""
+  t = str(text).strip().lower()
+  if( t in ('max', 'all') ):
+    return 'max'
+  try:
+    v = int(t)
+  except ValueError:
+    raise argparse.ArgumentTypeError('depth must be a number >= 1 or "max": %s' % text)
+  if( v<1 ):
+    raise argparse.ArgumentTypeError('depth must be >= 1: %s' % text)
+  return v
+
+
 def main( argv=None ):
   ensure_utf8_stdio()
   argv = list(sys.argv[1:] if argv is None else argv)
@@ -491,6 +518,9 @@ def main( argv=None ):
   p.add_argument('--svg-time', help='colour the SVG schematics with the state at this time (e.g. 1.2us)')
   p.add_argument('--wavedrom', help='write the power sequence as WaveDrom JSON (+ SVG if wavedrom is installed)')
   p.add_argument('--wavedrom-window', help='time window for WaveDrom, e.g. 0:2us')
+  p.add_argument('--depth', default='1', type=depth_arg,
+                 help='hierarchy levels of the block diagrams: 1 = the children of each scope (default), 2 = their '
+                      'children drawn inside the boxes too, ..., max = all; the HTML report can switch from 1 to this')
   p = sub.add_parser('check', help='print findings; non-zero exit for CI')
   add_common(p)
   p.add_argument('--json', action='store_true')
@@ -504,6 +534,8 @@ def main( argv=None ):
   p.add_argument('--wavedrom', help='write the pseudo power sequence as WaveDrom JSON (+ SVG)')
   p.add_argument('--wavedrom-window', help='time window for WaveDrom, e.g. 0:1us')
   p.add_argument('--report', help='write the HTML report')
+  p.add_argument('--depth', default='1', type=depth_arg, help='hierarchy levels of the block diagrams in --report '
+                                                              '(1 = as before, max = all)')
   p.add_argument('--quiet', action='store_true', help='do not print the step table')
   p.add_argument('--fail-on', choices=['error', 'warning', 'never'], default='never')
   p = sub.add_parser('info', help='print the parsed power intent')

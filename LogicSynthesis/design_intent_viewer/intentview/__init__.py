@@ -9,7 +9,7 @@ statement-status display:
 The command intentview starts either of them (intentview upf ... / intentview sdc ...).
 """
 
-__version__ = '1.3.1'
+__version__ = '1.4.0'
 
 import codecs
 import io

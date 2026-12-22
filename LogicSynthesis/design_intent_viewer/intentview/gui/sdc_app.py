@@ -15,6 +15,7 @@ from ..ja import sdc_guide
 from ..ja.gui import (CHECK, DIR, GROUP_KIND, PORT_STATE, ROLE, clock_kind_ja, decision_text, detail_ja, measured_ja,
                       path_status, port_other_ja, progress_ja, sdc_session_summary)
 from ..report.sdc_text import STATUS_TEXT, clock_rows, path_rows, port_rows
+from ..schematic.build import depth_guard, open_paths
 from ..sdc.clocks import fmt_ns
 from ..sdc.session import SdcConfig, SdcSession
 from .help import HelpDialog
@@ -236,6 +237,10 @@ class SdcMainWindow( QMainWindow ):
     self._thread = None
     self.schematic_pane = SchematicPane()
     self.schematic = self.schematic_pane.view
+    self.schematic_pane.expansionChanged.connect(self._expansion_changed)
+    self.schematic_pane.limitReached.connect(lambda msg: self.status.setText(msg))
+    self.schematic_pane.guard = lambda scope, exp: depth_guard(self.session, scope, exp) if self.session else None
+    self.schematic_pane.paths_below = self._paths_below
     self.timeline = TimelineView()
     split = QSplitter(Qt.Vertical)
     split.addWidget(self.schematic_pane)
@@ -353,6 +358,9 @@ class SdcMainWindow( QMainWindow ):
     sch = v.addMenu('ブロック図の拡大・縮小')
     for act in (pane.act_fit, pane.act_fit_width, pane.act_zoom_in, pane.act_zoom_out, pane.act_100, pane.act_auto):
       sch.addAction(act)
+    dep = v.addMenu('ブロック図の階層 (深さ)')
+    for act in (pane.act_depth_more, pane.act_depth_less, pane.act_depth_all, pane.act_depth_one):
+      dep.addAction(act)
     v.addAction(self._act('タイムチャート全体を表示', self.timeline.fit_all, 'Ctrl+0'))
     v.addAction(self._act('setup / hold の矢印を消す', lambda: self.timeline.set_overlays([]), 'Esc'))
     v.addSeparator()
@@ -364,6 +372,7 @@ class SdcMainWindow( QMainWindow ):
     h = mb.addMenu('ヘルプ(&H)')
     h.addAction(self._act('SDC の設定値の決め方...', lambda: self.show_guide(self.src.topic_key()), 'F1'))
     h.addAction(self._act('画面の見方 (凡例と操作)...', lambda: self.show_guide('legend')))
+    h.addAction(self._act('ブロック図の階層 (深さ)...', lambda: self.show_guide('depth')))
     h.addAction(self._act('キー操作...', lambda: self.show_guide('keys')))
     tb = QToolBar('ツールバー')
     tb.setObjectName('main')
@@ -569,7 +578,8 @@ class SdcMainWindow( QMainWindow ):
     self.tabs.setTabText(3, 'ポート (%d)' % len(rows))
 
   # ----- navigation -----------------------------------------------------------------------------
-  def show_scope( self, path ):
+  def show_scope( self, path, anchor=None ):
+    """Block diagram of scope path at the pane's depth; anchor: keep the box of this instance where it was."""
     s = self.session
     no_scope = s is None or s.design is None or path is None or s.design.find(path) is None
     if( no_scope ):
@@ -577,13 +587,35 @@ class SdcMainWindow( QMainWindow ):
     node = s.design.find(path)
     if( path and not node.children ):
       path = path.rsplit('/', 1)[0] if '/' in path else ''
-    geo = s.scope_geometry(path)
+    pane = self.schematic_pane
+    exp = pane.expansion
+    if( depth_guard(s, path, exp) ):
+      self.status.setText(depth_guard(s, path, exp))
+      pane.expansion = type(exp)(1)
+      exp = pane.expansion
+    keep = self.schematic.remember(anchor) if anchor else None
+    geo = s.scope_geometry(path, exp)
     self.schematic.show_geometry(geo, s.colors, keep_view=True)
-    self.schematic_pane.fit()
+    if( keep is not None ):
+      self.schematic.keep_in_place(keep)
+      pane.content_changed()
+    else:
+      pane.fit()
+    pane.set_scope(path, s.max_depth(path))
     self.view_path = path
     idx = self.scope_combo.findData(path)
     if( idx>=0 ):
       self.scope_combo.setCurrentIndex(idx)
+
+  def _expansion_changed( self, toggled ):
+    """The pane's depth or a box's + / - changed: redraw the scope (a toggled box stays where it was)."""
+    if( self.session is not None ):
+      self.show_scope(self.view_path, anchor=toggled or None)
+
+  def _paths_below( self, path ):
+    s = self.session
+    node = s.design.find(path) if (s is not None and s.design is not None) else None
+    return open_paths(node) if node is not None else [path]
 
   def scope_up( self ):
     if( self.view_path ):
@@ -848,7 +880,7 @@ class SdcMainWindow( QMainWindow ):
     path, _ = QFileDialog.getSaveFileName(self, 'HTML レポート', 'sdcview_report.html', 'HTML (*.html)')
     if( path ):
       from ..report.sdc_html import write_sdc_report
-      write_sdc_report(self.session, path)
+      write_sdc_report(self.session, path, depth=self.schematic_pane.expansion.depth)
       self.status.setText('HTML レポートを書き出しました: %s' % path)
 
   def export_drawio( self ):
@@ -858,7 +890,9 @@ class SdcMainWindow( QMainWindow ):
     path, _ = QFileDialog.getSaveFileName(self, 'draw.io', 'sdcview_schematic.drawio', 'draw.io (*.drawio)')
     if( path ):
       from ..render.drawio import export_drawio
-      pages = [('%s%s' % (s.design.find(p).module, ' [%s]' % p if p else ''), s.scope_geometry(p)) for p in s.scope_paths()]
+      exp = self.schematic_pane.expansion
+      pages = [('%s%s' % (s.design.find(p).module, ' [%s]' % p if p else ''),
+                s.scope_geometry(p, exp if not depth_guard(s, p, exp) else None)) for p in s.scope_paths()]
       export_drawio(pages, s.colors, path, agent='SDC Viewer')
       self.status.setText('draw.io を書き出しました: %s' % path)
 

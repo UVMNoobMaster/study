@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (QApplication, QComboBox, QDockWidget, QFileDialog
 
 from .. import __version__
 from ..ja.gui import progress_ja, scenario_name_ja, upf_session_summary
+from ..schematic.build import depth_guard, open_paths
 from ..session import Session, SessionConfig, parse_time
 from .help import HelpDialog
 from .panels import CoveragePanel, FindingsTable, ScenarioEditor, ScenarioTable, SignalMapPanel, UpfTree
@@ -64,6 +65,10 @@ class MainWindow( QMainWindow ):
     split.splitterMoved.connect(self._splitter_moved)
     self.schematic_pane.heightRequest.connect(self._pane_height_request)
     self.schematic_pane.expandRequest.connect(self._expand_pane)
+    self.schematic_pane.expansionChanged.connect(self._expansion_changed)
+    self.schematic_pane.limitReached.connect(lambda msg: self.status.setText(msg))
+    self.schematic_pane.guard = lambda scope, exp: depth_guard(self.session, scope, exp) if self.session else None
+    self.schematic_pane.paths_below = self._paths_below
     self.setCentralWidget(split)
     self.tree = UpfTree()
     dock = QDockWidget('電源の設計意図 (UPF)', self)
@@ -158,6 +163,9 @@ class MainWindow( QMainWindow ):
     sch = v.addMenu('ブロック図の拡大・縮小')
     for act in (pane.act_fit, pane.act_fit_width, pane.act_zoom_in, pane.act_zoom_out, pane.act_100, pane.act_auto):
       sch.addAction(act)
+    dep = v.addMenu('ブロック図の階層 (深さ)')
+    for act in (pane.act_depth_more, pane.act_depth_less, pane.act_depth_all, pane.act_depth_one):
+      dep.addAction(act)
     v.addSeparator()
     v.addAction(self._act('タイムチャート全体を表示', self.timeline.fit_all, 'Ctrl+0'))
     v.addSeparator()
@@ -188,6 +196,7 @@ class MainWindow( QMainWindow ):
     h = mb.addMenu('ヘルプ(&H)')
     h.addAction(self._act('画面の見方 (凡例と操作)...', self.show_legend, 'F1'))
     h.addAction(self._act('UPF の記述パネルの見方...', lambda: self.show_legend('statements')))
+    h.addAction(self._act('ブロック図の階層 (深さ)...', lambda: self.show_legend('depth')))
     h.addAction(self._act('疑似波形...', lambda: self.show_legend('pseudo')))
     h.addAction(self._act('キー操作...', lambda: self.show_legend('keys')))
     tb = QToolBar('ツールバー')
@@ -496,14 +505,27 @@ class MainWindow( QMainWindow ):
       self.sch_max = max(self.split.sizes()[0], self.schematic_pane.chrome_height() + 60)
 
   # ----- views -----------------------------------------------------------------------
-  def show_scope( self, path ):
+  def show_scope( self, path, anchor=None ):
+    """Block diagram of scope path at the pane's depth; anchor: keep the box of this instance where it was."""
     s = self.session
     no_scope = s is None or s.design is None or s.design.find(path) is None
     if( no_scope ):
       return
-    geo = s.scope_geometry(path)
+    pane = self.schematic_pane
+    exp = pane.expansion
+    if( depth_guard(s, path, exp) ):
+      pane.expansion = type(exp)(1)
+      self.status.setText(depth_guard(s, path, exp))
+      exp = pane.expansion
+    keep = self.schematic.remember(anchor) if anchor else None
+    geo = s.scope_geometry(path, exp)
     self.schematic.show_geometry(geo, s.colors, keep_view=True)
-    self.schematic_pane.fit()
+    if( keep is not None ):
+      self.schematic.keep_in_place(keep)
+      pane.content_changed()
+    else:
+      pane.fit()
+    pane.set_scope(path, s.max_depth(path))
     self.view = ('scope', path)
     idx = self.scope_combo.findData(path)
     if( idx>=0 ):
@@ -516,11 +538,22 @@ class MainWindow( QMainWindow ):
       return
     self.schematic.show_geometry(s.power_network_geometry(), s.colors, keep_view=True)
     self.schematic_pane.fit()
+    self.schematic_pane.set_scope(None)
     self.view = ('pnet', None)
     idx = self.scope_combo.findData('__pnet__')
     if( idx>=0 ):
       self.scope_combo.setCurrentIndex(idx)
     self.schematic.apply_state(s.state_at(self.cur_time) if s.analysis is not None else {})
+
+  def _expansion_changed( self, toggled ):
+    """The pane's depth or a box's + / - changed: redraw the scope (a toggled box stays where it was)."""
+    if( self.view[0]=='scope' ):
+      self.show_scope(self.view[1], anchor=toggled or None)
+
+  def _paths_below( self, path ):
+    s = self.session
+    node = s.design.find(path) if (s is not None and s.design is not None) else None
+    return open_paths(node) if node is not None else [path]
 
   def _combo_scope( self, idx ):
     data = self.scope_combo.itemData(idx)
@@ -682,9 +715,11 @@ class MainWindow( QMainWindow ):
     s = self.session
     pages = []
     if( s.design is not None ):
+      exp = self.schematic_pane.expansion
       for path in s.scope_paths():
         node = s.design.find(path)
-        pages.append(('%s%s' % (node.module, ' [%s]' % path if path else ''), s.scope_geometry(path)))
+        use = exp if not depth_guard(s, path, exp) else None
+        pages.append(('%s%s' % (node.module, ' [%s]' % path if path else ''), s.scope_geometry(path, use)))
     pages.append(('電源ネットワーク', s.power_network_geometry()))
     return pages
 
@@ -694,7 +729,7 @@ class MainWindow( QMainWindow ):
     path, _ = QFileDialog.getSaveFileName(self, 'HTML レポート', 'upfview_report.html', 'HTML (*.html)')
     if( path ):
       from ..report.html import write_report
-      write_report(self.session, path)
+      write_report(self.session, path, depth=self.schematic_pane.expansion.depth)
       self.status.setText('HTML レポートを書き出しました: %s' % path)
 
   def export_drawio( self ):

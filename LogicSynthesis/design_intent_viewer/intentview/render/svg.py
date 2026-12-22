@@ -5,9 +5,9 @@ from html import escape
 
 from ..ja import schematic as tips
 from ..ja.timeline import group_tip, segment_tip, track_tip, violation_row_tip, violation_tip
-from ..schematic.layout import DECO_H, scope_label_anchor
-from .style import (ISO_FILL, ISO_STROKE, LS_FILL, LS_STROKE, STATE_FILL, STATE_TEXT, WIRE_COLORS,
-                    gate_path, state_color, wire_width)
+from ..schematic.layout import DECO_H, HEADER, PIN_PITCH, open_boxes, pin_text, scope_label_anchor
+from .style import (ISO_FILL, ISO_STROKE, LS_FILL, LS_STROKE, OPEN_RULE, STATE_FILL, STATE_TEXT, WIRE_COLORS,
+                    gate_path, open_fill, state_color, wire_width)
 
 FONT = "font-family='DejaVu Sans Mono, Menlo, Consolas, monospace'"
 
@@ -63,8 +63,12 @@ def render_schematic_svg( geo, dom_colors, state=None, title=None, interactive=F
     if( geo.frame_meta.get('domain_label') ):
       label += '   {%s}' % geo.frame_meta['domain_label']
     out.append(_t(fx + 8, fy + 15, label, 11, weight='bold', fill=stroke, title=tips.frame_tip(geo)))
+  boxes = open_boxes(geo)          # boxes that show their inside: drawn first, outermost first
+  open_ids = set(n.id for n in boxes)
+  for node in boxes:
+    out.extend(_open_box_back(node, dom_colors, state, interactive))
   for node in geo.nodes.values():
-    if( node.kind in ('inst', 'switch', 'domain', 'supply') ):
+    if( node.kind in ('inst', 'switch', 'domain', 'supply') and node.id not in open_ids ):
       dname = node.meta.get('domain', '')
       stroke, fill = dom_colors.get(dname, ('#888888', '#F2F2F2'))
       if( node.kind=='supply' ):
@@ -107,6 +111,9 @@ def render_schematic_svg( geo, dom_colors, state=None, title=None, interactive=F
   for dg in geo.decos:
     decos_at.setdefault((dg.deco.node, dg.deco.pin, dg.deco.side), []).append(dg.deco)
   for node in geo.nodes.values():
+    if( node.id in open_ids ):
+      out.extend(_open_box_front(node, geo, dom_colors, state, interactive))
+      continue
     out.extend(_node_svg(node, geo, dom_colors, state, interactive, decos_at))
   for d in geo.decos:
     out.extend(_deco_svg(d, state))
@@ -119,9 +126,81 @@ def render_schematic_svg( geo, dom_colors, state=None, title=None, interactive=F
   return svg
 
 
+def _halo_svg( node, dom_colors ):
+  dname = node.meta.get('domain', '')
+  stroke, fill = dom_colors.get(dname, ('#888888', '#F2F2F2'))
+  return ("<rect x='%.1f' y='%.1f' width='%.1f' height='%.1f' rx='7' fill='%s' stroke='%s' stroke-width='1.2' "
+          "stroke-dasharray='none' data-halo='%s'><title>%s</title></rect>"
+          % (node.x - 6, node.y - 6, node.w + 12, node.h + 12, fill, stroke, escape(dname), escape(tips.halo_tip(node))))
+
+
+def _open_box_back( node, dom_colors, state, interactive ):
+  """Halo, background and title band of a box that shows its inside (under everything inside it)."""
+  out = [_halo_svg(node, dom_colors)]
+  dname = node.meta.get('domain', '')
+  dstate = state.get('domain:' + dname) if dname else None
+  tip = escape(tips.node_tip(node))
+  out.append("<rect x='%.1f' y='%.1f' width='%.1f' height='%.1f' fill='%s' stroke='#000' stroke-width='1.3' "
+             "data-open='%s'><title>%s</title></rect>"
+             % (node.x, node.y, node.w, node.h, open_fill(node.meta.get('nest')), escape(node.meta.get('path', '')),
+                tip))
+  out.append("<rect x='%.1f' y='%.1f' width='%.1f' height='%.1f' fill='%s' stroke='none' data-domain='%s'>"
+             "<title>%s</title></rect>"
+             % (node.x + 0.65, node.y + 0.65, node.w - 1.3, HEADER - 0.65, STATE_FILL.get(dstate, '#FFFFFF'),
+                escape(dname), tip))
+  show_hatch = dstate in ('OFF', 'UNKNOWN')
+  if( show_hatch or (interactive and dname) ):
+    out.append("<rect x='%.1f' y='%.1f' width='%.1f' height='%.1f' fill='url(#hatch)' opacity='0.55' "
+               "pointer-events='none' data-hatch-domain='%s' visibility='%s'/>"
+               % (node.x + 0.65, node.y + 0.65, node.w - 1.3, HEADER - 0.65, escape(dname),
+                  'visible' if show_hatch else 'hidden'))
+  out.append("<line x1='%.1f' y1='%.1f' x2='%.1f' y2='%.1f' stroke='%s' stroke-width='0.8'/>"
+             % (node.x, node.y + HEADER, node.x + node.w, node.y + HEADER, OPEN_RULE))
+  return out
+
+
+def _open_box_front( node, geo, dom_colors, state, interactive ):
+  """Title, domain / clocks, badges, state and pin ticks of an open box (its pin names are inside)."""
+  out = []
+  dname = node.meta.get('domain', '')
+  dstate = state.get('domain:' + dname) if dname else None
+  out.append(_t(node.x + 6, node.y + 14, node.title, 11, weight='bold', extra=NO_POINTER))
+  if( node.subtitle ):
+    stroke = dom_colors.get(dname, ('#666666', ''))[0]
+    out.append(_t(node.x + 6, node.y + 27, node.subtitle, 9.5, fill=stroke, extra=NO_POINTER))
+  out.extend(_badges_svg(node, state))
+  if( dstate in STATE_TEXT or (interactive and dname) ):
+    out.append(_t(node.x + node.w - 8, node.y + 29, STATE_TEXT.get(dstate, ''), 12, 'end', 'bold', '#7F7F7F',
+                  "data-state-domain='%s' %s" % (escape(dname), NO_POINTER)))
+  for p in node.inputs:
+    pg = geo.pins.get((node.id, p.name, 'in'))
+    if( pg is not None ):
+      out.append("<line x1='%.1f' y1='%.1f' x2='%.1f' y2='%.1f' stroke='#000' stroke-width='1.2'/>"
+                 % (pg.x, pg.y, pg.x + 4, pg.y))
+  for p in node.outputs:
+    pg = geo.pins.get((node.id, p.name, 'out'))
+    if( pg is not None ):
+      out.append("<line x1='%.1f' y1='%.1f' x2='%.1f' y2='%.1f' stroke='#000' stroke-width='1.2'/>"
+                 % (pg.x - 4, pg.y, pg.x, pg.y))
+  return out
+
+
+def _edge_port_svg( node, decos_at ):
+  """Name of a port on the edge of an open box, next to the cells inside the box (no glyph)."""
+  pin = (node.outputs or node.inputs)[0]
+  side = 'out' if node.kind=='port_in' else 'in'
+  tip = tips.edge_port_tip(node, decos_at.get((node.id, pin.name, side), []))
+  y = node.y + PIN_PITCH / 2.0
+  if( node.kind=='port_in' ):
+    return [_t(node.x + 6 + node.in_deco * 28, y + 3.5, pin_text(pin), 9.5, title=tip)]
+  return [_t(node.x + node.w - 6 - node.out_deco * 28, y + 3.5, pin_text(pin), 9.5, 'end', title=tip)]
+
+
 def _node_svg( node, geo, dom_colors, state, interactive=False, decos_at=None ):
   out = []
   decos_at = decos_at or {}
+  if( node.kind in ('port_in', 'port_out') ):
+    return _edge_port_svg(node, decos_at)
   if( node.kind in ('upf_in', 'upf_out') ):
     tip = tips.node_tip(node)
     out.append("<g><rect x='%.1f' y='%.1f' width='%.1f' height='%.1f' rx='8' fill='#F3EEFB' stroke='#7A4EAB' "
@@ -163,6 +242,37 @@ def _node_svg( node, geo, dom_colors, state, interactive=False, decos_at=None ):
   if( node.subtitle ):
     stroke = dom_colors.get(dname, ('#666666', ''))[0]
     out.append(_t(node.x + 6, node.y + 27, node.subtitle, 9.5, fill=stroke, extra=NO_POINTER))
+  out.extend(_badges_svg(node, state))
+  if( node.kind in ('inst', 'domain') and (dstate in STATE_TEXT or (interactive and dname)) ):
+    out.append(_t(node.x + node.w - 8, node.y + node.h - 6, STATE_TEXT.get(dstate, ''), 12, 'end', 'bold', '#7F7F7F',
+                  "data-state-domain='%s' %s" % (escape(dname), NO_POINTER)))
+  in_off = 6 + node.in_deco * 28
+  out_off = 6 + node.out_deco * 28
+  for p in node.inputs:
+    pg = geo.pins.get((node.id, p.name, 'in'))
+    if( pg is None ):
+      continue
+    lab = p.label or p.name
+    if( p.width and p.width>1 and 'bundle' not in p.meta ):
+      lab += ' [%d]' % p.width
+    out.append("<line x1='%.1f' y1='%.1f' x2='%.1f' y2='%.1f' stroke='#000' stroke-width='1.2'/>" % (pg.x, pg.y, pg.x + 4, pg.y))
+    out.append(_t(node.x + in_off, pg.y + 3.5, lab, 9.5,
+                  title=tips.pin_tip(node, p, 'in', decos_at.get((node.id, p.name, 'in'), []))))
+  for p in node.outputs:
+    pg = geo.pins.get((node.id, p.name, 'out'))
+    if( pg is None ):
+      continue
+    lab = p.label or p.name
+    if( p.width and p.width>1 and 'bundle' not in p.meta ):
+      lab += ' [%d]' % p.width
+    out.append("<line x1='%.1f' y1='%.1f' x2='%.1f' y2='%.1f' stroke='#000' stroke-width='1.2'/>" % (pg.x - 4, pg.y, pg.x, pg.y))
+    out.append(_t(node.x + node.w - out_off, pg.y + 3.5, lab, 9.5, 'end',
+                  title=tips.pin_tip(node, p, 'out', decos_at.get((node.id, p.name, 'out'), []))))
+  return out
+
+
+def _badges_svg( node, state ):
+  out = []
   bx = node.x + node.w - 4
   for b in node.meta.get('badges', []):
     label = b.kind
@@ -201,31 +311,6 @@ def _node_svg( node, geo, dom_colors, state, interactive=False, decos_at=None ):
                "<title>%s</title></g>" % (gattr, bx, node.y + 4, bw - 2, bfill, battr,
                                           _t(bx + (bw - 2) / 2.0, node.y + 13.5, label, 8, 'middle', extra='data-badge-text="1"'),
                                           escape(tip)))
-  if( node.kind in ('inst', 'domain') and (dstate in STATE_TEXT or (interactive and dname)) ):
-    out.append(_t(node.x + node.w - 8, node.y + node.h - 6, STATE_TEXT.get(dstate, ''), 12, 'end', 'bold', '#7F7F7F',
-                  "data-state-domain='%s' %s" % (escape(dname), NO_POINTER)))
-  in_off = 6 + node.in_deco * 28
-  out_off = 6 + node.out_deco * 28
-  for p in node.inputs:
-    pg = geo.pins.get((node.id, p.name, 'in'))
-    if( pg is None ):
-      continue
-    lab = p.label or p.name
-    if( p.width and p.width>1 and 'bundle' not in p.meta ):
-      lab += ' [%d]' % p.width
-    out.append("<line x1='%.1f' y1='%.1f' x2='%.1f' y2='%.1f' stroke='#000' stroke-width='1.2'/>" % (pg.x, pg.y, pg.x + 4, pg.y))
-    out.append(_t(node.x + in_off, pg.y + 3.5, lab, 9.5,
-                  title=tips.pin_tip(node, p, 'in', decos_at.get((node.id, p.name, 'in'), []))))
-  for p in node.outputs:
-    pg = geo.pins.get((node.id, p.name, 'out'))
-    if( pg is None ):
-      continue
-    lab = p.label or p.name
-    if( p.width and p.width>1 and 'bundle' not in p.meta ):
-      lab += ' [%d]' % p.width
-    out.append("<line x1='%.1f' y1='%.1f' x2='%.1f' y2='%.1f' stroke='#000' stroke-width='1.2'/>" % (pg.x - 4, pg.y, pg.x, pg.y))
-    out.append(_t(node.x + node.w - out_off, pg.y + 3.5, lab, 9.5, 'end',
-                  title=tips.pin_tip(node, p, 'out', decos_at.get((node.id, p.name, 'out'), []))))
   return out
 
 

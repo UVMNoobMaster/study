@@ -12,8 +12,8 @@ from collections import defaultdict, deque
 from html import escape
 
 from ..ja import schematic as tips
-from ..schematic.layout import scope_label_anchor
-from .style import ISO_STROKE, LS_FILL, LS_STROKE, WIRE_COLORS, wire_width
+from ..schematic.layout import HEADER, open_boxes, pin_text, scope_label_anchor
+from .style import ISO_STROKE, LS_FILL, LS_STROKE, OPEN_RULE, WIRE_COLORS, open_fill, wire_width
 from .svg import tip_for
 
 FONT = 'fontFamily=Courier New;'
@@ -135,6 +135,44 @@ def _paths( wire, geo ):
   return out
 
 
+def _open_box( w, node, dom_colors ):
+  """Halo, box, title band, title, domain / clocks and badges of a box that shows its inside."""
+  dname = node.meta.get('domain', '')
+  stroke, fill = dom_colors.get(dname, ('#888888', '#F2F2F2'))
+  ntip = tips.node_tip(node)
+  w.vertex('', 'rounded=1;arcSize=2;fillColor=%s;strokeColor=%s;html=1;' % (fill, stroke),
+           node.x - 6, node.y - 6, node.w + 12, node.h + 12, tooltip=tips.halo_tip(node))
+  cid = w.vertex('', 'rounded=0;html=1;fillColor=%s;strokeColor=#000000;' % open_fill(node.meta.get('nest')),
+                 node.x, node.y, node.w, node.h, tooltip=ntip)
+  w.vertex(node.title, 'rounded=0;html=1;whiteSpace=nowrap;fillColor=#FFFFFF;strokeColor=none;align=left;'
+           'verticalAlign=top;spacingLeft=6;spacingTop=1;fontStyle=1;fontSize=11;%s' % FONT,
+           0.65, 0.65, node.w - 1.3, HEADER - 0.65, parent=cid, tooltip=ntip)
+  w.edge('endArrow=none;html=1;strokeColor=%s;strokeWidth=0.8;' % OPEN_RULE, p0=(node.x, node.y + HEADER),
+         p1=(node.x + node.w, node.y + HEADER))
+  if( node.subtitle ):
+    color = dom_colors.get(dname, ('#666666', ''))[0]
+    w.vertex(node.subtitle, 'text;html=1;align=left;verticalAlign=middle;fontSize=9;fontColor=%s;%s' % (color, FONT),
+             6, 18, node.w - 12, 13, parent=cid, tooltip=ntip)
+  bx = node.w - 4
+  for b in node.meta.get('badges', []):
+    bx -= 30
+    w.vertex(b.kind, 'rounded=1;fillColor=#FFF2CC;strokeColor=#7F6000;fontSize=8;html=1;%s' % FONT,
+             bx, 4, 28, 13, parent=cid, tooltip=tips.badge_tip(b))
+  return cid
+
+
+def _edge_port( w, node, decos_at ):
+  """Port name on the edge of an open box; the inside wires attach to its far side."""
+  pin = (node.outputs or node.inputs)[0]
+  side = 'out' if node.kind=='port_in' else 'in'
+  tip = tips.edge_port_tip(node, decos_at.get((node.id, pin.name, side), []))
+  if( node.kind=='port_in' ):
+    style = 'text;html=1;align=left;verticalAlign=middle;spacingLeft=%d;fontSize=9;%s' % (6 + node.in_deco * 28, FONT)
+  else:
+    style = 'text;html=1;align=right;verticalAlign=middle;spacingRight=%d;fontSize=9;%s' % (6 + node.out_deco * 28, FONT)
+  return w.vertex(pin_text(pin), style, node.x, node.y, node.w, node.h, tooltip=tip)
+
+
 def _page( geo, dom_colors, name ):
   w = _Writer()
   node_cell = {}
@@ -148,8 +186,12 @@ def _page( geo, dom_colors, name ):
     w.vertex(label, 'rounded=1;arcSize=1;fillColor=none;strokeColor=%s;strokeWidth=1.6;align=left;verticalAlign=top;'
              'spacingLeft=8;spacingTop=2;fontStyle=1;fontColor=%s;html=1;whiteSpace=nowrap;%s' % (stroke, stroke, FONT),
              fx, fy, fw, fh, tooltip=tips.frame_tip(geo))
+  boxes = open_boxes(geo)            # boxes that show their inside: before everything inside them
+  open_ids = set(n.id for n in boxes)
+  for node in boxes:
+    node_cell[node.id] = _open_box(w, node, dom_colors)
   for node in geo.nodes.values():
-    if( node.kind not in ('inst', 'switch', 'domain', 'supply') ):
+    if( node.kind not in ('inst', 'switch', 'domain', 'supply') or node.id in open_ids ):
       continue
     dname = node.meta.get('domain', '')
     stroke, fill = dom_colors.get(dname, ('#888888', '#F2F2F2'))
@@ -159,6 +201,11 @@ def _page( geo, dom_colors, name ):
     w.vertex('', 'rounded=1;arcSize=8;fillColor=%s;strokeColor=%s;%shtml=1;' % (fill, stroke, dash),
              node.x - 6, node.y - 6, node.w + 12, node.h + 12, tooltip=tips.halo_tip(node))
   for node in geo.nodes.values():
+    if( node.id in open_ids ):
+      continue
+    if( node.kind in ('port_in', 'port_out') ):
+      node_cell[node.id] = _edge_port(w, node, decos_at)
+      continue
     if( node.kind in ('scope_in', 'scope_out') ):
       ptip = tips.scope_port_tip(node, geo.frame_title)
       cid = w.vertex('', 'shape=step;perimeter=stepPerimeter;fixedSize=1;size=5;fillColor=#FFFFFF;strokeColor=#333333;html=1;',

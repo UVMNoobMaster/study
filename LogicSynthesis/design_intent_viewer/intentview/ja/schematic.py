@@ -133,11 +133,24 @@ def deco_tip( d, state=None ):
 
 
 # ----- nodes / pins / wires -----------------------------------------------------------------------
+def _open_lines( m ):
+  """What an open / closable box says about its inside (lines starting with クリック are GUI-only)."""
+  if( m.get('expanded') ):
+    return ['この箱は中の階層をその場で展開して表示しています (中のモジュールと配線)',
+            'クリック (左上の −): たたむ']
+  if( m.get('expandable') ):
+    return ['クリック (左下の ＋): この中をその場で展開して表示']
+  return []
+
+
 def node_tip( node, state=None ):
   """Module box, power switch, power domain or supply of a block diagram."""
   m = node.meta
   if( m.get('tip_ja') ):
     text = m['tip_ja']
+    extra = _open_lines(m)
+    if( extra ):
+      text += '\n' + '\n'.join(extra)
     if( m.get('has_children') ):
       text += '\nダブルクリック: 中の階層を開く'
     return text
@@ -156,6 +169,7 @@ def node_tip( node, state=None ):
                                                 for k in dict.fromkeys(kinds)))
     if( m.get('black_box') ):
       lines.append('中身の無いモジュール (ブラックボックス)')
+    lines.extend(_open_lines(m))
     if( m.get('has_children') ):
       lines.append('ダブルクリック: 中の階層を開く')
     lines.append('左右の小さな記号 = UPF から推定した挿入セル (マウスを合わせると説明)')
@@ -248,6 +262,13 @@ def pin_tip( node, pin, side, decos=() ):
   return '\n'.join(lines)
 
 
+def edge_port_tip( node, decos=() ):
+  """Port name on the edge of a box that shows its inside (layout kinds 'port_in' / 'port_out')."""
+  pin = (node.outputs or node.inputs)[0]
+  text = pin_tip(node, pin, 'in' if node.kind=='port_in' else 'out', decos)
+  return text + '\n箱の縁の端子: 箱の外の線 = 一つ上の階層の配線、箱の中の線 = このモジュールの中の配線'
+
+
 def usage_ja( u ):
   """'switch SW_CPU control sw_en' / 'isolation ISO_CPU' / 'retention RET_CPU save' -> Japanese."""
   p = u.split()
@@ -293,6 +314,12 @@ def wire_tip( wire, state=None ):
 
 
 def stub_tip( s ):
+  more = getattr(s, 'more', None) or []
+  if( more ):
+    names = [s.label.rsplit(' +', 1)[0]] + list(more)
+    return ('ネット %s\nこのピンの、このスコープの中ではほかにつながる先が無い %d 本のネット (定数を含む)\n'
+            '(上や下の階層で使われるか、使われていない信号)'
+            % (', '.join(names[:12]) + (' …' if len(names)>12 else ''), len(names)))
   return ('ネット %s\nこのスコープの中ではほかにつながる先がありません\n(上や下の階層で使われるか、使われていない信号)' % s.label)
 
 

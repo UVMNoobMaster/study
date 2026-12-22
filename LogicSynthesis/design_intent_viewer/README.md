@@ -15,6 +15,8 @@
 | ブロック図の記号にマウスを合わせると、何を表しているかを日本語で説明 (図は出力ポートの isolation セル) | タイムチャートのクロックの行をクリックすると、create_clock の記述・オブジェクト・配線をまとめて強調表示 |
 | ![UPF Power Viewer のヘルプ](docs/images/gui_help_upf.png) | ![SDC の設定値の決め方](docs/images/sdc_help_guide.png) |
 | GUI は日本語 (メニュー・パネル・記述の詳細・チェック結果・ヘルプ)。F1 で画面の見方のヘルプ | ヘルプ (F1) で **SDC の設定値の決め方** (式・例・根拠)。記述を選ぶと、その記述の数値を当てはめた計算も表示 |
+| ![階層の深さ 2 (UPF)](docs/images/schematic_depth2_1150ns.png) | ![階層の深さ 2 (SDC)](docs/images/sdc_schematic_depth2.png) |
+| **階層 +** で、子の箱の中に一つ下の階層のモジュールと配線を描きます (図は深さ 2: PMU の中の 2 つの PWR_FSM)。箱の左下の ＋ / 左上の − でその箱だけ開閉 | 同じく深さ 2 (CORE の中の MAC)。箱の中の配線もクロックの色、`CDC` などのタグは箱の縁の内側に描きます |
 
 ---
 
@@ -43,6 +45,7 @@
 | 設定値の決め方 | - | ヘルプ (F1) に SDC のコマンドごとの「何を決めるか・決め方 (式)・例・確かめること・根拠」。記述を選ぶと、チップの中に使える時間 (周期 − 入出力ディレイ − uncertainty)、周期に対する割合、multicycle の結果の setup / hold などを計算して表示。HTML レポートにも同じ説明 |
 | 日本語の説明 (マウスを合わせる) | UPF の記述 (意味・各オプション・状態の理由)、ブロック図の isolation セル / レベルシフタ / PSW・RET バッジ / モジュール / ポート / 配線 / 紫のタグ、タイムチャートの行。GUI では時刻カーソルの状態 (例: isolation が有効) も表示 | SDC の記述、ブロック図のタグ (`CLK` / `IN` / `FP` / `MCn` / `CDC` ...) / バッジ / モジュール / ポート / 配線、タイムチャートの行 |
 | 連動表示 | UPF ツリー・ブロック図・記述のダブルクリックで相互に移動 | タイムチャートのクロックの行をクリック → そのクロックの記述・SDC オブジェクト・配線と CLK タグ・行を強調。記述やオブジェクトからも同じ |
+| 階層を掘り下げる | ブロック図の **階層 − / +** で表示する深さを変え、子の箱の中に下の階層を描く (箱ごとの ＋ / −、右クリックで下をすべて展開)。開いた箱でも電源の状態の色・isolation セル・ツールチップが出る。HTML レポート (Depth − / +)・draw.io・SVG も `--depth` で同じ図 | 同じ操作。開いた箱の中でもクロックの色・タグ・バッジが出て、クロックの強調表示は箱の中の配線にも効く |
 | 出力 | GUI / HTML / draw.io / SVG / WaveDrom / 端子表 / CI 用の終了コード | GUI / HTML / draw.io / SVG / テキスト・Markdown・JSON / 端子表 / CI 用の終了コード |
 
 共用している部品:
@@ -75,6 +78,20 @@ flowchart TB
   EFF --> JA
   JA --> GUI
   JA --> SCH
+```
+
+ブロック図の階層の深さ (両方のビューアで共通、`schematic/` と `gui/schematic_view.py`) は、下の階層から順に図を作り、その大きさを一つ上の階層の箱の大きさにします。
+
+```mermaid
+flowchart TB
+  E["表示する深さ (Expansion)<br/>深さ N + 箱ごとに開いた / たたんだ箱"] --> B["ScopeView: 表示する階層の子を箱にする<br/>開く子は、その中の ScopeView (nested) を作る"]
+  B --> R["一番下の開いた箱から順にレイアウト<br/>ポートは箱の左右の縁 (port_in / port_out)<br/>AXI などは箱の外と同じようにまとめる"]
+  R --> S["中の図の幅・高さ = 箱の大きさ<br/>中のポートの高さ = 箱のピンの高さ"]
+  S --> P["一つ上の階層をレイアウト<br/>(箱のピンにそろえて配線)"]
+  P --> M["中の図を箱の位置へ移して 1 枚に合わせる (embed)"]
+  M --> O1["GUI: 箱の ＋ / −、右クリック、階層 − / +<br/>開閉した箱は画面の同じ位置に残す"]
+  M --> O2["HTML: 深さごとの図を Depth − / + で切り替え"]
+  M --> O3["draw.io / SVG: --depth の深さで描く"]
 ```
 
 日本語の説明は `ja/` にまとめていて、GUI のツールチップ、HTML レポート、SVG、draw.io が同じ文を使います。解析の結果 (理由・チェックのメッセージ) は英語のまま持ち (CLI・JSON・テストが使う)、GUI に出すときに `ja/` で日本語にします。
@@ -208,9 +225,9 @@ PYTHONPATH=$PWD python3.6 -m intentview upf --help
 
 | 確認したこと | 結果 |
 |---|---|
-| テスト (pytest 7.0.1) | 85 件が通り、2 件 (pyslang・pywellen との比較) はスキップ |
-| UPF / SDC の HTML レポート、draw.io、SVG、`sdcview check` の出力 | 同じバックエンド (tclsh・内蔵 RTL パーサ・純 Python VCD) なら Python 3.13 とバイト単位で同じ |
-| GUI (PySide6 6.3.2) | 両ビューアが起動し、日本語の表示・ヘルプ・値の決め方・ツールチップが 3.13 と同じように動く (テストとスクリーンショット) |
+| テスト (pytest 7.0.1) | 96 件が通り、2 件 (pyslang・pywellen との比較) はスキップ |
+| UPF / SDC の HTML レポート、draw.io、SVG、`sdcview check` の出力 (`--depth` で下の階層まで描いたものを含む) | 同じバックエンド (tclsh・内蔵 RTL パーサ・純 Python VCD) なら Python 3.13 とバイト単位で同じ (HTML は生成日時の行を除く) |
+| GUI (PySide6 6.3.2) | 両ビューアが起動し、日本語の表示・ヘルプ・値の決め方・ツールチップ・ブロック図の階層 − / + と箱の ＋ / − が 3.13 と同じように動く (テストとスクリーンショット) |
 | `pip install .` (RHEL 8 の pip 9.0.3 + setuptools 39.2) | 入る (dataclasses も入る)。PySide6 6.3 は pip を 21.3.1 に上げると入る |
 | `pip install ".[gui,test]"` (pip 21.3.1) | dataclasses 0.8 と PySide6-Essentials 6.3.2 が選ばれて入る |
 | LANG=C (POSIX) での CLI | 日本語や ✓ ◐ などの記号を出力しても止まらない |
@@ -246,6 +263,32 @@ intentview --help
 intentview upf gui -c examples/lp_demo/upfview_lp_demo.json
 intentview sdc gui -c examples/sdc_demo/sdcview.json
 ```
+
+### ブロック図で下の階層まで見る
+
+GUI で見る場合: ブロック図の上のバーの **階層 +** (キー `]`) で 1 階層ずつ深くします。**すべて展開** (Ctrl+]) で一番下まで、**1 階層** (Ctrl+[) でもとの表示に戻ります。一つの箱だけ開くときは、その箱の左下の **＋** をクリックします (たたむときは左上の **−**)。
+
+HTML レポートで切り替えたい場合: `--depth` に深さ (または `max` = 一番下まで) を付けて出力し、ブラウザで図の上の **Depth − / +** を押します。レポートは 1 からその深さまでの図を持ち、最初はその深さで表示します。
+
+UPF のレポートの場合:
+
+```bash
+upfview report -c examples/lp_demo/upfview_lp_demo.json --depth max -o upf_report.html
+```
+
+SDC のレポートの場合:
+
+```bash
+sdcview report -c examples/sdc_demo/sdcview.json --depth max -o sdc_report.html
+```
+
+draw.io / SVG を下の階層まで描きたい場合: 同じ `--depth` で、各ページ (階層) をその深さで描きます (`--depth` を付けなければ、いままでどおり 1 階層ずつのページ)。
+
+```bash
+upfview report -c examples/lp_demo/upfview_lp_demo.json --depth 2 --drawio schematic_depth2.drawio --svg-dir svg_depth2
+```
+
+詳しくは [UPFVIEW.md の 7.4 節](UPFVIEW.md#74-下の階層まで表示する-階層の深さ) にあります。
 
 ### CI で UPF をチェックする (error があれば終了コード 1)
 
@@ -290,7 +333,7 @@ design_intent_viewer/
 │   ├── pseudo/                   UPF: planner (手順・経路探索), scenario (.pseq), wavedb (疑似波形 DB・VCD 出力)
 │   ├── design/                   共通: model (+ .f パーサ), verilog (内蔵パーサ), slang_loader (pyslang)
 │   ├── wave/                     共通: base, vcd (純 Python), wellen (pywellen), fst2vcd 変換
-│   ├── schematic/                共通: layout (階層レイアウト・配線), build (スコープ / 電源網ビュー)
+│   ├── schematic/                共通: layout (階層レイアウト・配線・箱の中の図の埋め込み), build (スコープ / 電源網ビュー、表示する階層の深さ)
 │   ├── render/                   共通: style, svg, drawio
 │   ├── ja/                       共通: 日本語の説明 — commands (コマンドとオプションの意味), reasons (状態の理由の和訳), statements (記述), schematic (ブロック図の部品), timeline (タイムチャートの行), findings (チェックのメッセージ), gui (GUI の表・詳細の文), help (ヘルプ), sdc_guide (SDC の設定値の決め方)
 │   ├── report/                   html, wavedrom, upf_effect (UPF)、sdc_text, sdc_html (SDC)
@@ -299,7 +342,7 @@ design_intent_viewer/
 │   ├── lp_demo/                  UPF のサンプル (RTL / 階層 UPF / TB / 波形 / 疑似シナリオ / ドキュメント)
 │   └── sdc_demo/                 SDC のサンプル (RTL / SDC 3 ファイル / TB / 正常・バグ注入波形 / ドキュメント)
 ├── docs/images/                  説明書用のスクリーンショット
-└── tests/                        pytest
+└── tests/                        pytest (tests/data/deep_hier.sv / .upf は 4 階層のテスト用の RTL と UPF)
 ```
 
 ---
@@ -311,12 +354,12 @@ cd design_intent_viewer
 pytest -q tests
 ```
 
-全 87 件です。Python 3.6.8 (PySide6 6.3.2) でも全部実行し、85 件が通り、2 件 (pyslang・pywellen との比較) は 3.6 では入らないパッケージのためスキップされます。
+全 98 件です。Python 3.6.8 (PySide6 6.3.2) でも全部実行し、96 件が通り、2 件 (pyslang・pywellen との比較) は 3.6 では入らないパッケージのためスキップされます。
 
 | Python | 結果 |
 |---|---|
-| 3.13 (PySide6 6.12) | 87 件すべて通る |
-| 3.6.8 (PySide6 6.3.2) | 85 件が通り、2 件スキップ |
+| 3.13 (PySide6 6.12) | 98 件すべて通る |
+| 3.6.8 (PySide6 6.3.2) | 96 件が通り、2 件スキップ |
 
 | 対象 | 件数 | 内容 |
 |---|---:|---|
@@ -324,6 +367,7 @@ pytest -q tests
 | SDC Viewer | 14 | RTL の走査と case analysis、オブジェクトの照合規則、tclsh と MiniTcl の記録の一致、波かっこなしのバスのビット、setup / hold と multicycle、`-add_delay`、例外の優先順位、波形との比較、CLI、GUI ([SDCVIEW.md](SDCVIEW.md)) |
 | 日本語の説明・表示 (`tests/test_ja_hover.py`) | 10 | スコープのポート名・スタブ・セルの文字が重ならない (UPF / SDC の全階層)、isolation セル / レベルシフタの説明、SVG の title がすべて日本語、SVG ファイルと draw.io には GUI の操作 (クリック) を書かない、UPF / SDC の全記述の説明と理由の和訳、HTML の浮き出し、タイムチャートのクロックのクリックで SDC のクロックを強調 (GUI)、時刻カーソルに追従するツールチップ (GUI) |
 | GUI の日本語化・SDC の設定値の決め方 (`tests/test_ja_gui.py`) | 9 | サンプルのチェック結果がすべて日本語、ポートの決定・パスの決定・状態のタグの和訳、両ビューアの GUI (メニュー・ツールバー・ドック・タブ・表の見出し・ラベル・ボタン) に日本語でない文が無い、記述の詳細の日本語、ガイドの全項目に式・例・根拠がある、記述ごとの計算 (例: 5 − 1.5 − 0.2 = 3.3 ns)、RTL なしの SDC、F1 / 「値の決め方」 / 詳細のリンクでヘルプの該当項目を開く、ポートの表のツールチップ、HTML レポートのガイド |
+| ブロック図の階層の深さ (`tests/test_hierarchy_depth.py`) | 11 | 深さ・箱ごとの開閉の規則 (4 階層のテスト用 RTL: AXI のまとめ・定数・ブラックボックス・inout・generate を含む)、深さ 1 はいままでと同じ図、開いた箱の決まり (中身が箱の中・タイトルの帯の下にある、縁のポートが箱のピンと同じ高さ、外の配線が箱に入らない、配線・名前・セルが重ならない) を深さ 1 〜 4 とサンプル (UPF / SDC) で確認、isolation セル (テスト用 UPF の `-location self`) や SDC のタグが箱の縁の内側へ移る、開いた箱の帯の電源の状態、ツールチップ、SVG / draw.io、`--depth` (HTML の切り替え)、GUI の 階層 − / + / すべて展開 / 1 階層・箱の ＋ / −・右クリック・大きすぎる図を表示しない |
 | Python 3.6 対応 (`tests/test_py36_compat.py`) | 4 | パッケージに Python 3.7 以降の API (`capture_output` など) と構文 (`:=` など) が無い、setup.cfg が 3.6 に対応 (python_requires、dataclasses、PySide6 6.3)、LANG=C 相当の ASCII 出力でも日本語を UTF-8 で出す |
 | 共通 | 1 | `intentview` コマンドと `python -m intentview.upf` / `python -m intentview.sdc` の起動 |
 
@@ -364,6 +408,17 @@ pytest -q tests
 | [Python 3.6 rides into the sunset](https://discuss.python.org/t/python-3-6-rides-into-the-sunset/12964) | Python 3.6 は 2021-12-23 にサポート終了 | 3 章の注記 |
 | [What's New In Python 3.7 (PEP 538 / PEP 540)](https://docs.python.org/3/whatsnew/3.7.html) | 3.7 から C / POSIX ロケールでも UTF-8 を使う (3.6 は ASCII) | `intentview/__init__.py` の `ensure_utf8_stdio()` (3 つのコマンドの最初に呼ぶ) |
 | [dataclasses (PyPI)](https://pypi.org/project/dataclasses/) | Python 3.6 向けの dataclasses のバックポート | `setup.cfg` (`dataclasses; python_version < "3.7"`)、`intentview/__init__.py` の確認 |
+
+**ブロック図の階層の深さ** (箱の中に下の階層を描く) の根拠です。
+
+| 外部エビデンス | 参照した内容 | 生成物の該当箇所 |
+|---|---|---|
+| [Eclipse Layout Kernel: Hierarchy Handling](https://eclipse.dev/elk/reference/options/org-eclipse-elk-hierarchyHandling.html) | 入れ子のグラフの描き方には、子を別々にレイアウトして、その結果を親のレイアウトに使う方法 (SEPARATE_CHILDREN、既定) と、全体を一度にレイアウトする方法 (INCLUDE_CHILDREN) がある | `intentview/schematic/build.py` (`ScopeView.geometry`: 開いた子の図を先に作る)、`schematic/layout.py` (`nested=True` のレイアウト、`embed`)。ポートの階層をまたぐ配線は、箱の縁のポートで上下の階層の配線に分けるので、別々のレイアウトで足りる |
+| [hwtGraph: HierarchyHandling (ELK の説明)](https://hwtgraph.readthedocs.io/en/latest/hwtGraph.elk.containers.html) | SEPARATE_CHILDREN では、子のノードを親とは別にレイアウトし、その結果を親のレイアウトに使う | 同上 (中の図の幅・高さを箱の大きさに、中のポートの高さを箱のピンの高さにする) |
+| [Xerox PARC: 非端子ドッグレッグによる循環制約の解消](https://xeroxparcarchive.computerhistory.org/_cd6_/autolayout/documentation/EDACFullPageBlueandWhite.tioga!1) | チャネル配線で縦の制約が循環したら、配線の一部を 2 つに分けて、ドッグレッグ (折れ線) でつなぐ | `schematic/layout.py` (`_dogleg`: 2 本の配線が左右で上下を入れ替えるとき、片方を左の縦線と右の縦線に分けて空いた高さでつなぐ。以前は横線が一部重なっていた) |
+| [特許 US6477693: チャネル配線の縦制約グラフ](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/6477693) | 縦制約グラフに循環があれば、トラックを決める前にドッグレッグで取り除く (Deutsch, "A dogleg channel router", DAC 1976) | 同上 (`_assign_tracks`: 先に置く配線が決まらないときに `_dogleg`) |
+| [Qt: QAction (text / iconText)](https://doc.qt.io/qt-6/qaction.html) | iconText はツールボタンの表示、text はメニューの項目の表示 | `intentview/gui/schematic_view.py` (階層の 4 つの操作: バーのボタンは −、+、すべて展開、1 階層、表示(&V) メニューは「1 階層深く (箱の中を描く)」など。同じアクションを両方で使う) |
+| [Qt: QGraphicsView (alignment / sceneRect / centerOn)](https://doc.qt.io/qt-6/qgraphicsview.html) | 図の全体が見えているときは alignment (既定は中央) で置かれる。sceneRect はスクロールで動ける範囲。centerOn はその点を中央に表示する | `schematic_view.py` (`keep_in_place`: 箱を開閉したあと、sceneRect を見えていた範囲まで広げてから centerOn し、その箱を画面の同じ位置に残す) |
 
 SDC の設定値の決め方 (ヘルプ) の根拠は [SDCVIEW.md の 13 章](SDCVIEW.md#13-根拠-外部エビデンス-と生成物の対応表) にまとめています。GUI の作りの根拠です。
 

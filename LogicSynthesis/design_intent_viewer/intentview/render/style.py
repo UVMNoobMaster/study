@@ -25,6 +25,10 @@ STATE_FILL = {
 
 STATE_TEXT = {'OFF': 'OFF', 'RAMP_UP': 'RAMP UP', 'RAMP_DOWN': 'RAMP DOWN', 'PARTIAL': 'PARTIAL', 'UNKNOWN': 'X'}
 
+# background of a box that shows its inside, by nesting level (the title band keeps the state colour)
+OPEN_FILL = ['#F5F8FC', '#ECF1F7', '#E3EAF2', '#DAE3ED']
+OPEN_RULE = '#9AA4AE'
+
 ISO_FILL = {'ACTIVE': '#FF8C1A', 'INACTIVE': '#FFFFFF', 'UNKNOWN': '#F4CCCC', None: '#FFFFFF'}
 ISO_STROKE = '#B45F06'
 LS_FILL = '#E4DDF7'
@@ -87,3 +91,7 @@ def gate_path( kind, clamp, x, y, w, h ):
   r = h / 2.0
   return ('M %.1f %.1f H %.1f A %.1f %.1f 0 0 1 %.1f %.1f H %.1f Z'
           % (x, y, x + w - r, r, r, x + w - r, y + h, x))
+
+
+def open_fill( nest ):
+  return OPEN_FILL[min(max(int(nest or 0), 0), len(OPEN_FILL) - 1)]

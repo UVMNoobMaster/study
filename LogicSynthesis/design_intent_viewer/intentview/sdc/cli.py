@@ -26,6 +26,7 @@ from ..report.sdc_text import (check_text, clocks_text, path_rows, paths_markdow
                                session_json)
 from ..report.upf_effect import effect_json, effect_markdown, effect_text, parse_only, write_text
 from ..session import display_path
+from ..upf.cli import depth_arg
 from .session import SdcConfig, SdcSession
 
 
@@ -246,22 +247,22 @@ def cmd_info( a ):
 def cmd_report( a ):
   s = _load(config_from_args(a), a.quiet)
   from ..report.sdc_html import write_sdc_report
+  from ..upf.cli import schematic_pages
   if( a.output ):
-    write_sdc_report(s, a.output, a.lang)
+    write_sdc_report(s, a.output, a.lang, depth=a.depth)
     print('report : %s' % display_path(os.path.abspath(a.output)))
+  pages = schematic_pages(s, a.depth, power_network=None) if (a.drawio or a.svg_dir) else []
   if( a.drawio ):
     from ..render.drawio import export_drawio
-    pages = [('%s%s' % (s.design.find(p).module, ' [%s]' % p if p else ''), s.scope_geometry(p))
-             for p in s.scope_paths()]
     export_drawio(pages, s.colors, a.drawio, agent='SDC Viewer')
     print('drawio : %s' % display_path(os.path.abspath(a.drawio)))
   if( a.svg_dir ):
     from ..render.svg import render_schematic_svg
     os.makedirs(a.svg_dir, exist_ok=True)
-    for p in s.scope_paths():
+    for p, (_, geo) in zip(s.scope_paths(), pages):
       name = (p.replace('/', '__') or 'top') + '.svg'
       with open(os.path.join(a.svg_dir, name), 'w', encoding='utf-8') as fh:
-        fh.write(render_schematic_svg(s.scope_geometry(p), s.colors))
+        fh.write(render_schematic_svg(geo, s.colors))
     print('svg    : %s' % display_path(os.path.abspath(a.svg_dir)))
   if( a.json ):
     write_text(a.json, json.dumps(session_json(s), indent=2, default=str) + '\n')
@@ -333,6 +334,9 @@ def main( argv=None ):
   p.add_argument('-o', '--output', help='HTML file')
   p.add_argument('--drawio', help='draw.io file with one page per hierarchy level')
   p.add_argument('--svg-dir', help='directory for one SVG per hierarchy level')
+  p.add_argument('--depth', default='1', type=depth_arg,
+                 help='hierarchy levels of the block diagrams: 1 = the children of each scope (default), 2 = their '
+                      'children drawn inside the boxes too, ..., max = all; the HTML report can switch from 1 to this')
   p.add_argument('--json', help='everything as JSON')
   p.add_argument('--lang', choices=['ja', 'en'], default='ja')
   p.set_defaults(func=cmd_report)

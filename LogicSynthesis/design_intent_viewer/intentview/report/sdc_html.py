@@ -2,13 +2,12 @@
 
 import datetime
 import json
-import re
 from html import escape
 
 from .. import __version__
-from ..render.svg import _t, render_schematic_svg, render_timeline_svg
+from ..render.svg import _t, render_timeline_svg
 from ..sdc.clocks import edge_times, fmt_ns
-from .html import _CSS, _SCH_JS, _UPF_JS, _disp, _upf_section
+from .html import _CSS, _SCH_JS, _UPF_JS, _disp, _upf_section, depth_bar_html, scope_views, view_divs_html
 from .sdc_text import STATUS_JA, STATUS_TEXT, clock_rows, path_rows, port_rows
 
 _SDC_CSS = """
@@ -177,7 +176,7 @@ def _rel_svg( an, colors, pt ):
   return _ideal_svg(an, colors, clocks, t0, t1, 1100, 30, 190, arrows, title)
 
 
-def build_sdc_report( session, lang='ja', title=None ):
+def build_sdc_report( session, lang='ja', title=None, depth=1 ):
   si = session.si
   an = session.analysis
   colors = session.colors
@@ -275,11 +274,8 @@ def build_sdc_report( session, lang='ja', title=None ):
     parts.append('<section><h2>%s</h2><p style="font-size:12px">%s</p><div class="scroll">%s</div>%s</section>' % (
       T['wave'], escape(_disp(session.cfg.wave)), tl, zoom))
   # schematic
-  views = []
-  if( session.design is not None ):
-    for path in session.scope_paths():
-      node = session.design.find(path)
-      views.append(('%s%s' % (node.module, ' [%s]' % path if path else ''), session.scope_geometry(path)))
+  views = scope_views(session, depth, lambda path: '%s%s' % (session.design.find(path).module,
+                                                             ' [%s]' % path if path else ''))
   if( views ):
     legend = ''.join('<span><span class="ck" style="background:%s"></span>%s</span>' % (colors[c.name][0], escape(c.name))
                      for c in si.live_clocks() if c.name in colors)
@@ -295,12 +291,10 @@ def build_sdc_report( session, lang='ja', title=None ):
                  '<button onclick="schZoom(SCH.step)">+</button><button onclick="schFit()">Fit</button>'
                  '<button onclick="schFitWidth()">Fit width</button><button onclick="schSet(1)">100%</button>'
                  '<label><input type="checkbox" id="schauto" checked onchange="schAutoChanged()">Auto height</label>'
-                 '<span class="hint">Ctrl+wheel: zoom &middot; drag: pan &middot; keys + / - / 0</span></div>')
-    for name, geo in views:
-      svg = render_schematic_svg(geo, colors, None, None, False, hints='html')
-      vb = re.search(r"viewBox='0 0 ([0-9.]+) ([0-9.]+)'", svg)
-      parts.append('<div class="view"><div class="schvp" data-w="%s" data-h="%s">%s</div></div>' % (vb.group(1),
-                                                                                                    vb.group(2), svg))
+                 + depth_bar_html(views, depth) +
+                 '<span class="hint">Ctrl+wheel: zoom &middot; drag: pan &middot; keys + / - / 0'
+                 + (' &middot; [ / ]: depth' if depth_bar_html(views, depth) else '') + '</span></div>')
+    parts.extend(view_divs_html(views, colors, False))
     parts.append('</section>')
   # paths
   prs = path_rows(session)
@@ -368,7 +362,7 @@ def build_sdc_report( session, lang='ja', title=None ):
   return '\n'.join(parts)
 
 
-def write_sdc_report( session, path, lang='ja', title=None ):
+def write_sdc_report( session, path, lang='ja', title=None, depth=1 ):
   with open(path, 'w', encoding='utf-8') as fh:
-    fh.write(build_sdc_report(session, lang, title))
+    fh.write(build_sdc_report(session, lang, title, depth))
   return path
