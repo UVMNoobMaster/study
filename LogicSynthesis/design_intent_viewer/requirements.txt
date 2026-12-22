@@ -1,6 +1,8 @@
 # all optional - intentview (upfview / sdcview) runs without them (pure Python VCD, MiniTcl, built-in RTL parser)
-PySide6-Essentials>=6.5   # GUI
-pywellen>=0.20            # fast VCD / FST / GHW reader
-pyslang>=5.0              # SystemVerilog elaboration for the schematic
-wavedrom>=2.0             # WaveDrom JSON -> SVG
-pytest                    # tests
+dataclasses; python_version < "3.7"                     # Python 3.6 only (standard library from 3.7)
+PySide6-Essentials>=6.5; python_version >= "3.7"       # GUI
+PySide6-Essentials>=6.3,<6.4; python_version < "3.7"   # GUI on Python 3.6 (PySide6 6.3 is the last one for 3.6)
+pywellen>=0.20; python_version >= "3.8"                # fast VCD / FST / GHW reader
+pyslang>=5.0; python_version >= "3.8"                  # SystemVerilog elaboration for the schematic
+wavedrom>=2.0                                          # WaveDrom JSON -> SVG
+pytest                                                 # tests

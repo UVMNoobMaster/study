@@ -333,7 +333,7 @@ def test_sample_waveform_checks():
 
 # ----- CLI / report / GUI ----------------------------------------------------------------------------------
 def _cli( *args ):
-  return subprocess.run([sys.executable, '-m', 'intentview.sdc'] + list(args), cwd=ROOT, capture_output=True, text=True,
+  return subprocess.run([sys.executable, '-m', 'intentview.sdc'] + list(args), cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding='utf-8', errors='replace',
                         timeout=300)
 
 

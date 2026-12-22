@@ -105,6 +105,8 @@ sdcview --help               # または intentview sdc --help、python -m inten
 
 Tcl は `tclsh` (無ければ内蔵 MiniTcl) を使います。RTL は pyslang があれば完全エラボレーション、無ければ内蔵パーサです。
 
+Python 3.6 以上で動きます (3.6.8 と 3.13 で確認)。Python 3.6 (RHEL 8 の標準の python3) で使う場合の手順は [README.md の 3 章](README.md#python-36-rhel-8-の標準の-python3-で使う場合) にあります。
+
 ---
 
 ## 4. 使い方 (ケース別)

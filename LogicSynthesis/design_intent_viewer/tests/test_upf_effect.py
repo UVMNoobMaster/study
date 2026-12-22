@@ -292,7 +292,7 @@ def _cli( *args ):
   env = dict(os.environ, PYTHONPATH=ROOT)
   base = [sys.executable, '-m', 'intentview.upf', 'upf', '--upf', TOP_UPF, '-f', FILELIST, '--top', 'LP_DEMO',
           '--upf-backend', 'mini', '--rtl-backend', 'builtin', '--quiet']
-  return subprocess.run(base + list(args), capture_output=True, text=True, env=env, cwd=DEMO, timeout=300)
+  return subprocess.run(base + list(args), stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding='utf-8', errors='replace', env=env, cwd=DEMO, timeout=300)
 
 
 def test_cli_upf():

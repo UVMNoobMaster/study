@@ -243,7 +243,7 @@ def test_html_report_has_hover_explanations( tmp_path ):
   out = tmp_path / 'r.html'
   env = dict(os.environ, PYTHONPATH=ROOT)
   subprocess.run([sys.executable, '-m', 'intentview', 'upf', 'report', '-c', 'upfview_lp_demo.json', '-o', str(out)],
-                 cwd=DEMO, env=env, check=True, capture_output=True)
+                 cwd=DEMO, env=env, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
   html = out.read_text()
   assert '"tj"' in html and "getElementById('jtip')" in html and '#jtip{' in html
   assert in_page('isolation (分離) の方針を定義します', html)
@@ -251,7 +251,7 @@ def test_html_report_has_hover_explanations( tmp_path ):
   assert "data-nav='iso|PD_CPU:ISO_CPU'" in html and "querySelectorAll('svg [data-nav]')" in html
   out2 = tmp_path / 's.html'
   subprocess.run([sys.executable, '-m', 'intentview', 'sdc', 'report', '-c', 'sdcview.json', '-o', str(out2)],
-                 cwd=SDC_DEMO, env=env, check=True, capture_output=True)
+                 cwd=SDC_DEMO, env=env, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
   html = out2.read_text()
   assert '"tj"' in html and in_page('クロックを定義します', html)
 

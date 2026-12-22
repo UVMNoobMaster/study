@@ -130,15 +130,15 @@ UPF も SDC も、論理合成・配置配線・検証のツールに渡す「�
 
 ## 3. インストール
 
-Python 3.9 以上 (3.13 で動作確認)。必須の依存パッケージはありません。
+Python 3.6 以上 (3.6.8 と 3.13 で動作確認)。必須の依存パッケージはありません (Python 3.6 だけは dataclasses のバックポートが要り、pip で入れると一緒に入ります)。
 
-| パッケージ | 用途 | 必須 |
-|---|---|---|
-| PySide6-Essentials | GUI | GUI を使う場合 |
-| pywellen | VCD / FST / GHW の高速読み込み | 任意 (無ければ純 Python VCD + `fst2vcd`) |
-| pyslang | SystemVerilog の完全エラボレーション | 任意 (無ければ内蔵パーサ) |
-| wavedrom | WaveDrom JSON → SVG | 任意 |
-| tclsh または tkinter | UPF / SDC を実 Tcl で評価 | 任意 (無ければ内蔵 MiniTcl) |
+| パッケージ | 用途 | 必須 | Python 3.6 |
+|---|---|---|---|
+| PySide6-Essentials | GUI | GUI を使う場合 | 6.3 系 (6.3 が 3.6 に対応する最後の版。pip が自動で選びます) |
+| pywellen | VCD / FST / GHW の高速読み込み | 任意 (無ければ純 Python VCD + `fst2vcd`) | 使えない (3.8 以上) |
+| pyslang | SystemVerilog の完全エラボレーション | 任意 (無ければ内蔵パーサ) | 使えない (3.8 以上) |
+| wavedrom | WaveDrom JSON → SVG | 任意 | 使える |
+| tclsh または tkinter | UPF / SDC を実 Tcl で評価 | 任意 (無ければ内蔵 MiniTcl) | 使える |
 
 ### すべての機能を入れる場合
 
@@ -165,6 +165,57 @@ pip install -e ".[all]"
 ```
 
 インストールすると `intentview`、`upfview`、`sdcview` の 3 つのコマンドが使えます。
+
+### Python 3.6 (RHEL 8 の標準の python3) で使う場合
+
+RHEL 8 の python3 (3.6.8) で動きます。GUI 以外の結果 (HTML レポート・draw.io・SVG・チェック) は、同じバックエンドなら 3.13 と同じファイルになります (下の確認結果)。違いは次のとおりです。
+
+| 項目 | Python 3.6 での動き |
+|---|---|
+| GUI | PySide6 6.3 系で動きます (6.3.2 で確認)。ただし RHEL 8 に入っている pip (9.0.3) は、PySide6 6.3 の wheel (manylinux_2_28) を見つけられないため、先に pip を 21.3.1 に上げます (pip 22 以降は Python 3.6 に対応していません) |
+| RTL の読み込み | pyslang が使えないため内蔵パーサです (サンプルでは pyslang と同じ結果になることをテストで確かめています) |
+| 波形の読み込み | pywellen が使えないため純 Python の VCD リーダです。FST は GTKWave の `fst2vcd` が PATH にあれば読めます。大きな VCD は遅くなります |
+| ロケール | Python 3.6 は LANG=C (POSIX) だと出力が ASCII になり、日本語を print すると止まります。コマンドの出力はこの場合だけ UTF-8 に切り替えています。日本語のファイル名・フォルダ名を使う場合は LANG=ja_JP.UTF-8 (または C.UTF-8) にしてください |
+
+#### GUI まで使う場合
+
+```bash
+python3.6 -m pip install --user --upgrade "pip<22"
+cd design_intent_viewer
+python3.6 -m pip install --user ".[gui]"
+```
+
+日本語の表示には日本語のフォント (例: google-noto-sans-cjk-ttc-fonts) が要ります。
+
+#### CLI (レポート / チェック) だけ使う場合
+
+RHEL 8 の pip (9.0.3) のままでも入ります。dataclasses も一緒に入ります。
+
+```bash
+cd design_intent_viewer
+pip3.6 install --user .
+```
+
+#### インストールせずにソースのまま使う場合
+
+```bash
+python3.6 -m pip install --user dataclasses
+cd design_intent_viewer
+PYTHONPATH=$PWD python3.6 -m intentview upf --help
+```
+
+#### Python 3.6.8 で確かめたこと
+
+| 確認したこと | 結果 |
+|---|---|
+| テスト (pytest 7.0.1) | 85 件が通り、2 件 (pyslang・pywellen との比較) はスキップ |
+| UPF / SDC の HTML レポート、draw.io、SVG、`sdcview check` の出力 | 同じバックエンド (tclsh・内蔵 RTL パーサ・純 Python VCD) なら Python 3.13 とバイト単位で同じ |
+| GUI (PySide6 6.3.2) | 両ビューアが起動し、日本語の表示・ヘルプ・値の決め方・ツールチップが 3.13 と同じように動く (テストとスクリーンショット) |
+| `pip install .` (RHEL 8 の pip 9.0.3 + setuptools 39.2) | 入る (dataclasses も入る)。PySide6 6.3 は pip を 21.3.1 に上げると入る |
+| `pip install ".[gui,test]"` (pip 21.3.1) | dataclasses 0.8 と PySide6-Essentials 6.3.2 が選ばれて入る |
+| LANG=C (POSIX) での CLI | 日本語や ✓ ◐ などの記号を出力しても止まらない |
+
+Python 3.6 はサポートが終わっている版です。RHEL 8 では python3.11 / python3.12 も入れられる (`dnf install python3.12`) ので、使える場合はそちらを勧めます (最新の PySide6・pyslang・pywellen が使えます)。
 
 ---
 
@@ -227,7 +278,8 @@ design_intent_viewer/
 ├── README.md                     本書 (全体の説明)
 ├── UPFVIEW.md                    UPF Power Viewer の説明
 ├── SDCVIEW.md                    SDC Viewer の説明
-├── pyproject.toml                パッケージ定義 (intentview / upfview / sdcview コマンド)
+├── setup.cfg                     パッケージ定義 (intentview / upfview / sdcview コマンド、Python 3.6 用の依存の条件)
+├── setup.py / pyproject.toml     ビルドの設定 (setup.py は PEP 517 に対応していない古い pip 用)
 ├── requirements.txt              任意依存のまとめ
 ├── intentview/                   Python パッケージ (Design Intent Viewer)
 │   ├── cli.py                    intentview コマンド (upf / sdc に振り分け)
@@ -259,7 +311,12 @@ cd design_intent_viewer
 pytest -q tests
 ```
 
-全 83 件です。
+全 87 件です。Python 3.6.8 (PySide6 6.3.2) でも全部実行し、85 件が通り、2 件 (pyslang・pywellen との比較) は 3.6 では入らないパッケージのためスキップされます。
+
+| Python | 結果 |
+|---|---|
+| 3.13 (PySide6 6.12) | 87 件すべて通る |
+| 3.6.8 (PySide6 6.3.2) | 85 件が通り、2 件スキップ |
 
 | 対象 | 件数 | 内容 |
 |---|---:|---|
@@ -267,6 +324,7 @@ pytest -q tests
 | SDC Viewer | 14 | RTL の走査と case analysis、オブジェクトの照合規則、tclsh と MiniTcl の記録の一致、波かっこなしのバスのビット、setup / hold と multicycle、`-add_delay`、例外の優先順位、波形との比較、CLI、GUI ([SDCVIEW.md](SDCVIEW.md)) |
 | 日本語の説明・表示 (`tests/test_ja_hover.py`) | 10 | スコープのポート名・スタブ・セルの文字が重ならない (UPF / SDC の全階層)、isolation セル / レベルシフタの説明、SVG の title がすべて日本語、SVG ファイルと draw.io には GUI の操作 (クリック) を書かない、UPF / SDC の全記述の説明と理由の和訳、HTML の浮き出し、タイムチャートのクロックのクリックで SDC のクロックを強調 (GUI)、時刻カーソルに追従するツールチップ (GUI) |
 | GUI の日本語化・SDC の設定値の決め方 (`tests/test_ja_gui.py`) | 9 | サンプルのチェック結果がすべて日本語、ポートの決定・パスの決定・状態のタグの和訳、両ビューアの GUI (メニュー・ツールバー・ドック・タブ・表の見出し・ラベル・ボタン) に日本語でない文が無い、記述の詳細の日本語、ガイドの全項目に式・例・根拠がある、記述ごとの計算 (例: 5 − 1.5 − 0.2 = 3.3 ns)、RTL なしの SDC、F1 / 「値の決め方」 / 詳細のリンクでヘルプの該当項目を開く、ポートの表のツールチップ、HTML レポートのガイド |
+| Python 3.6 対応 (`tests/test_py36_compat.py`) | 4 | パッケージに Python 3.7 以降の API (`capture_output` など) と構文 (`:=` など) が無い、setup.cfg が 3.6 に対応 (python_requires、dataclasses、PySide6 6.3)、LANG=C 相当の ASCII 出力でも日本語を UTF-8 で出す |
 | 共通 | 1 | `intentview` コマンドと `python -m intentview.upf` / `python -m intentview.sdc` の起動 |
 
 ---
@@ -294,6 +352,18 @@ pytest -q tests
 | [MDN: mouseleave](https://developer.mozilla.org/en/docs/Web/Events/mouseleave) | mouseleave はバブリングしない (mouseout との違い) | `intentview/report/html.py` (記述の行の浮き出し `#jtip`: mouseenter で表示、mouseleave で消す。UPF / SDC の HTML 共通) |
 | [draw.io: The .drawio file format (2.6 UserObject and object)](https://www.drawio.com/docs/reference/file-format/) | カスタムプロパティ・リンク・ツールチップ・タグを持つセルは UserObject か object で包む | `intentview/render/drawio.py` (`_Writer._cell`: `<object label=... tooltip=...><mxCell .../></object>`) |
 | [draw.io: Tooltips](https://www.drawio.com/doc/faq/tooltips) | ツールチップはエディタやライトボックスでマウスを合わせると表示される | 同上 (draw.io ではクリック操作の行を省く) |
+
+**Python 3.6 対応** の根拠です。
+
+| 外部エビデンス | 参照した内容 | 生成物の該当箇所 |
+|---|---|---|
+| [Qt for Python 6.3 のリリース (Qt ブログ)](https://www.qt.io/blog/qt-for-python-details-on-the-new-6.3-release) | 6.3 系が Python 3.6 に対応する最後の版で、6.4 から 3.7 以上 | `setup.cfg` (`PySide6-Essentials>=6.3,<6.4; python_version < "3.7"`)、3 章の表 |
+| [pip 20.3 のリリース告知](https://discuss.python.org/t/announcement-pip-20-3-release/5948) | PEP 600 (manylinux_2_x のタグ) に対応したのは pip 20.3 から | 3 章 (RHEL 8 の pip 9.0.3 では PySide6 6.3 の manylinux_2_28 の wheel が入らない → pip を上げる) |
+| [pip 22.0 のリリース告知](https://discuss.python.org/t/announcement-pip-22-0-release/13422) | pip 22.0 で Python 3.6 のサポートを終了 | 3 章の `"pip<22"` |
+| [RHEL 8: Installing and using dynamic programming languages](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/8/html/configuring_basic_system_settings/installing-and-using-dynamic-programming-languages_configuring-basic-system-settings) | RHEL 8 の標準は Python 3.6 (python3 / python36)。3.8 / 3.9 / 3.11 / 3.12 も入れられる | 3 章 (3.6 の手順と、python3.11 / python3.12 を勧める注記) |
+| [Python 3.6 rides into the sunset](https://discuss.python.org/t/python-3-6-rides-into-the-sunset/12964) | Python 3.6 は 2021-12-23 にサポート終了 | 3 章の注記 |
+| [What's New In Python 3.7 (PEP 538 / PEP 540)](https://docs.python.org/3/whatsnew/3.7.html) | 3.7 から C / POSIX ロケールでも UTF-8 を使う (3.6 は ASCII) | `intentview/__init__.py` の `ensure_utf8_stdio()` (3 つのコマンドの最初に呼ぶ) |
+| [dataclasses (PyPI)](https://pypi.org/project/dataclasses/) | Python 3.6 向けの dataclasses のバックポート | `setup.cfg` (`dataclasses; python_version < "3.7"`)、`intentview/__init__.py` の確認 |
 
 SDC の設定値の決め方 (ヘルプ) の根拠は [SDCVIEW.md の 13 章](SDCVIEW.md#13-根拠-外部エビデンス-と生成物の対応表) にまとめています。GUI の作りの根拠です。
 

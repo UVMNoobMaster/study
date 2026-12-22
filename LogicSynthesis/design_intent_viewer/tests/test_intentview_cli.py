@@ -14,7 +14,7 @@ def run( *args ):
   env = dict(os.environ)
   env['PYTHONPATH'] = ROOT + os.pathsep + env.get('PYTHONPATH', '')
   env['QT_QPA_PLATFORM'] = 'offscreen'
-  return subprocess.run([sys.executable, '-m'] + list(args), cwd=ROOT, capture_output=True, text=True, env=env,
+  return subprocess.run([sys.executable, '-m'] + list(args), cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding='utf-8', errors='replace', env=env,
                         timeout=300)
 
 

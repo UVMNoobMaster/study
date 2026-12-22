@@ -19,7 +19,7 @@ import json
 import os
 import sys
 
-from .. import __version__
+from .. import __version__, ensure_utf8_stdio
 from ..session import Session, SessionConfig, display_path, parse_time
 
 
@@ -473,6 +473,7 @@ def cmd_gui( a ):
 
 
 def main( argv=None ):
+  ensure_utf8_stdio()
   argv = list(sys.argv[1:] if argv is None else argv)
   commands = ('gui', 'report', 'check', 'pseudo', 'info', 'init', 'pins', 'upf')
   if( not argv or (argv[0] not in commands and argv[0] not in ('-h', '--help', '--version')) ):

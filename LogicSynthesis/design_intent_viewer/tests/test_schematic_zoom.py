@@ -120,5 +120,5 @@ def test_report_has_schematic_zoom( tmp_path ):
     pytest.skip('node not installed: JavaScript syntax not checked')
   js = tmp_path / 'r.js'
   js.write_text(re.findall(r'<script>(.*?)</script>', html, re.S)[-1], encoding='utf-8')
-  r = subprocess.run([node, '--check', str(js)], capture_output=True, text=True)
+  r = subprocess.run([node, '--check', str(js)], stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding='utf-8', errors='replace')
   assert r.returncode==0, r.stderr

@@ -22,7 +22,7 @@ def _fst_to_vcd( path ):
     raise RuntimeError('reading FST needs pywellen (pip install pywellen) or GTKWave fst2vcd on PATH')
   fd, tmp = tempfile.mkstemp(suffix='.vcd', prefix='upfview_')
   os.close(fd)
-  subprocess.run([tool, '-f', path, '-o', tmp], check=True, capture_output=True)
+  subprocess.run([tool, '-f', path, '-o', tmp], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
   return tmp
 
 

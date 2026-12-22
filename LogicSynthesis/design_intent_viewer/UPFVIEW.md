@@ -136,7 +136,7 @@ UPF の制御信号 (例: `u_pmu/isolate_CPU_CORE`) は UPF の design top か�
 
 ## 3. インストール
 
-Python 3.9 以上 (3.13 で動作確認)。
+Python 3.6 以上 (3.6.8 と 3.13 で動作確認)。Python 3.6 (RHEL 8 の標準の python3) で使う場合の手順と違い (PySide6 は 6.3 系、pyslang・pywellen は使えない) は [README.md の 3 章](README.md#python-36-rhel-8-の標準の-python3-で使う場合) にあります。
 
 | パッケージ | 用途 | 必須 |
 |---|---|---|

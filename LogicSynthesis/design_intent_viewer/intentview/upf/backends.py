@@ -247,7 +247,7 @@ def run_tclsh( top_file, search_path, variables, tclsh=None ):
   try:
     with os.fdopen(fd, 'w', encoding='utf-8') as fh:
       fh.write(script)
-    proc = subprocess.run([tclsh, tmp], capture_output=True, timeout=300)
+    proc = subprocess.run([tclsh, tmp], stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=300)
   finally:
     os.unlink(tmp)
   if( proc.returncode!=0 ):

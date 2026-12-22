@@ -6,7 +6,7 @@
 
 import sys
 
-from . import __version__
+from . import __version__, ensure_utf8_stdio
 
 TOOLS = (
   ('upf', 'upfview', 'UPF Power Viewer',
@@ -38,6 +38,7 @@ def usage():
 
 
 def main( argv=None ):
+  ensure_utf8_stdio()
   argv = list(sys.argv[1:] if argv is None else argv)
   if( not argv or argv[0] in ('-h', '--help', 'help') ):
     print(usage())

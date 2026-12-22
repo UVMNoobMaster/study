@@ -260,15 +260,15 @@ def test_session_and_cli( tmp_path ):
   env = dict(os.environ, PYTHONPATH=ROOT)
   base = [sys.executable, '-m', 'intentview.upf']
   common = ['--upf', TOP_UPF, '-f', FILELIST, '--top', 'LP_DEMO', '--upf-backend', 'mini', '--rtl-backend', 'builtin']
-  r = subprocess.run(base + ['check'] + common, env=env, capture_output=True, text=True)
+  r = subprocess.run(base + ['check'] + common, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding='utf-8', errors='replace')
   assert r.returncode==0 and 'PSEUDO' in r.stdout
-  r = subprocess.run(base + ['check'] + common + ['--scenario', BUG_SCENARIO], env=env, capture_output=True, text=True)
+  r = subprocess.run(base + ['check'] + common + ['--scenario', BUG_SCENARIO], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding='utf-8', errors='replace')
   assert r.returncode==1
   out = tmp_path / 'o'
   out.mkdir()
   r = subprocess.run(base + ['pseudo'] + common + ['--quiet', '--template', str(out / 't.pseq'), '--expand',
                      str(out / 'e.pseq'), '--vcd', str(out / 'p.vcd'), '--steps', str(out / 's.md')],
-                     env=env, capture_output=True, text=True)
+                     env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding='utf-8', errors='replace')
   assert r.returncode==0, r.stderr
   for f in ('t.pseq', 'e.pseq', 'p.vcd', 's.md'):
     assert (out / f).stat().st_size>0

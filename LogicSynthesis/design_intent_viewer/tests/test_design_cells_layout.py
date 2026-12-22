@@ -144,16 +144,16 @@ def test_cli_end_to_end( tmp_path ):
   env = dict(os.environ, PYTHONPATH=os.path.dirname(DEMO.rstrip('/').rsplit('/examples', 1)[0] + '/x'))
   env['PYTHONPATH'] = DEMO.rsplit('/examples', 1)[0]
   bug = subprocess.run([sys.executable, '-m', 'intentview.upf', 'check', '-c', cfg, '--upf-backend', 'mini'],
-                       capture_output=True, text=True, env=env)
+                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding='utf-8', errors='replace', env=env)
   assert bug.returncode==1 and 'ISO_NOT_ENABLED' in bug.stdout
   ok = subprocess.run([sys.executable, '-m', 'intentview.upf', 'check', '-c', cfg, '--wave',
-                       os.path.join(DEMO, 'wave', 'lp_demo.vcd')], capture_output=True, text=True, env=env)
+                       os.path.join(DEMO, 'wave', 'lp_demo.vcd')], stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding='utf-8', errors='replace', env=env)
   assert ok.returncode==0
   out = tmp_path / 'r.html'
   dio = tmp_path / 'r.drawio'
   r = subprocess.run([sys.executable, '-m', 'intentview.upf', 'report', '-c', cfg, '-o', str(out), '--drawio', str(dio),
                       '--svg-dir', str(tmp_path / 'svg'), '--wavedrom', str(tmp_path / 'w.json')],
-                     capture_output=True, text=True, env=env)
+                     stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding='utf-8', errors='replace', env=env)
   assert r.returncode==0, r.stderr
   root = ET.parse(str(dio)).getroot()
   assert root.tag=='mxfile' and len(root.findall('diagram'))==3

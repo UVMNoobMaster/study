@@ -21,7 +21,7 @@ import json
 import os
 import sys
 
-from .. import __version__
+from .. import __version__, ensure_utf8_stdio
 from ..report.sdc_text import (check_text, clocks_text, path_rows, paths_markdown, paths_text, ports_text,
                                session_json)
 from ..report.upf_effect import effect_json, effect_markdown, effect_text, parse_only, write_text
@@ -284,6 +284,7 @@ def cmd_gui( a ):
 
 
 def main( argv=None ):
+  ensure_utf8_stdio()
   ap = argparse.ArgumentParser(prog='sdcview', description='SDC viewer: constraints read with real Tcl and checked '
                                'against the RTL (and a waveform)')
   ap.add_argument('--version', action='version', version='sdcview (intentview %s)' % __version__)
