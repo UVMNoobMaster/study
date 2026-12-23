@@ -18,6 +18,7 @@ from .panels import CoveragePanel, FindingsTable, ScenarioEditor, ScenarioTable,
 from .schematic_view import SchematicPane
 from .timeline import TimelineView
 from .upf_source import UpfSourcePanel
+from .wavefile import ask_cadence_folder, ask_wave_file, show_wave_failure, wave_label
 
 class _Loader( QObject ):
   progress = Signal(str)
@@ -139,7 +140,8 @@ class MainWindow( QMainWindow ):
     m = mb.addMenu('ファイル(&F)')
     m.addAction(self._act('セッションを開く...', self.open_session, 'Ctrl+O'))
     m.addAction(self._act('UPF を開く...', self.open_upf, 'Ctrl+U'))
-    m.addAction(self._act('波形を開く (VCD/FST)...', self.open_wave, 'Ctrl+W'))
+    m.addAction(self._act('波形を開く (VCD / FST / Cadence SHM)...', self.open_wave, 'Ctrl+W'))
+    m.addAction(self._act('Cadence の波形フォルダを開く (.shm / .vwdb)...', self.open_wave_folder))
     m.addAction(self._act('RTL ファイルを追加...', self.add_rtl))
     m.addAction(self._act('ファイルリスト (.f) を追加...', self.add_filelist))
     m.addAction(self._act('再読み込み', self.reload, 'F5'))
@@ -259,6 +261,10 @@ class MainWindow( QMainWindow ):
     for e in session.errors:
       self.log.appendPlainText(e)
     self.log.appendPlainText('\n'.join(upf_session_summary(session)))
+    for e in [session.wave_error] + session.wave_notes:
+      if( e ):
+        self.log.appendPlainText(e)
+    self.wave_box = show_wave_failure(self, session)
     self.tree.set_session(session)
     self._update_analysis_views()
     self.scope_combo.clear()
@@ -273,7 +279,7 @@ class MainWindow( QMainWindow ):
     if( session.pseudo is not None ):
       short += '  |  疑似波形 (シナリオ %s)' % scenario_name_ja(session.pseudo.scenario_name)
     elif( session.wave is not None ):
-      short += '  |  %s (%s)' % (os.path.basename(session.cfg.wave), session.wave.reader)
+      short += '  |  %s' % wave_label(session)
     self.status.setText(short)
     self.setWindowTitle('UPF Power Viewer %s%s' % (__version__, '  [疑似波形]' if session.pseudo is not None else ''))
     if( session.design is not None ):
@@ -434,9 +440,14 @@ class MainWindow( QMainWindow ):
       self.load_config(self.cfg)
 
   def open_wave( self ):
-    path, _ = QFileDialog.getOpenFileName(self, '波形を開く', '', '波形 (*.vcd *.fst *.ghw);;すべて (*)')
+    self._use_wave(ask_wave_file(self))
+
+  def open_wave_folder( self ):
+    self._use_wave(ask_cadence_folder(self))
+
+  def _use_wave( self, path ):
     if( path and self.cfg.upf ):
-      self.cfg.wave = os.path.abspath(path)
+      self.cfg.wave = path
       self.load_config(self.cfg)
 
   def add_rtl( self ):

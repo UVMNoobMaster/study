@@ -12,7 +12,7 @@ from collections import defaultdict, deque
 from html import escape
 
 from ..ja import schematic as tips
-from ..schematic.layout import HEADER, open_boxes, pin_text, scope_label_anchor
+from ..schematic.layout import HEADER, frame_label, open_boxes, pin_text, scope_label_anchor
 from .style import ISO_STROKE, LS_FILL, LS_STROKE, OPEN_RULE, WIRE_COLORS, open_fill, wire_width
 from .svg import tip_for
 
@@ -182,7 +182,7 @@ def _page( geo, dom_colors, name ):
   if( geo.frame is not None ):
     fx, fy, fw, fh = geo.frame
     stroke = dom_colors.get(geo.frame_meta.get('domain', ''), ('#555555', ''))[0]
-    label = geo.frame_title + ('   {%s}' % geo.frame_meta['domain_label'] if geo.frame_meta.get('domain_label') else '')
+    label = frame_label(geo.frame_title, geo.frame_meta)
     w.vertex(label, 'rounded=1;arcSize=1;fillColor=none;strokeColor=%s;strokeWidth=1.6;align=left;verticalAlign=top;'
              'spacingLeft=8;spacingTop=2;fontStyle=1;fontColor=%s;html=1;whiteSpace=nowrap;%s' % (stroke, stroke, FONT),
              fx, fy, fw, fh, tooltip=tips.frame_tip(geo))

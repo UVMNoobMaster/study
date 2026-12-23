@@ -21,12 +21,13 @@ import json
 import os
 import sys
 
-from .. import __version__, ensure_utf8_stdio
+from .. import __version__, ensure_utf8_stdio, print_old_install_note
 from ..report.sdc_text import (check_text, clocks_text, path_rows, paths_markdown, paths_text, ports_text,
                                session_json)
 from ..report.upf_effect import effect_json, effect_markdown, effect_text, parse_only, write_text
 from ..session import display_path
 from ..upf.cli import depth_arg
+from ..wave import cadence
 from .session import SdcConfig, SdcSession
 
 
@@ -48,7 +49,11 @@ def add_common( p ):
   g.add_argument('--top', help='RTL top module = SDC current_design (default: auto)')
   g.add_argument('-D', '--define', action='append', default=None, help='RTL macro NAME[=VALUE]')
   g.add_argument('-I', '--incdir', action='append', default=None, help='RTL include directory')
-  g.add_argument('--wave', help='waveform dump (VCD / FST / GHW) to compare with the SDC')
+  g.add_argument('--wave', help='waveform dump (VCD / FST / GHW, or Cadence SHM: .shm folder / .trn, VWDB: .vwdb folder) to compare with the SDC')
+  g.add_argument('--wave-convert', action='append', default=None, metavar='KEY=VALUE',
+                 help='Cadence SHM / VWDB to VCD: simvisdbutil=PATH, vwdb2vcd=PATH, '
+                      '"vwdb2vcd_args={db} -o {vcd}", signals=NAME,NAME (SHM only these), cache_dir=DIR, '
+                      'timeout=SECONDS (see intentview wave --help)')
   g.add_argument('--wave-scope', help='waveform scope of the design top (default: auto detect)')
   g.add_argument('--map', action='append', default=None, metavar='SDC_NAME=WAVE_VAR',
                  help='map a port / pin / net to a waveform variable')
@@ -93,6 +98,13 @@ def config_from_args( a ):
     cfg.rtl_backend = a.rtl_backend
   if( a.wave_reader ):
     cfg.wave_reader = a.wave_reader
+  if( getattr(a, 'wave_convert', None) ):
+    bad = cadence.check_settings(a.wave_convert)
+    if( bad ):
+      raise SystemExit('error: unknown --wave-convert key(s): %s (use %s)'
+                       % (', '.join(bad), ', '.join(cadence.SETTING_KEYS)))
+    cfg.wave_convert = dict(cfg.wave_convert or {})
+    cfg.wave_convert.update(cadence.settings(a.wave_convert))
   if( a.no_bundle ):
     cfg.bundle_buses = False
   return cfg
@@ -109,6 +121,10 @@ def _load( cfg, quiet=False ):
   s = SdcSession(cfg)
   s.load(progress)
   for e in s.errors:
+    print('[sdcview] %s' % e, file=sys.stderr)
+  if( '\n' in s.wave_error ):
+    print(s.wave_error.split('\n', 1)[1], file=sys.stderr)
+  for e in s.wave_notes:
     print('[sdcview] %s' % e, file=sys.stderr)
   return s
 
@@ -286,6 +302,7 @@ def cmd_gui( a ):
 
 def main( argv=None ):
   ensure_utf8_stdio()
+  print_old_install_note()
   ap = argparse.ArgumentParser(prog='sdcview', description='SDC viewer: constraints read with real Tcl and checked '
                                'against the RTL (and a waveform)')
   ap.add_argument('--version', action='version', version='sdcview (intentview %s)' % __version__)

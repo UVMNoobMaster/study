@@ -23,6 +23,7 @@ from .panels import FindingsTable
 from .schematic_view import SchematicPane
 from .timeline import TimelineView
 from .upf_source import UpfSourcePanel
+from .wavefile import ask_cadence_folder, ask_wave_file, show_wave_failure, wave_label
 
 STATUS_BG = {'timed': '#E8F4EA', 'multicycle': '#EFE6F6', 'false_path': '#ECEFF2', 'clock_groups': '#ECEFF2',
              'unconstrained': '#FDECEA', 'max_delay': '#E5EEF7', 'min_delay': '#E5EEF7'}
@@ -340,7 +341,8 @@ class SdcMainWindow( QMainWindow ):
     m.addAction(self._act('SDC ファイルを開く...', self.open_sdc, 'Ctrl+L'))
     m.addAction(self._act('RTL のファイルリスト (.f) を追加...', self.add_filelist))
     m.addAction(self._act('RTL ファイルを追加...', self.add_rtl))
-    m.addAction(self._act('波形を開く (VCD/FST)...', self.open_wave, 'Ctrl+W'))
+    m.addAction(self._act('波形を開く (VCD / FST / Cadence SHM)...', self.open_wave, 'Ctrl+W'))
+    m.addAction(self._act('Cadence の波形フォルダを開く (.shm / .vwdb)...', self.open_wave_folder))
     m.addAction(self._act('再読み込み', self.reload, 'F5'))
     m.addSeparator()
     m.addAction(self._act('セッションを保存...', self.save_session, 'Ctrl+S'))
@@ -440,6 +442,10 @@ class SdcMainWindow( QMainWindow ):
     for e in s.errors:
       self.log.appendPlainText(e)
     self.log.appendPlainText('\n'.join(sdc_session_summary(s)))
+    for e in [s.wave_error] + s.wave_notes:
+      if( e ):
+        self.log.appendPlainText(e)
+    self.wave_box = show_wave_failure(self, s)
     self.tree.set_session(s)
     rows = s.all_issues()
     self.findings.set_rows(rows, s.fmt_time)
@@ -470,7 +476,7 @@ class SdcMainWindow( QMainWindow ):
       self.show_scope('')
     self.status.setText('%s  |  クロック %d 個、パス %d 本  |  %s' % (
       ', '.join(os.path.basename(f) for f in s.cfg.sdc), len(s.si.live_clocks()), len(s.analysis.timings),
-      ('波形 %s' % os.path.basename(s.cfg.wave)) if s.wave is not None else '波形なし (理想クロック)'))
+      ('波形 %s' % wave_label(s, reader=False)) if s.wave is not None else '波形なし (理想クロック)'))
     self.setWindowTitle('SDC Viewer %s - %s' % (__version__, s.design.top.module if s.design is not None else ''))
     viol = [v for v in s.analysis.violations]
     self.set_time(viol[0].start if viol else 0)
@@ -861,9 +867,14 @@ class SdcMainWindow( QMainWindow ):
         self.load_config(self.cfg)
 
   def open_wave( self ):
-    path, _ = QFileDialog.getOpenFileName(self, '波形を開く', '', '波形 (*.vcd *.fst *.ghw);;すべて (*)')
+    self._use_wave(ask_wave_file(self))
+
+  def open_wave_folder( self ):
+    self._use_wave(ask_cadence_folder(self))
+
+  def _use_wave( self, path ):
     if( path ):
-      self.cfg.wave = os.path.abspath(path)
+      self.cfg.wave = path
       if( self.cfg.sdc ):
         self.load_config(self.cfg)
 

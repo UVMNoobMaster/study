@@ -131,6 +131,8 @@ class WaveDB:
     self.vars = {}
     self.scopes = set()
     self.reader = ''
+    self.warnings = []          # messages of the converter (Cadence databases)
+    self.converted = None       # cadence.Conversion when the dump was converted to VCD first
 
   def load( self, names ):
     raise NotImplementedError

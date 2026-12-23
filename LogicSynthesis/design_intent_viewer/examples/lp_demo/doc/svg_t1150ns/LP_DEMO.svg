@@ -1,216 +1,216 @@
-<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1426 903' width='1426' height='903'>
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1546 903' width='1546' height='903'>
 <defs><pattern id='hatch' patternUnits='userSpaceOnUse' width='6' height='6' patternTransform='rotate(45)'><line x1='0' y1='0' x2='0' y2='6' stroke='#9AA0A6' stroke-width='1.2'/></pattern></defs>
-<rect x='0' y='0' width='1426' height='903' fill='#FFFFFF'/>
-<rect x='195.0' y='34.0' width='1079.0' height='829.0' fill='none' stroke='#3D85C6' stroke-width='1.6' rx='4' data-domain='PD_AON'/>
-<text x='203.0' y='49.0' font-size='11' text-anchor='start' font-weight='bold' fill='#3D85C6' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >LP_DEMO   {PD_AON 0.90V}<title>スコープ LP_DEMO の境界
+<rect x='0' y='0' width='1546' height='903' fill='#FFFFFF'/>
+<rect x='141.2' y='34.0' width='1253.0' height='829.0' fill='none' stroke='#3D85C6' stroke-width='1.6' rx='4' data-domain='PD_AON'/>
+<text x='149.2' y='49.0' font-size='11' text-anchor='start' font-weight='bold' fill='#3D85C6' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >LP_DEMO   {PD_AON 0.90V}<title>スコープ LP_DEMO の境界
 { } の中 = このスコープの電源ドメインと電圧 (枠の色がドメインの色)
 左の五角形 = 入力ポート、右の五角形 = 出力ポート (名前は枠の外)</title></text>
-<rect x='312.0' y='413.0' width='225.6' height='208.0' rx='7' fill='#D4E4F2' stroke='#3D85C6' stroke-width='1.2' stroke-dasharray='none' data-halo='PD_AON'><title>電源ドメイン PD_AON の範囲 (枠の色はドメインごと。点線 = パワースイッチ)</title></rect>
-<rect x='312.0' y='635.0' width='235.0' height='136.0' rx='7' fill='#F9E6D3' stroke='#E69138' stroke-width='1.2' stroke-dasharray='none' data-halo='PD_CPU'><title>電源ドメイン PD_CPU の範囲 (枠の色はドメインごと。点線 = パワースイッチ)</title></rect>
-<rect x='679.0' y='645.0' width='275.2' height='190.0' rx='7' fill='#DEEBD8' stroke='#6AA84F' stroke-width='1.2' stroke-dasharray='none' data-halo='u_dsp_core/PD_DSP'><title>電源ドメイン u_dsp_core/PD_DSP の範囲 (枠の色はドメインごと。点線 = パワースイッチ)</title></rect>
-<rect x='1036.2' y='462.0' width='180.8' height='172.0' rx='7' fill='#D4E4F2' stroke='#3D85C6' stroke-width='1.2' stroke-dasharray='none' data-halo='PD_AON'><title>電源ドメイン PD_AON の範囲 (枠の色はドメインごと。点線 = パワースイッチ)</title></rect>
-<path d='M 300.0 340.0 L 587.0 340.0 M 667.0 484.0 L 994.2 484.0 M 220.0 376.0 L 275.0 376.0 M 275.0 462.0 L 300.0 462.0 M 275.0 684.0 L 300.0 684.0 M 275.0 340.0 L 300.0 340.0 M 275.0 340.0 L 275.0 684.0 M 587.0 340.0 L 622.0 340.0 M 622.0 694.0 L 667.0 694.0 M 622.0 484.0 L 667.0 484.0 M 622.0 340.0 L 622.0 694.0 M 994.2 484.0 L 999.2 484.0 M 999.2 511.0 L 1024.2 511.0 M 999.2 484.0 L 999.2 511.0 M 202.0 376.0 L 220.0 376.0 M 300.0 462.0 L 318.0 462.0 M 300.0 684.0 L 318.0 684.0 M 667.0 694.0 L 685.0 694.0 M 1024.2 511.0 L 1042.2 511.0' fill='none' stroke='#1E8E3E' stroke-width='1.2' stroke-linecap='square'><title>ネット clk
+<rect x='432.2' y='413.0' width='225.6' height='208.0' rx='7' fill='#D4E4F2' stroke='#3D85C6' stroke-width='1.2' stroke-dasharray='none' data-halo='PD_AON'><title>電源ドメイン PD_AON の範囲 (枠の色はドメインごと。点線 = パワースイッチ)</title></rect>
+<rect x='432.2' y='635.0' width='235.0' height='136.0' rx='7' fill='#F9E6D3' stroke='#E69138' stroke-width='1.2' stroke-dasharray='none' data-halo='PD_CPU'><title>電源ドメイン PD_CPU の範囲 (枠の色はドメインごと。点線 = パワースイッチ)</title></rect>
+<rect x='799.2' y='645.0' width='275.2' height='190.0' rx='7' fill='#DEEBD8' stroke='#6AA84F' stroke-width='1.2' stroke-dasharray='none' data-halo='u_dsp_core/PD_DSP'><title>電源ドメイン u_dsp_core/PD_DSP の範囲 (枠の色はドメインごと。点線 = パワースイッチ)</title></rect>
+<rect x='1156.4' y='462.0' width='180.8' height='172.0' rx='7' fill='#D4E4F2' stroke='#3D85C6' stroke-width='1.2' stroke-dasharray='none' data-halo='PD_AON'><title>電源ドメイン PD_AON の範囲 (枠の色はドメインごと。点線 = パワースイッチ)</title></rect>
+<path d='M 420.2 340.0 L 707.2 340.0 M 787.2 484.0 L 1114.4 484.0 M 340.2 376.0 L 395.2 376.0 M 395.2 462.0 L 420.2 462.0 M 395.2 684.0 L 420.2 684.0 M 395.2 340.0 L 420.2 340.0 M 395.2 340.0 L 395.2 684.0 M 707.2 340.0 L 742.2 340.0 M 742.2 694.0 L 787.2 694.0 M 742.2 484.0 L 787.2 484.0 M 742.2 340.0 L 742.2 694.0 M 1114.4 484.0 L 1119.4 484.0 M 1119.4 511.0 L 1144.4 511.0 M 1119.4 484.0 L 1119.4 511.0 M 148.2 376.0 L 340.2 376.0 M 420.2 462.0 L 438.2 462.0 M 420.2 684.0 L 438.2 684.0 M 787.2 694.0 L 805.2 694.0 M 1144.4 511.0 L 1162.4 511.0' fill='none' stroke='#1E8E3E' stroke-width='1.2' stroke-linecap='square'><title>ネット clk
 種類: クロック (緑の線)
 つながる先: 4 か所 (黒い点 = 分岐)</title></path>
-<path d='M 300.0 384.0 L 587.0 384.0 M 667.0 528.0 L 994.2 528.0 M 220.0 420.0 L 225.0 420.0 M 225.0 480.0 L 300.0 480.0 M 225.0 702.0 L 300.0 702.0 M 225.0 384.0 L 300.0 384.0 M 225.0 384.0 L 225.0 702.0 M 587.0 384.0 L 642.0 384.0 M 642.0 712.0 L 667.0 712.0 M 642.0 528.0 L 667.0 528.0 M 642.0 384.0 L 642.0 712.0 M 994.2 528.0 L 999.2 528.0 M 999.2 529.0 L 1024.2 529.0 M 999.2 528.0 L 999.2 529.0 M 202.0 420.0 L 220.0 420.0 M 300.0 480.0 L 318.0 480.0 M 300.0 702.0 L 318.0 702.0 M 667.0 712.0 L 685.0 712.0 M 1024.2 529.0 L 1042.2 529.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット rst_n
+<path d='M 420.2 384.0 L 707.2 384.0 M 787.2 528.0 L 1114.4 528.0 M 340.2 420.0 L 345.2 420.0 M 345.2 480.0 L 420.2 480.0 M 345.2 702.0 L 420.2 702.0 M 345.2 384.0 L 420.2 384.0 M 345.2 384.0 L 345.2 702.0 M 707.2 384.0 L 762.2 384.0 M 762.2 712.0 L 787.2 712.0 M 762.2 528.0 L 787.2 528.0 M 762.2 384.0 L 762.2 712.0 M 1114.4 528.0 L 1119.4 528.0 M 1119.4 529.0 L 1144.4 529.0 M 1119.4 528.0 L 1119.4 529.0 M 148.2 420.0 L 340.2 420.0 M 420.2 480.0 L 438.2 480.0 M 420.2 702.0 L 438.2 702.0 M 787.2 712.0 L 805.2 712.0 M 1144.4 529.0 L 1162.4 529.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット rst_n
 種類: リセット
 つながる先: 4 か所 (黒い点 = 分岐)</title></path>
-<path d='M 667.0 220.0 L 994.2 220.0 M 1024.2 133.0 L 1229.0 133.0 M 587.0 720.0 L 592.0 720.0 M 592.0 220.0 L 667.0 220.0 M 592.0 220.0 L 592.0 720.0 M 994.2 220.0 L 999.2 220.0 M 999.2 133.0 L 1024.2 133.0 M 999.2 133.0 L 999.2 220.0 M 1229.0 133.0 L 1234.0 133.0 M 1234.0 79.0 L 1249.0 79.0 M 1234.0 79.0 L 1234.0 133.0 M 1249.0 79.0 L 1267.0 79.0 M 541.0 720.0 L 587.0 720.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット cpu_irq_n
+<path d='M 787.2 220.0 L 1114.4 220.0 M 1144.4 133.0 L 1349.2 133.0 M 707.2 720.0 L 712.2 720.0 M 712.2 220.0 L 787.2 220.0 M 712.2 220.0 L 712.2 720.0 M 1114.4 220.0 L 1119.4 220.0 M 1119.4 133.0 L 1144.4 133.0 M 1119.4 133.0 L 1119.4 220.0 M 1349.2 133.0 L 1354.2 133.0 M 1354.2 79.0 L 1369.2 79.0 M 1354.2 79.0 L 1354.2 133.0 M 1369.2 79.0 L 1387.2 79.0 M 661.2 720.0 L 707.2 720.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット cpu_irq_n
 種類: 信号</title></path>
-<path d='M 667.0 572.0 L 994.2 572.0 M 587.0 684.0 L 632.0 684.0 M 632.0 784.0 L 667.0 784.0 M 632.0 572.0 L 667.0 572.0 M 632.0 572.0 L 632.0 784.0 M 994.2 572.0 L 999.2 572.0 M 999.2 547.0 L 1024.2 547.0 M 999.2 547.0 L 999.2 572.0 M 541.0 684.0 L 587.0 684.0 M 667.0 784.0 L 685.0 784.0 M 1024.2 547.0 L 1042.2 547.0' fill='none' stroke='#1F5FBF' stroke-width='2.0' stroke-linecap='square'><title>ネット cpu_data [8 ビット]
+<path d='M 787.2 572.0 L 1114.4 572.0 M 707.2 684.0 L 752.2 684.0 M 752.2 784.0 L 787.2 784.0 M 752.2 572.0 L 787.2 572.0 M 752.2 572.0 L 752.2 784.0 M 1114.4 572.0 L 1119.4 572.0 M 1119.4 547.0 L 1144.4 547.0 M 1119.4 547.0 L 1119.4 572.0 M 661.2 684.0 L 707.2 684.0 M 787.2 784.0 L 805.2 784.0 M 1144.4 547.0 L 1162.4 547.0' fill='none' stroke='#1F5FBF' stroke-width='2.0' stroke-linecap='square'><title>ネット cpu_data [8 ビット]
 種類: データ (青い太線 = バス)
 つながる先: 2 か所 (黒い点 = 分岐)</title></path>
-<path d='M 667.0 616.0 L 994.2 616.0 M 587.0 702.0 L 662.0 702.0 M 662.0 802.0 L 667.0 802.0 M 662.0 616.0 L 667.0 616.0 M 662.0 616.0 L 662.0 802.0 M 994.2 616.0 L 1009.2 616.0 M 1009.2 565.0 L 1024.2 565.0 M 1009.2 565.0 L 1009.2 616.0 M 541.0 702.0 L 587.0 702.0 M 667.0 802.0 L 685.0 802.0 M 1024.2 565.0 L 1042.2 565.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット cpu_vld
+<path d='M 787.2 616.0 L 1114.4 616.0 M 707.2 702.0 L 782.2 702.0 M 782.2 802.0 L 787.2 802.0 M 782.2 616.0 L 787.2 616.0 M 782.2 616.0 L 782.2 802.0 M 1114.4 616.0 L 1129.4 616.0 M 1129.4 565.0 L 1144.4 565.0 M 1129.4 565.0 L 1129.4 616.0 M 661.2 702.0 L 707.2 702.0 M 787.2 802.0 L 805.2 802.0 M 1144.4 565.0 L 1162.4 565.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット cpu_vld
 種類: 信号
 つながる先: 2 か所 (黒い点 = 分岐)</title></path>
-<path d='M 220.0 464.0 L 235.0 464.0 M 235.0 498.0 L 300.0 498.0 M 235.0 464.0 L 235.0 498.0 M 202.0 464.0 L 220.0 464.0 M 300.0 498.0 L 318.0 498.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット cpu_sleep_req
+<path d='M 340.2 464.0 L 355.2 464.0 M 355.2 498.0 L 420.2 498.0 M 355.2 464.0 L 355.2 498.0 M 148.2 464.0 L 340.2 464.0 M 420.2 498.0 L 438.2 498.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット cpu_sleep_req
 種類: 信号</title></path>
-<path d='M 220.0 552.0 L 245.0 552.0 M 245.0 516.0 L 300.0 516.0 M 245.0 516.0 L 245.0 552.0 M 202.0 552.0 L 220.0 552.0 M 300.0 516.0 L 318.0 516.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット cpu_wake_req
+<path d='M 340.2 552.0 L 365.2 552.0 M 365.2 516.0 L 420.2 516.0 M 365.2 516.0 L 365.2 552.0 M 148.2 552.0 L 340.2 552.0 M 420.2 516.0 L 438.2 516.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット cpu_wake_req
 種類: 信号</title></path>
-<path d='M 220.0 640.0 L 255.0 640.0 M 255.0 534.0 L 300.0 534.0 M 255.0 534.0 L 255.0 640.0 M 202.0 640.0 L 220.0 640.0 M 300.0 534.0 L 318.0 534.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット dsp_sleep_req
+<path d='M 340.2 640.0 L 375.2 640.0 M 375.2 534.0 L 420.2 534.0 M 375.2 534.0 L 375.2 640.0 M 148.2 640.0 L 340.2 640.0 M 420.2 534.0 L 438.2 534.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット dsp_sleep_req
 種類: 信号</title></path>
-<path d='M 220.0 684.0 L 265.0 684.0 M 265.0 552.0 L 300.0 552.0 M 265.0 552.0 L 265.0 684.0 M 202.0 684.0 L 220.0 684.0 M 300.0 552.0 L 318.0 552.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット dsp_wake_req
+<path d='M 340.2 684.0 L 385.2 684.0 M 385.2 552.0 L 420.2 552.0 M 385.2 552.0 L 385.2 684.0 M 148.2 684.0 L 340.2 684.0 M 420.2 552.0 L 438.2 552.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット dsp_wake_req
 種類: 信号</title></path>
-<path d='M 220.0 508.0 L 235.0 508.0 M 235.0 720.0 L 300.0 720.0 M 235.0 508.0 L 235.0 720.0 M 202.0 508.0 L 220.0 508.0 M 300.0 720.0 L 318.0 720.0' fill='none' stroke='#1F5FBF' stroke-width='2.0' stroke-linecap='square'><title>ネット i_data [8 ビット]
+<path d='M 340.2 508.0 L 355.2 508.0 M 355.2 720.0 L 420.2 720.0 M 355.2 508.0 L 355.2 720.0 M 148.2 508.0 L 340.2 508.0 M 420.2 720.0 L 438.2 720.0' fill='none' stroke='#1F5FBF' stroke-width='2.0' stroke-linecap='square'><title>ネット i_data [8 ビット]
 種類: データ (青い太線 = バス)</title></path>
-<path d='M 220.0 596.0 L 295.0 596.0 M 295.0 738.0 L 300.0 738.0 M 295.0 596.0 L 295.0 738.0 M 202.0 596.0 L 220.0 596.0 M 300.0 738.0 L 318.0 738.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット i_vld
+<path d='M 340.2 596.0 L 415.2 596.0 M 415.2 738.0 L 420.2 738.0 M 415.2 596.0 L 415.2 738.0 M 148.2 596.0 L 340.2 596.0 M 420.2 738.0 L 438.2 738.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット i_vld
 種類: 信号</title></path>
-<path d='M 220.0 728.0 L 245.0 728.0 M 245.0 570.0 L 300.0 570.0 M 245.0 570.0 L 245.0 728.0 M 300.0 570.0 L 318.0 570.0 M 202.0 728.0 L 220.0 728.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット cpu_pwr_ack
+<path d='M 340.2 728.0 L 365.2 728.0 M 365.2 570.0 L 420.2 570.0 M 365.2 570.0 L 365.2 728.0 M 420.2 570.0 L 438.2 570.0 M 322.2 728.0 L 340.2 728.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット cpu_pwr_ack
 種類: 信号
 UPF での使われ方: パワースイッチ SW_CPU の完了信号 (ack sw_ack): 電源が入りきったことを知らせる</title></path>
-<path d='M 220.0 772.0 L 285.0 772.0 M 285.0 588.0 L 300.0 588.0 M 285.0 588.0 L 285.0 772.0 M 300.0 588.0 L 318.0 588.0 M 202.0 772.0 L 220.0 772.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット dsp_pwr_ack
+<path d='M 340.2 772.0 L 405.2 772.0 M 405.2 588.0 L 420.2 588.0 M 405.2 588.0 L 405.2 772.0 M 420.2 588.0 L 438.2 588.0 M 322.2 772.0 L 340.2 772.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット dsp_pwr_ack
 種類: 信号
 UPF での使われ方: パワースイッチ SW_DSP の完了信号 (ack sw_ack): 電源が入りきったことを知らせる</title></path>
-<path d='M 587.0 462.0 L 602.0 462.0 M 602.0 264.0 L 667.0 264.0 M 602.0 264.0 L 602.0 462.0 M 531.6 462.0 L 587.0 462.0 M 667.0 264.0 L 685.0 264.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット cpu_sw_en
+<path d='M 707.2 462.0 L 722.2 462.0 M 722.2 264.0 L 787.2 264.0 M 722.2 264.0 L 722.2 462.0 M 651.8 462.0 L 707.2 462.0 M 787.2 264.0 L 805.2 264.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット cpu_sw_en
 種類: 信号
 UPF での使われ方: パワースイッチ SW_CPU の制御信号 (sw_en)</title></path>
-<path d='M 587.0 480.0 L 612.0 480.0 M 612.0 308.0 L 667.0 308.0 M 612.0 308.0 L 612.0 480.0 M 531.6 480.0 L 587.0 480.0 M 667.0 308.0 L 685.0 308.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット isolate_CPU_CORE
+<path d='M 707.2 480.0 L 732.2 480.0 M 732.2 308.0 L 787.2 308.0 M 732.2 308.0 L 732.2 480.0 M 651.8 480.0 L 707.2 480.0 M 787.2 308.0 L 805.2 308.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット isolate_CPU_CORE
 種類: 信号
 UPF での使われ方: isolation ISO_CPU の有効化信号
 UPF での使われ方: isolation ISO_CPU_IRQ の有効化信号</title></path>
-<path d='M 587.0 498.0 L 632.0 498.0 M 632.0 352.0 L 667.0 352.0 M 632.0 352.0 L 632.0 498.0 M 531.6 498.0 L 587.0 498.0 M 667.0 352.0 L 685.0 352.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット cpu_save
+<path d='M 707.2 498.0 L 752.2 498.0 M 752.2 352.0 L 787.2 352.0 M 752.2 352.0 L 752.2 498.0 M 651.8 498.0 L 707.2 498.0 M 787.2 352.0 L 805.2 352.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット cpu_save
 種類: 信号
 UPF での使われ方: リテンション RET_CPU の保存 (save) の信号</title></path>
-<path d='M 587.0 516.0 L 652.0 516.0 M 652.0 396.0 L 667.0 396.0 M 652.0 396.0 L 652.0 516.0 M 531.6 516.0 L 587.0 516.0 M 667.0 396.0 L 685.0 396.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット cpu_restore
+<path d='M 707.2 516.0 L 772.2 516.0 M 772.2 396.0 L 787.2 396.0 M 772.2 396.0 L 772.2 516.0 M 651.8 516.0 L 707.2 516.0 M 787.2 396.0 L 805.2 396.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット cpu_restore
 種類: 信号
 UPF での使われ方: リテンション RET_CPU の復元 (restore) の信号</title></path>
-<path d='M 587.0 534.0 L 662.0 534.0 M 662.0 440.0 L 667.0 440.0 M 662.0 440.0 L 662.0 534.0 M 531.6 534.0 L 587.0 534.0 M 667.0 440.0 L 685.0 440.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット dsp_sw_en
+<path d='M 707.2 534.0 L 782.2 534.0 M 782.2 440.0 L 787.2 440.0 M 782.2 440.0 L 782.2 534.0 M 651.8 534.0 L 707.2 534.0 M 787.2 440.0 L 805.2 440.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット dsp_sw_en
 種類: 信号
 UPF での使われ方: パワースイッチ SW_DSP の制御信号 (sw_en)</title></path>
-<path d='M 587.0 552.0 L 602.0 552.0 M 602.0 730.0 L 667.0 730.0 M 602.0 552.0 L 602.0 730.0 M 531.6 552.0 L 587.0 552.0 M 667.0 730.0 L 685.0 730.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット isolate_DSP_CORE
+<path d='M 707.2 552.0 L 722.2 552.0 M 722.2 730.0 L 787.2 730.0 M 722.2 552.0 L 722.2 730.0 M 651.8 552.0 L 707.2 552.0 M 787.2 730.0 L 805.2 730.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット isolate_DSP_CORE
 種類: 信号
 UPF での使われ方: isolation ISO_DSP_OUT の有効化信号</title></path>
-<path d='M 587.0 570.0 L 612.0 570.0 M 612.0 748.0 L 667.0 748.0 M 612.0 570.0 L 612.0 748.0 M 531.6 570.0 L 587.0 570.0 M 667.0 748.0 L 685.0 748.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット dsp_save
+<path d='M 707.2 570.0 L 732.2 570.0 M 732.2 748.0 L 787.2 748.0 M 732.2 570.0 L 732.2 748.0 M 651.8 570.0 L 707.2 570.0 M 787.2 748.0 L 805.2 748.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット dsp_save
 種類: 信号
 UPF での使われ方: リテンション RET_DSP の保存 (save) の信号</title></path>
-<path d='M 587.0 588.0 L 652.0 588.0 M 652.0 766.0 L 667.0 766.0 M 652.0 588.0 L 652.0 766.0 M 531.6 588.0 L 587.0 588.0 M 667.0 766.0 L 685.0 766.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット dsp_restore
+<path d='M 707.2 588.0 L 772.2 588.0 M 772.2 766.0 L 787.2 766.0 M 772.2 588.0 L 772.2 766.0 M 651.8 588.0 L 707.2 588.0 M 787.2 766.0 L 805.2 766.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット dsp_restore
 種類: 信号
 UPF での使われ方: リテンション RET_DSP の復元 (restore) の信号</title></path>
-<path d='M 994.2 694.0 L 999.2 694.0 M 999.2 583.0 L 1024.2 583.0 M 999.2 583.0 L 999.2 694.0 M 948.2 694.0 L 994.2 694.0 M 1024.2 583.0 L 1042.2 583.0' fill='none' stroke='#1F5FBF' stroke-width='2.0' stroke-linecap='square'><title>ネット dsp_data [8 ビット]
+<path d='M 1114.4 694.0 L 1119.4 694.0 M 1119.4 583.0 L 1144.4 583.0 M 1119.4 583.0 L 1119.4 694.0 M 1068.4 694.0 L 1114.4 694.0 M 1144.4 583.0 L 1162.4 583.0' fill='none' stroke='#1F5FBF' stroke-width='2.0' stroke-linecap='square'><title>ネット dsp_data [8 ビット]
 種類: データ (青い太線 = バス)</title></path>
-<path d='M 994.2 712.0 L 1019.2 712.0 M 1019.2 601.0 L 1024.2 601.0 M 1019.2 601.0 L 1019.2 712.0 M 948.2 712.0 L 994.2 712.0 M 1024.2 601.0 L 1042.2 601.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット dsp_vld
+<path d='M 1114.4 712.0 L 1139.4 712.0 M 1139.4 601.0 L 1144.4 601.0 M 1139.4 601.0 L 1139.4 712.0 M 1068.4 712.0 L 1114.4 712.0 M 1144.4 601.0 L 1162.4 601.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット dsp_vld
 種類: 信号</title></path>
-<path d='M 1229.0 511.0 L 1234.0 511.0 M 1234.0 465.0 L 1249.0 465.0 M 1234.0 465.0 L 1234.0 511.0 M 1249.0 465.0 L 1267.0 465.0 M 1211.0 511.0 L 1229.0 511.0' fill='none' stroke='#1F5FBF' stroke-width='2.0' stroke-linecap='square'><title>ネット o_data [8 ビット]
+<path d='M 1349.2 511.0 L 1354.2 511.0 M 1354.2 465.0 L 1369.2 465.0 M 1354.2 465.0 L 1354.2 511.0 M 1369.2 465.0 L 1387.2 465.0 M 1331.2 511.0 L 1349.2 511.0' fill='none' stroke='#1F5FBF' stroke-width='2.0' stroke-linecap='square'><title>ネット o_data [8 ビット]
 種類: データ (青い太線 = バス)</title></path>
-<path d='M 1229.0 529.0 L 1244.0 529.0 M 1244.0 509.0 L 1249.0 509.0 M 1244.0 509.0 L 1244.0 529.0 M 1249.0 509.0 L 1267.0 509.0 M 1211.0 529.0 L 1229.0 529.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット o_vld
+<path d='M 1349.2 529.0 L 1364.2 529.0 M 1364.2 509.0 L 1369.2 509.0 M 1364.2 509.0 L 1364.2 529.0 M 1369.2 509.0 L 1387.2 509.0 M 1331.2 529.0 L 1349.2 529.0' fill='none' stroke='#202020' stroke-width='1.2' stroke-linecap='square'><title>ネット o_vld
 種類: 信号</title></path>
-<circle cx='275.0' cy='376.0' r='3.2' fill='#1E8E3E'><title>分岐点: ネット clk がここで枝分かれします</title></circle>
-<circle cx='275.0' cy='462.0' r='3.2' fill='#1E8E3E'><title>分岐点: ネット clk がここで枝分かれします</title></circle>
-<circle cx='225.0' cy='420.0' r='3.2' fill='#202020'><title>分岐点: ネット rst_n がここで枝分かれします</title></circle>
-<circle cx='225.0' cy='480.0' r='3.2' fill='#202020'><title>分岐点: ネット rst_n がここで枝分かれします</title></circle>
-<circle cx='622.0' cy='484.0' r='3.2' fill='#1E8E3E'><title>分岐点: ネット clk がここで枝分かれします</title></circle>
-<circle cx='642.0' cy='528.0' r='3.2' fill='#202020'><title>分岐点: ネット rst_n がここで枝分かれします</title></circle>
-<circle cx='632.0' cy='684.0' r='3.2' fill='#1F5FBF'><title>分岐点: ネット cpu_data がここで枝分かれします</title></circle>
-<circle cx='662.0' cy='702.0' r='3.2' fill='#202020'><title>分岐点: ネット cpu_vld がここで枝分かれします</title></circle>
-<polygon points='188.0,369.0 197.0,369.0 202.0,376.0 197.0,383.0 188.0,383.0' fill='#FFFFFF' stroke='#333' stroke-width='1'><title>このスコープ (LP_DEMO) の入力ポート clk
+<circle cx='395.2' cy='376.0' r='3.2' fill='#1E8E3E'><title>分岐点: ネット clk がここで枝分かれします</title></circle>
+<circle cx='395.2' cy='462.0' r='3.2' fill='#1E8E3E'><title>分岐点: ネット clk がここで枝分かれします</title></circle>
+<circle cx='345.2' cy='420.0' r='3.2' fill='#202020'><title>分岐点: ネット rst_n がここで枝分かれします</title></circle>
+<circle cx='345.2' cy='480.0' r='3.2' fill='#202020'><title>分岐点: ネット rst_n がここで枝分かれします</title></circle>
+<circle cx='742.2' cy='484.0' r='3.2' fill='#1E8E3E'><title>分岐点: ネット clk がここで枝分かれします</title></circle>
+<circle cx='762.2' cy='528.0' r='3.2' fill='#202020'><title>分岐点: ネット rst_n がここで枝分かれします</title></circle>
+<circle cx='752.2' cy='684.0' r='3.2' fill='#1F5FBF'><title>分岐点: ネット cpu_data がここで枝分かれします</title></circle>
+<circle cx='782.2' cy='702.0' r='3.2' fill='#202020'><title>分岐点: ネット cpu_vld がここで枝分かれします</title></circle>
+<polygon points='134.2,369.0 143.2,369.0 148.2,376.0 143.2,383.0 134.2,383.0' fill='#FFFFFF' stroke='#333' stroke-width='1'><title>このスコープ (LP_DEMO) の入力ポート clk
 上の階層からの信号がここから入ります
 説明 (RTL のコメント): clock (always-on)</title></polygon>
-<text x='183.0' y='379.4' font-size='9.5' text-anchor='end' font-weight='normal' fill='#333' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >clk<title>このスコープ (LP_DEMO) の入力ポート clk
+<text x='129.2' y='379.4' font-size='9.5' text-anchor='end' font-weight='normal' fill='#333' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >clk<title>このスコープ (LP_DEMO) の入力ポート clk
 上の階層からの信号がここから入ります
 説明 (RTL のコメント): clock (always-on)</title></text>
-<polygon points='188.0,413.0 197.0,413.0 202.0,420.0 197.0,427.0 188.0,427.0' fill='#FFFFFF' stroke='#333' stroke-width='1'><title>このスコープ (LP_DEMO) の入力ポート rst_n
+<polygon points='134.2,413.0 143.2,413.0 148.2,420.0 143.2,427.0 134.2,427.0' fill='#FFFFFF' stroke='#333' stroke-width='1'><title>このスコープ (LP_DEMO) の入力ポート rst_n
 上の階層からの信号がここから入ります
 説明 (RTL のコメント): asynchronous reset, active low</title></polygon>
-<text x='183.0' y='423.4' font-size='9.5' text-anchor='end' font-weight='normal' fill='#333' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >rst_n<title>このスコープ (LP_DEMO) の入力ポート rst_n
+<text x='129.2' y='423.4' font-size='9.5' text-anchor='end' font-weight='normal' fill='#333' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >rst_n<title>このスコープ (LP_DEMO) の入力ポート rst_n
 上の階層からの信号がここから入ります
 説明 (RTL のコメント): asynchronous reset, active low</title></text>
-<polygon points='188.0,457.0 197.0,457.0 202.0,464.0 197.0,471.0 188.0,471.0' fill='#FFFFFF' stroke='#333' stroke-width='1'><title>このスコープ (LP_DEMO) の入力ポート cpu_sleep_req
+<polygon points='134.2,457.0 143.2,457.0 148.2,464.0 143.2,471.0 134.2,471.0' fill='#FFFFFF' stroke='#333' stroke-width='1'><title>このスコープ (LP_DEMO) の入力ポート cpu_sleep_req
 上の階層からの信号がここから入ります
 説明 (RTL のコメント): PD_CPU power-down request</title></polygon>
-<text x='183.0' y='467.4' font-size='9.5' text-anchor='end' font-weight='normal' fill='#333' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >cpu_sleep_req<title>このスコープ (LP_DEMO) の入力ポート cpu_sleep_req
+<text x='129.2' y='467.4' font-size='9.5' text-anchor='end' font-weight='normal' fill='#333' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >cpu_sleep_req<title>このスコープ (LP_DEMO) の入力ポート cpu_sleep_req
 上の階層からの信号がここから入ります
 説明 (RTL のコメント): PD_CPU power-down request</title></text>
-<polygon points='188.0,545.0 197.0,545.0 202.0,552.0 197.0,559.0 188.0,559.0' fill='#FFFFFF' stroke='#333' stroke-width='1'><title>このスコープ (LP_DEMO) の入力ポート cpu_wake_req
+<polygon points='134.2,545.0 143.2,545.0 148.2,552.0 143.2,559.0 134.2,559.0' fill='#FFFFFF' stroke='#333' stroke-width='1'><title>このスコープ (LP_DEMO) の入力ポート cpu_wake_req
 上の階層からの信号がここから入ります
 説明 (RTL のコメント): PD_CPU power-up request</title></polygon>
-<text x='183.0' y='555.4' font-size='9.5' text-anchor='end' font-weight='normal' fill='#333' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >cpu_wake_req<title>このスコープ (LP_DEMO) の入力ポート cpu_wake_req
+<text x='129.2' y='555.4' font-size='9.5' text-anchor='end' font-weight='normal' fill='#333' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >cpu_wake_req<title>このスコープ (LP_DEMO) の入力ポート cpu_wake_req
 上の階層からの信号がここから入ります
 説明 (RTL のコメント): PD_CPU power-up request</title></text>
-<polygon points='188.0,633.0 197.0,633.0 202.0,640.0 197.0,647.0 188.0,647.0' fill='#FFFFFF' stroke='#333' stroke-width='1'><title>このスコープ (LP_DEMO) の入力ポート dsp_sleep_req
+<polygon points='134.2,633.0 143.2,633.0 148.2,640.0 143.2,647.0 134.2,647.0' fill='#FFFFFF' stroke='#333' stroke-width='1'><title>このスコープ (LP_DEMO) の入力ポート dsp_sleep_req
 上の階層からの信号がここから入ります
 説明 (RTL のコメント): PD_DSP power-down request</title></polygon>
-<text x='183.0' y='643.4' font-size='9.5' text-anchor='end' font-weight='normal' fill='#333' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >dsp_sleep_req<title>このスコープ (LP_DEMO) の入力ポート dsp_sleep_req
+<text x='129.2' y='643.4' font-size='9.5' text-anchor='end' font-weight='normal' fill='#333' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >dsp_sleep_req<title>このスコープ (LP_DEMO) の入力ポート dsp_sleep_req
 上の階層からの信号がここから入ります
 説明 (RTL のコメント): PD_DSP power-down request</title></text>
-<polygon points='188.0,677.0 197.0,677.0 202.0,684.0 197.0,691.0 188.0,691.0' fill='#FFFFFF' stroke='#333' stroke-width='1'><title>このスコープ (LP_DEMO) の入力ポート dsp_wake_req
+<polygon points='134.2,677.0 143.2,677.0 148.2,684.0 143.2,691.0 134.2,691.0' fill='#FFFFFF' stroke='#333' stroke-width='1'><title>このスコープ (LP_DEMO) の入力ポート dsp_wake_req
 上の階層からの信号がここから入ります
 説明 (RTL のコメント): PD_DSP power-up request</title></polygon>
-<text x='183.0' y='687.4' font-size='9.5' text-anchor='end' font-weight='normal' fill='#333' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >dsp_wake_req<title>このスコープ (LP_DEMO) の入力ポート dsp_wake_req
+<text x='129.2' y='687.4' font-size='9.5' text-anchor='end' font-weight='normal' fill='#333' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >dsp_wake_req<title>このスコープ (LP_DEMO) の入力ポート dsp_wake_req
 上の階層からの信号がここから入ります
 説明 (RTL のコメント): PD_DSP power-up request</title></text>
-<polygon points='188.0,501.0 197.0,501.0 202.0,508.0 197.0,515.0 188.0,515.0' fill='#FFFFFF' stroke='#333' stroke-width='1'><title>このスコープ (LP_DEMO) の入力ポート i_data [8]
+<polygon points='134.2,501.0 143.2,501.0 148.2,508.0 143.2,515.0 134.2,515.0' fill='#FFFFFF' stroke='#333' stroke-width='1'><title>このスコープ (LP_DEMO) の入力ポート i_data [8]
 上の階層からの信号がここから入ります
 説明 (RTL のコメント): input data</title></polygon>
-<text x='183.0' y='511.4' font-size='9.5' text-anchor='end' font-weight='normal' fill='#333' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >i_data<title>このスコープ (LP_DEMO) の入力ポート i_data [8]
+<text x='129.2' y='511.4' font-size='9.5' text-anchor='end' font-weight='normal' fill='#333' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >i_data<title>このスコープ (LP_DEMO) の入力ポート i_data [8]
 上の階層からの信号がここから入ります
 説明 (RTL のコメント): input data</title></text>
-<polygon points='188.0,589.0 197.0,589.0 202.0,596.0 197.0,603.0 188.0,603.0' fill='#FFFFFF' stroke='#333' stroke-width='1'><title>このスコープ (LP_DEMO) の入力ポート i_vld
+<polygon points='134.2,589.0 143.2,589.0 148.2,596.0 143.2,603.0 134.2,603.0' fill='#FFFFFF' stroke='#333' stroke-width='1'><title>このスコープ (LP_DEMO) の入力ポート i_vld
 上の階層からの信号がここから入ります
 説明 (RTL のコメント): input data valid</title></polygon>
-<text x='183.0' y='599.4' font-size='9.5' text-anchor='end' font-weight='normal' fill='#333' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >i_vld<title>このスコープ (LP_DEMO) の入力ポート i_vld
+<text x='129.2' y='599.4' font-size='9.5' text-anchor='end' font-weight='normal' fill='#333' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >i_vld<title>このスコープ (LP_DEMO) の入力ポート i_vld
 上の階層からの信号がここから入ります
 説明 (RTL のコメント): input data valid</title></text>
-<polygon points='1267.0,458.0 1276.0,458.0 1281.0,465.0 1276.0,472.0 1267.0,472.0' fill='#FFFFFF' stroke='#333' stroke-width='1'><title>このスコープ (LP_DEMO) の出力ポート o_data [8]
+<polygon points='1387.2,458.0 1396.2,458.0 1401.2,465.0 1396.2,472.0 1387.2,472.0' fill='#FFFFFF' stroke='#333' stroke-width='1'><title>このスコープ (LP_DEMO) の出力ポート o_data [8]
 ここから上の階層へ出ていきます
 説明 (RTL のコメント): output data</title></polygon>
-<text x='1286.0' y='468.4' font-size='9.5' text-anchor='start' font-weight='normal' fill='#333' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >o_data<title>このスコープ (LP_DEMO) の出力ポート o_data [8]
+<text x='1406.2' y='468.4' font-size='9.5' text-anchor='start' font-weight='normal' fill='#333' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >o_data<title>このスコープ (LP_DEMO) の出力ポート o_data [8]
 ここから上の階層へ出ていきます
 説明 (RTL のコメント): output data</title></text>
-<polygon points='1267.0,502.0 1276.0,502.0 1281.0,509.0 1276.0,516.0 1267.0,516.0' fill='#FFFFFF' stroke='#333' stroke-width='1'><title>このスコープ (LP_DEMO) の出力ポート o_vld
+<polygon points='1387.2,502.0 1396.2,502.0 1401.2,509.0 1396.2,516.0 1387.2,516.0' fill='#FFFFFF' stroke='#333' stroke-width='1'><title>このスコープ (LP_DEMO) の出力ポート o_vld
 ここから上の階層へ出ていきます
 説明 (RTL のコメント): output data valid</title></polygon>
-<text x='1286.0' y='512.4' font-size='9.5' text-anchor='start' font-weight='normal' fill='#333' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >o_vld<title>このスコープ (LP_DEMO) の出力ポート o_vld
+<text x='1406.2' y='512.4' font-size='9.5' text-anchor='start' font-weight='normal' fill='#333' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >o_vld<title>このスコープ (LP_DEMO) の出力ポート o_vld
 ここから上の階層へ出ていきます
 説明 (RTL のコメント): output data valid</title></text>
-<polygon points='1267.0,72.0 1276.0,72.0 1281.0,79.0 1276.0,86.0 1267.0,86.0' fill='#FFFFFF' stroke='#333' stroke-width='1'><title>このスコープ (LP_DEMO) の出力ポート cpu_irq_n
+<polygon points='1387.2,72.0 1396.2,72.0 1401.2,79.0 1396.2,86.0 1387.2,86.0' fill='#FFFFFF' stroke='#333' stroke-width='1'><title>このスコープ (LP_DEMO) の出力ポート cpu_irq_n
 ここから上の階層へ出ていきます
 説明 (RTL のコメント): CPU interrupt, active low</title></polygon>
-<text x='1286.0' y='82.4' font-size='9.5' text-anchor='start' font-weight='normal' fill='#333' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >cpu_irq_n<title>このスコープ (LP_DEMO) の出力ポート cpu_irq_n
+<text x='1406.2' y='82.4' font-size='9.5' text-anchor='start' font-weight='normal' fill='#333' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >cpu_irq_n<title>このスコープ (LP_DEMO) の出力ポート cpu_irq_n
 ここから上の階層へ出ていきます
 説明 (RTL のコメント): CPU interrupt, active low</title></text>
-<rect x='318.0' y='419.0' width='213.6' height='196.0' fill='#FFFFFF' stroke='#000' stroke-width='1.3' data-domain='PD_AON'><title>インスタンス u_pmu (モジュール PMU)
+<rect x='438.2' y='419.0' width='213.6' height='196.0' fill='#FFFFFF' stroke='#000' stroke-width='1.3' data-domain='PD_AON'><title>インスタンス u_pmu (モジュール PMU)
 電源ドメイン: PD_AON 0.90V
 色: 白 = ON、灰色の斜線 = OFF、黄色 = RAMP、赤 = 不明
 左右の小さな記号 = UPF から推定した挿入セル (マウスを合わせると説明)</title></rect>
-<text x='324.0' y='433.0' font-size='11' text-anchor='start' font-weight='bold' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' pointer-events='none'>PMU (u_pmu)</text>
-<text x='324.0' y='446.0' font-size='9.5' text-anchor='start' font-weight='normal' fill='#3D85C6' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' pointer-events='none'>PD_AON 0.90V</text>
-<line x1='318.0' y1='462.0' x2='322.0' y2='462.0' stroke='#000' stroke-width='1.2'/>
-<text x='324.0' y='465.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >clk<title>u_pmu の入力ポート clk
+<text x='444.2' y='433.0' font-size='11' text-anchor='start' font-weight='bold' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' pointer-events='none'>PMU (u_pmu)</text>
+<text x='444.2' y='446.0' font-size='9.5' text-anchor='start' font-weight='normal' fill='#3D85C6' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' pointer-events='none'>PD_AON 0.90V</text>
+<line x1='438.2' y1='462.0' x2='442.2' y2='462.0' stroke='#000' stroke-width='1.2'/>
+<text x='444.2' y='465.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >clk<title>u_pmu の入力ポート clk
 説明 (RTL のコメント): clock (always-on)</title></text>
-<line x1='318.0' y1='480.0' x2='322.0' y2='480.0' stroke='#000' stroke-width='1.2'/>
-<text x='324.0' y='483.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >rst_n<title>u_pmu の入力ポート rst_n
+<line x1='438.2' y1='480.0' x2='442.2' y2='480.0' stroke='#000' stroke-width='1.2'/>
+<text x='444.2' y='483.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >rst_n<title>u_pmu の入力ポート rst_n
 説明 (RTL のコメント): asynchronous reset, active low</title></text>
-<line x1='318.0' y1='498.0' x2='322.0' y2='498.0' stroke='#000' stroke-width='1.2'/>
-<text x='324.0' y='501.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >cpu_sleep_req<title>u_pmu の入力ポート cpu_sleep_req
+<line x1='438.2' y1='498.0' x2='442.2' y2='498.0' stroke='#000' stroke-width='1.2'/>
+<text x='444.2' y='501.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >cpu_sleep_req<title>u_pmu の入力ポート cpu_sleep_req
 説明 (RTL のコメント): PD_CPU power-down request</title></text>
-<line x1='318.0' y1='516.0' x2='322.0' y2='516.0' stroke='#000' stroke-width='1.2'/>
-<text x='324.0' y='519.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >cpu_wake_req<title>u_pmu の入力ポート cpu_wake_req
+<line x1='438.2' y1='516.0' x2='442.2' y2='516.0' stroke='#000' stroke-width='1.2'/>
+<text x='444.2' y='519.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >cpu_wake_req<title>u_pmu の入力ポート cpu_wake_req
 説明 (RTL のコメント): PD_CPU power-up request</title></text>
-<line x1='318.0' y1='534.0' x2='322.0' y2='534.0' stroke='#000' stroke-width='1.2'/>
-<text x='324.0' y='537.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >dsp_sleep_req<title>u_pmu の入力ポート dsp_sleep_req
+<line x1='438.2' y1='534.0' x2='442.2' y2='534.0' stroke='#000' stroke-width='1.2'/>
+<text x='444.2' y='537.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >dsp_sleep_req<title>u_pmu の入力ポート dsp_sleep_req
 説明 (RTL のコメント): PD_DSP power-down request</title></text>
-<line x1='318.0' y1='552.0' x2='322.0' y2='552.0' stroke='#000' stroke-width='1.2'/>
-<text x='324.0' y='555.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >dsp_wake_req<title>u_pmu の入力ポート dsp_wake_req
+<line x1='438.2' y1='552.0' x2='442.2' y2='552.0' stroke='#000' stroke-width='1.2'/>
+<text x='444.2' y='555.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >dsp_wake_req<title>u_pmu の入力ポート dsp_wake_req
 説明 (RTL のコメント): PD_DSP power-up request</title></text>
-<line x1='318.0' y1='570.0' x2='322.0' y2='570.0' stroke='#000' stroke-width='1.2'/>
-<text x='324.0' y='573.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >cpu_sw_ack<title>u_pmu の入力ポート cpu_sw_ack
+<line x1='438.2' y1='570.0' x2='442.2' y2='570.0' stroke='#000' stroke-width='1.2'/>
+<text x='444.2' y='573.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >cpu_sw_ack<title>u_pmu の入力ポート cpu_sw_ack
 説明 (RTL のコメント): SW_CPU acknowledge</title></text>
-<line x1='318.0' y1='588.0' x2='322.0' y2='588.0' stroke='#000' stroke-width='1.2'/>
-<text x='324.0' y='591.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >dsp_sw_ack<title>u_pmu の入力ポート dsp_sw_ack
+<line x1='438.2' y1='588.0' x2='442.2' y2='588.0' stroke='#000' stroke-width='1.2'/>
+<text x='444.2' y='591.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >dsp_sw_ack<title>u_pmu の入力ポート dsp_sw_ack
 説明 (RTL のコメント): SW_DSP acknowledge</title></text>
-<line x1='527.6' y1='462.0' x2='531.6' y2='462.0' stroke='#000' stroke-width='1.2'/>
-<text x='525.6' y='465.5' font-size='9.5' text-anchor='end' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >cpu_sw_en<title>u_pmu の出力ポート cpu_sw_en
+<line x1='647.8' y1='462.0' x2='651.8' y2='462.0' stroke='#000' stroke-width='1.2'/>
+<text x='645.8' y='465.5' font-size='9.5' text-anchor='end' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >cpu_sw_en<title>u_pmu の出力ポート cpu_sw_en
 説明 (RTL のコメント): SW_CPU enable (UPF control_port)</title></text>
-<line x1='527.6' y1='480.0' x2='531.6' y2='480.0' stroke='#000' stroke-width='1.2'/>
-<text x='525.6' y='483.5' font-size='9.5' text-anchor='end' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >isolate_CPU_CORE<title>u_pmu の出力ポート isolate_CPU_CORE
+<line x1='647.8' y1='480.0' x2='651.8' y2='480.0' stroke='#000' stroke-width='1.2'/>
+<text x='645.8' y='483.5' font-size='9.5' text-anchor='end' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >isolate_CPU_CORE<title>u_pmu の出力ポート isolate_CPU_CORE
 説明 (RTL のコメント): isolation enable for CPU_CORE outputs</title></text>
-<line x1='527.6' y1='498.0' x2='531.6' y2='498.0' stroke='#000' stroke-width='1.2'/>
-<text x='525.6' y='501.5' font-size='9.5' text-anchor='end' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >cpu_save<title>u_pmu の出力ポート cpu_save
+<line x1='647.8' y1='498.0' x2='651.8' y2='498.0' stroke='#000' stroke-width='1.2'/>
+<text x='645.8' y='501.5' font-size='9.5' text-anchor='end' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >cpu_save<title>u_pmu の出力ポート cpu_save
 説明 (RTL のコメント): RET_CPU save</title></text>
-<line x1='527.6' y1='516.0' x2='531.6' y2='516.0' stroke='#000' stroke-width='1.2'/>
-<text x='525.6' y='519.5' font-size='9.5' text-anchor='end' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >cpu_restore<title>u_pmu の出力ポート cpu_restore
+<line x1='647.8' y1='516.0' x2='651.8' y2='516.0' stroke='#000' stroke-width='1.2'/>
+<text x='645.8' y='519.5' font-size='9.5' text-anchor='end' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >cpu_restore<title>u_pmu の出力ポート cpu_restore
 説明 (RTL のコメント): RET_CPU restore</title></text>
-<line x1='527.6' y1='534.0' x2='531.6' y2='534.0' stroke='#000' stroke-width='1.2'/>
-<text x='525.6' y='537.5' font-size='9.5' text-anchor='end' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >dsp_sw_en<title>u_pmu の出力ポート dsp_sw_en
+<line x1='647.8' y1='534.0' x2='651.8' y2='534.0' stroke='#000' stroke-width='1.2'/>
+<text x='645.8' y='537.5' font-size='9.5' text-anchor='end' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >dsp_sw_en<title>u_pmu の出力ポート dsp_sw_en
 説明 (RTL のコメント): SW_DSP enable (UPF control_port)</title></text>
-<line x1='527.6' y1='552.0' x2='531.6' y2='552.0' stroke='#000' stroke-width='1.2'/>
-<text x='525.6' y='555.5' font-size='9.5' text-anchor='end' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >isolate_DSP_CORE<title>u_pmu の出力ポート isolate_DSP_CORE
+<line x1='647.8' y1='552.0' x2='651.8' y2='552.0' stroke='#000' stroke-width='1.2'/>
+<text x='645.8' y='555.5' font-size='9.5' text-anchor='end' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >isolate_DSP_CORE<title>u_pmu の出力ポート isolate_DSP_CORE
 説明 (RTL のコメント): isolation enable for DSP_CORE outputs</title></text>
-<line x1='527.6' y1='570.0' x2='531.6' y2='570.0' stroke='#000' stroke-width='1.2'/>
-<text x='525.6' y='573.5' font-size='9.5' text-anchor='end' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >dsp_save<title>u_pmu の出力ポート dsp_save
+<line x1='647.8' y1='570.0' x2='651.8' y2='570.0' stroke='#000' stroke-width='1.2'/>
+<text x='645.8' y='573.5' font-size='9.5' text-anchor='end' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >dsp_save<title>u_pmu の出力ポート dsp_save
 説明 (RTL のコメント): RET_DSP save</title></text>
-<line x1='527.6' y1='588.0' x2='531.6' y2='588.0' stroke='#000' stroke-width='1.2'/>
-<text x='525.6' y='591.5' font-size='9.5' text-anchor='end' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >dsp_restore<title>u_pmu の出力ポート dsp_restore
+<line x1='647.8' y1='588.0' x2='651.8' y2='588.0' stroke='#000' stroke-width='1.2'/>
+<text x='645.8' y='591.5' font-size='9.5' text-anchor='end' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >dsp_restore<title>u_pmu の出力ポート dsp_restore
 説明 (RTL のコメント): RET_DSP restore</title></text>
-<rect x='318.0' y='641.0' width='223.0' height='124.0' fill='#D0D3D6' stroke='#000' stroke-width='1.3' data-domain='PD_CPU'><title>インスタンス u_cpu_core (モジュール CPU_CORE)
+<rect x='438.2' y='641.0' width='223.0' height='124.0' fill='#D0D3D6' stroke='#000' stroke-width='1.3' data-domain='PD_CPU'><title>インスタンス u_cpu_core (モジュール CPU_CORE)
 電源ドメイン: PD_CPU 0.90V (パワースイッチ SW_CPU で電源を入り切り)
 色: 白 = ON、灰色の斜線 = OFF、黄色 = RAMP、赤 = 不明
 右上のバッジ: RET = リテンション、PSW = パワースイッチ
 左右の小さな記号 = UPF から推定した挿入セル (マウスを合わせると説明)</title></rect>
-<rect x='318.0' y='641.0' width='223.0' height='124.0' fill='url(#hatch)' opacity='0.55' pointer-events='none' data-hatch-domain='PD_CPU' visibility='visible'/>
-<text x='324.0' y='655.0' font-size='11' text-anchor='start' font-weight='bold' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' pointer-events='none'>CPU_CORE (u_cpu_core)</text>
-<text x='324.0' y='668.0' font-size='9.5' text-anchor='start' font-weight='normal' fill='#E69138' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' pointer-events='none'>PD_CPU 0.90V</text>
-<g class='nav' data-nav='ret|PD_CPU:RET_CPU'><rect x='507.0' y='645.0' width='28' height='13' rx='3' fill='#FFF2CC' stroke='#7F6000' stroke-width='0.8' data-ret='PD_CPU:RET_CPU'/><text x='521.0' y='654.5' font-size='8' text-anchor='middle' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' data-badge-text="1">RET</text><title>RET: リテンション RET_CPU
+<rect x='438.2' y='641.0' width='223.0' height='124.0' fill='url(#hatch)' opacity='0.55' pointer-events='none' data-hatch-domain='PD_CPU' visibility='visible'/>
+<text x='444.2' y='655.0' font-size='11' text-anchor='start' font-weight='bold' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' pointer-events='none'>CPU_CORE (u_cpu_core)</text>
+<text x='444.2' y='668.0' font-size='9.5' text-anchor='start' font-weight='normal' fill='#E69138' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' pointer-events='none'>PD_CPU 0.90V</text>
+<g class='nav' data-nav='ret|PD_CPU:RET_CPU'><rect x='627.2' y='645.0' width='28' height='13' rx='3' fill='#FFF2CC' stroke='#7F6000' stroke-width='0.8' data-ret='PD_CPU:RET_CPU'/><text x='641.2' y='654.5' font-size='8' text-anchor='middle' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' data-badge-text="1">RET</text><title>RET: リテンション RET_CPU
 役割: 電源断のあいだもレジスタの値を保持用の電源で覚えておき、
       電源が戻ったら元の値に戻します (ドメイン PD_CPU)。
 保存 (save) の信号: u_pmu/cpu_save (high)
@@ -218,7 +218,7 @@ UPF での使われ方: リテンション RET_DSP の復元 (restore) の信号
 保持用の電源: SS_AON
 ライブラリセル: RDFF_X1
 表示: SAVE = 保存中、RSTR = 復元中、RET = それ以外</title></g>
-<g class='nav' data-nav='switch|SW_CPU'><rect x='477.0' y='645.0' width='28' height='13' rx='3' fill='#CCCCCC' stroke='#7F6000' stroke-width='0.8' data-psw='SW_CPU'/><text x='491.0' y='654.5' font-size='8' text-anchor='middle' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' data-badge-text="1">PSW</text><title>PSW: パワースイッチ SW_CPU
+<g class='nav' data-nav='switch|SW_CPU'><rect x='597.2' y='645.0' width='28' height='13' rx='3' fill='#CCCCCC' stroke='#7F6000' stroke-width='0.8' data-psw='SW_CPU'/><text x='611.2' y='654.5' font-size='8' text-anchor='middle' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' data-badge-text="1">PSW</text><title>PSW: パワースイッチ SW_CPU
 役割: このインスタンスの電源 (ドメイン PD_CPU) を入り切りするスイッチです。
 制御信号: sw_en=u_pmu/cpu_sw_en
 入力の電源: vin=VDD_AON
@@ -226,39 +226,39 @@ UPF での使われ方: リテンション RET_DSP の復元 (restore) の信号
 完了信号 (ack): sw_ack=cpu_pwr_ack
 ライブラリセル: HDRSW_X4
 色: 緑 = ON、灰色 = OFF</title></g>
-<text x='533.0' y='759.0' font-size='12' text-anchor='end' font-weight='bold' fill='#7F7F7F' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' data-state-domain='PD_CPU' pointer-events='none'>OFF</text>
-<line x1='318.0' y1='684.0' x2='322.0' y2='684.0' stroke='#000' stroke-width='1.2'/>
-<text x='324.0' y='687.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >clk<title>u_cpu_core の入力ポート clk
+<text x='653.2' y='759.0' font-size='12' text-anchor='end' font-weight='bold' fill='#7F7F7F' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' data-state-domain='PD_CPU' pointer-events='none'>OFF</text>
+<line x1='438.2' y1='684.0' x2='442.2' y2='684.0' stroke='#000' stroke-width='1.2'/>
+<text x='444.2' y='687.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >clk<title>u_cpu_core の入力ポート clk
 説明 (RTL のコメント): clock</title></text>
-<line x1='318.0' y1='702.0' x2='322.0' y2='702.0' stroke='#000' stroke-width='1.2'/>
-<text x='324.0' y='705.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >rst_n<title>u_cpu_core の入力ポート rst_n
+<line x1='438.2' y1='702.0' x2='442.2' y2='702.0' stroke='#000' stroke-width='1.2'/>
+<text x='444.2' y='705.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >rst_n<title>u_cpu_core の入力ポート rst_n
 説明 (RTL のコメント): asynchronous reset, active low</title></text>
-<line x1='318.0' y1='720.0' x2='322.0' y2='720.0' stroke='#000' stroke-width='1.2'/>
-<text x='324.0' y='723.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >i_data [8]<title>u_cpu_core の入力ポート i_data [8]
+<line x1='438.2' y1='720.0' x2='442.2' y2='720.0' stroke='#000' stroke-width='1.2'/>
+<text x='444.2' y='723.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >i_data [8]<title>u_cpu_core の入力ポート i_data [8]
 説明 (RTL のコメント): input data</title></text>
-<line x1='318.0' y1='738.0' x2='322.0' y2='738.0' stroke='#000' stroke-width='1.2'/>
-<text x='324.0' y='741.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >i_vld<title>u_cpu_core の入力ポート i_vld
+<line x1='438.2' y1='738.0' x2='442.2' y2='738.0' stroke='#000' stroke-width='1.2'/>
+<text x='444.2' y='741.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >i_vld<title>u_cpu_core の入力ポート i_vld
 説明 (RTL のコメント): input data valid</title></text>
-<line x1='537.0' y1='684.0' x2='541.0' y2='684.0' stroke='#000' stroke-width='1.2'/>
-<text x='535.0' y='687.5' font-size='9.5' text-anchor='end' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >cpu_data [8]<title>u_cpu_core の出力ポート cpu_data [8]
+<line x1='657.2' y1='684.0' x2='661.2' y2='684.0' stroke='#000' stroke-width='1.2'/>
+<text x='655.2' y='687.5' font-size='9.5' text-anchor='end' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >cpu_data [8]<title>u_cpu_core の出力ポート cpu_data [8]
 説明 (RTL のコメント): accumulator value
 isolation セル ISO_CPU: 電源断のあいだ 0 に固定します</title></text>
-<line x1='537.0' y1='702.0' x2='541.0' y2='702.0' stroke='#000' stroke-width='1.2'/>
-<text x='535.0' y='705.5' font-size='9.5' text-anchor='end' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >cpu_vld<title>u_cpu_core の出力ポート cpu_vld
+<line x1='657.2' y1='702.0' x2='661.2' y2='702.0' stroke='#000' stroke-width='1.2'/>
+<text x='655.2' y='705.5' font-size='9.5' text-anchor='end' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >cpu_vld<title>u_cpu_core の出力ポート cpu_vld
 説明 (RTL のコメント): cpu_data valid
 isolation セル ISO_CPU: 電源断のあいだ 0 に固定します</title></text>
-<line x1='537.0' y1='720.0' x2='541.0' y2='720.0' stroke='#000' stroke-width='1.2'/>
-<text x='535.0' y='723.5' font-size='9.5' text-anchor='end' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >cpu_irq_n<title>u_cpu_core の出力ポート cpu_irq_n
+<line x1='657.2' y1='720.0' x2='661.2' y2='720.0' stroke='#000' stroke-width='1.2'/>
+<text x='655.2' y='723.5' font-size='9.5' text-anchor='end' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >cpu_irq_n<title>u_cpu_core の出力ポート cpu_irq_n
 説明 (RTL のコメント): interrupt, active low (UPF clamp 1)
 isolation セル ISO_CPU_IRQ: 電源断のあいだ 1 に固定します</title></text>
-<rect x='685.0' y='651.0' width='263.2' height='178.0' fill='#FFE6A8' stroke='#000' stroke-width='1.3' data-domain='u_dsp_core/PD_DSP'><title>インスタンス u_dsp_core (モジュール DSP_CORE)
+<rect x='805.2' y='651.0' width='263.2' height='178.0' fill='#FFE6A8' stroke='#000' stroke-width='1.3' data-domain='u_dsp_core/PD_DSP'><title>インスタンス u_dsp_core (モジュール DSP_CORE)
 電源ドメイン: u_dsp_core/PD_DSP 0.72V (パワースイッチ SW_DSP で電源を入り切り)
 色: 白 = ON、灰色の斜線 = OFF、黄色 = RAMP、赤 = 不明
 右上のバッジ: RET = リテンション、PSW = パワースイッチ
 左右の小さな記号 = UPF から推定した挿入セル (マウスを合わせると説明)</title></rect>
-<text x='691.0' y='665.0' font-size='11' text-anchor='start' font-weight='bold' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' pointer-events='none'>DSP_CORE (u_dsp_core)</text>
-<text x='691.0' y='678.0' font-size='9.5' text-anchor='start' font-weight='normal' fill='#6AA84F' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' pointer-events='none'>u_dsp_core/PD_DSP 0.72V</text>
-<g class='nav' data-nav='ret|u_dsp_core/PD_DSP:RET_DSP'><rect x='914.2' y='655.0' width='28' height='13' rx='3' fill='#FFF2CC' stroke='#7F6000' stroke-width='0.8' data-ret='u_dsp_core/PD_DSP:RET_DSP'/><text x='928.2' y='664.5' font-size='8' text-anchor='middle' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' data-badge-text="1">RET</text><title>RET: リテンション RET_DSP
+<text x='811.2' y='665.0' font-size='11' text-anchor='start' font-weight='bold' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' pointer-events='none'>DSP_CORE (u_dsp_core)</text>
+<text x='811.2' y='678.0' font-size='9.5' text-anchor='start' font-weight='normal' fill='#6AA84F' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' pointer-events='none'>u_dsp_core/PD_DSP 0.72V</text>
+<g class='nav' data-nav='ret|u_dsp_core/PD_DSP:RET_DSP'><rect x='1034.4' y='655.0' width='28' height='13' rx='3' fill='#FFF2CC' stroke='#7F6000' stroke-width='0.8' data-ret='u_dsp_core/PD_DSP:RET_DSP'/><text x='1048.4' y='664.5' font-size='8' text-anchor='middle' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' data-badge-text="1">RET</text><title>RET: リテンション RET_DSP
 役割: 電源断のあいだもレジスタの値を保持用の電源で覚えておき、
       電源が戻ったら元の値に戻します (ドメイン u_dsp_core/PD_DSP)。
 保存 (save) の信号: u_dsp_core/ret_save (high)
@@ -266,7 +266,7 @@ isolation セル ISO_CPU_IRQ: 電源断のあいだ 1 に固定します</title>
 保持用の電源: u_dsp_core/SS_DSP_RET
 ライブラリセル: RDFF_LV_X1
 表示: SAVE = 保存中、RSTR = 復元中、RET = それ以外</title></g>
-<g class='nav' data-nav='switch|SW_DSP'><rect x='884.2' y='655.0' width='28' height='13' rx='3' fill='#B6D7A8' stroke='#7F6000' stroke-width='0.8' data-psw='SW_DSP'/><text x='898.2' y='664.5' font-size='8' text-anchor='middle' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' data-badge-text="1">PSW</text><title>PSW: パワースイッチ SW_DSP
+<g class='nav' data-nav='switch|SW_DSP'><rect x='1004.4' y='655.0' width='28' height='13' rx='3' fill='#B6D7A8' stroke='#7F6000' stroke-width='0.8' data-psw='SW_DSP'/><text x='1018.4' y='664.5' font-size='8' text-anchor='middle' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' data-badge-text="1">PSW</text><title>PSW: パワースイッチ SW_DSP
 役割: このインスタンスの電源 (ドメイン u_dsp_core/PD_DSP) を入り切りするスイッチです。
 制御信号: sw_en=u_pmu/dsp_sw_en
 入力の電源: vin=VDD_LV
@@ -274,98 +274,98 @@ isolation セル ISO_CPU_IRQ: 電源断のあいだ 1 に固定します</title>
 完了信号 (ack): sw_ack=dsp_pwr_ack
 ライブラリセル: HDRSW_LV_X4
 色: 緑 = ON、灰色 = OFF</title></g>
-<text x='940.2' y='823.0' font-size='12' text-anchor='end' font-weight='bold' fill='#7F7F7F' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' data-state-domain='u_dsp_core/PD_DSP' pointer-events='none'>RAMP UP</text>
-<line x1='685.0' y1='694.0' x2='689.0' y2='694.0' stroke='#000' stroke-width='1.2'/>
-<text x='719.0' y='697.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >clk<title>u_dsp_core の入力ポート clk
+<text x='1060.4' y='823.0' font-size='12' text-anchor='end' font-weight='bold' fill='#7F7F7F' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' data-state-domain='u_dsp_core/PD_DSP' pointer-events='none'>RAMP UP</text>
+<line x1='805.2' y1='694.0' x2='809.2' y2='694.0' stroke='#000' stroke-width='1.2'/>
+<text x='839.2' y='697.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >clk<title>u_dsp_core の入力ポート clk
 説明 (RTL のコメント): clock
 レベルシフタ LS_DSP_IN: 0.90V → 0.72V</title></text>
-<line x1='685.0' y1='712.0' x2='689.0' y2='712.0' stroke='#000' stroke-width='1.2'/>
-<text x='719.0' y='715.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >rst_n<title>u_dsp_core の入力ポート rst_n
+<line x1='805.2' y1='712.0' x2='809.2' y2='712.0' stroke='#000' stroke-width='1.2'/>
+<text x='839.2' y='715.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >rst_n<title>u_dsp_core の入力ポート rst_n
 説明 (RTL のコメント): asynchronous reset, active low
 レベルシフタ LS_DSP_IN: 0.90V → 0.72V</title></text>
-<line x1='685.0' y1='730.0' x2='689.0' y2='730.0' stroke='#000' stroke-width='1.2'/>
-<text x='719.0' y='733.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >isolate_DSP_CORE<title>u_dsp_core の入力ポート isolate_DSP_CORE
+<line x1='805.2' y1='730.0' x2='809.2' y2='730.0' stroke='#000' stroke-width='1.2'/>
+<text x='839.2' y='733.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >isolate_DSP_CORE<title>u_dsp_core の入力ポート isolate_DSP_CORE
 説明 (RTL のコメント): isolation enable (UPF ISO_DSP_OUT, location self)
 レベルシフタ LS_DSP_IN: 0.90V → 0.72V</title></text>
-<line x1='685.0' y1='748.0' x2='689.0' y2='748.0' stroke='#000' stroke-width='1.2'/>
-<text x='719.0' y='751.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >ret_save<title>u_dsp_core の入力ポート ret_save
+<line x1='805.2' y1='748.0' x2='809.2' y2='748.0' stroke='#000' stroke-width='1.2'/>
+<text x='839.2' y='751.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >ret_save<title>u_dsp_core の入力ポート ret_save
 説明 (RTL のコメント): retention save (UPF RET_DSP)
 レベルシフタ LS_DSP_IN: 0.90V → 0.72V</title></text>
-<line x1='685.0' y1='766.0' x2='689.0' y2='766.0' stroke='#000' stroke-width='1.2'/>
-<text x='719.0' y='769.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >ret_restore<title>u_dsp_core の入力ポート ret_restore
+<line x1='805.2' y1='766.0' x2='809.2' y2='766.0' stroke='#000' stroke-width='1.2'/>
+<text x='839.2' y='769.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >ret_restore<title>u_dsp_core の入力ポート ret_restore
 説明 (RTL のコメント): retention restore (UPF RET_DSP)
 レベルシフタ LS_DSP_IN: 0.90V → 0.72V</title></text>
-<line x1='685.0' y1='784.0' x2='689.0' y2='784.0' stroke='#000' stroke-width='1.2'/>
-<text x='719.0' y='787.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >i_data [8]<title>u_dsp_core の入力ポート i_data [8]
+<line x1='805.2' y1='784.0' x2='809.2' y2='784.0' stroke='#000' stroke-width='1.2'/>
+<text x='839.2' y='787.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >i_data [8]<title>u_dsp_core の入力ポート i_data [8]
 説明 (RTL のコメント): input data (from CPU_CORE)
 レベルシフタ LS_DSP_IN: 0.90V → 0.72V</title></text>
-<line x1='685.0' y1='802.0' x2='689.0' y2='802.0' stroke='#000' stroke-width='1.2'/>
-<text x='719.0' y='805.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >i_vld<title>u_dsp_core の入力ポート i_vld
+<line x1='805.2' y1='802.0' x2='809.2' y2='802.0' stroke='#000' stroke-width='1.2'/>
+<text x='839.2' y='805.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >i_vld<title>u_dsp_core の入力ポート i_vld
 説明 (RTL のコメント): input data valid
 レベルシフタ LS_DSP_IN: 0.90V → 0.72V</title></text>
-<line x1='944.2' y1='694.0' x2='948.2' y2='694.0' stroke='#000' stroke-width='1.2'/>
-<text x='914.2' y='697.5' font-size='9.5' text-anchor='end' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >dsp_data [8]<title>u_dsp_core の出力ポート dsp_data [8]
+<line x1='1064.4' y1='694.0' x2='1068.4' y2='694.0' stroke='#000' stroke-width='1.2'/>
+<text x='1034.4' y='697.5' font-size='9.5' text-anchor='end' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >dsp_data [8]<title>u_dsp_core の出力ポート dsp_data [8]
 説明 (RTL のコメント): filtered data
 isolation セル ISO_DSP_OUT: 電源断のあいだ 0 に固定します
 レベルシフタ LS_DSP_OUT: 0.72V → 0.90V</title></text>
-<line x1='944.2' y1='712.0' x2='948.2' y2='712.0' stroke='#000' stroke-width='1.2'/>
-<text x='914.2' y='715.5' font-size='9.5' text-anchor='end' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >dsp_vld<title>u_dsp_core の出力ポート dsp_vld
+<line x1='1064.4' y1='712.0' x2='1068.4' y2='712.0' stroke='#000' stroke-width='1.2'/>
+<text x='1034.4' y='715.5' font-size='9.5' text-anchor='end' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >dsp_vld<title>u_dsp_core の出力ポート dsp_vld
 説明 (RTL のコメント): dsp_data valid
 isolation セル ISO_DSP_OUT: 電源断のあいだ 0 に固定します
 レベルシフタ LS_DSP_OUT: 0.72V → 0.90V</title></text>
-<rect x='1042.2' y='468.0' width='168.8' height='160.0' fill='#FFFFFF' stroke='#000' stroke-width='1.3' data-domain='PD_AON'><title>インスタンス u_out_mux (モジュール OUT_MUX)
+<rect x='1162.4' y='468.0' width='168.8' height='160.0' fill='#FFFFFF' stroke='#000' stroke-width='1.3' data-domain='PD_AON'><title>インスタンス u_out_mux (モジュール OUT_MUX)
 電源ドメイン: PD_AON 0.90V
 色: 白 = ON、灰色の斜線 = OFF、黄色 = RAMP、赤 = 不明
 左右の小さな記号 = UPF から推定した挿入セル (マウスを合わせると説明)</title></rect>
-<text x='1048.2' y='482.0' font-size='11' text-anchor='start' font-weight='bold' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' pointer-events='none'>OUT_MUX (u_out_mux)</text>
-<text x='1048.2' y='495.0' font-size='9.5' text-anchor='start' font-weight='normal' fill='#3D85C6' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' pointer-events='none'>PD_AON 0.90V</text>
-<line x1='1042.2' y1='511.0' x2='1046.2' y2='511.0' stroke='#000' stroke-width='1.2'/>
-<text x='1048.2' y='514.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >clk<title>u_out_mux の入力ポート clk
+<text x='1168.4' y='482.0' font-size='11' text-anchor='start' font-weight='bold' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' pointer-events='none'>OUT_MUX (u_out_mux)</text>
+<text x='1168.4' y='495.0' font-size='9.5' text-anchor='start' font-weight='normal' fill='#3D85C6' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' pointer-events='none'>PD_AON 0.90V</text>
+<line x1='1162.4' y1='511.0' x2='1166.4' y2='511.0' stroke='#000' stroke-width='1.2'/>
+<text x='1168.4' y='514.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >clk<title>u_out_mux の入力ポート clk
 説明 (RTL のコメント): clock</title></text>
-<line x1='1042.2' y1='529.0' x2='1046.2' y2='529.0' stroke='#000' stroke-width='1.2'/>
-<text x='1048.2' y='532.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >rst_n<title>u_out_mux の入力ポート rst_n
+<line x1='1162.4' y1='529.0' x2='1166.4' y2='529.0' stroke='#000' stroke-width='1.2'/>
+<text x='1168.4' y='532.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >rst_n<title>u_out_mux の入力ポート rst_n
 説明 (RTL のコメント): asynchronous reset, active low</title></text>
-<line x1='1042.2' y1='547.0' x2='1046.2' y2='547.0' stroke='#000' stroke-width='1.2'/>
-<text x='1048.2' y='550.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >cpu_data [8]<title>u_out_mux の入力ポート cpu_data [8]
+<line x1='1162.4' y1='547.0' x2='1166.4' y2='547.0' stroke='#000' stroke-width='1.2'/>
+<text x='1168.4' y='550.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >cpu_data [8]<title>u_out_mux の入力ポート cpu_data [8]
 説明 (RTL のコメント): from CPU_CORE (isolated, clamp 0)</title></text>
-<line x1='1042.2' y1='565.0' x2='1046.2' y2='565.0' stroke='#000' stroke-width='1.2'/>
-<text x='1048.2' y='568.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >cpu_vld<title>u_out_mux の入力ポート cpu_vld
+<line x1='1162.4' y1='565.0' x2='1166.4' y2='565.0' stroke='#000' stroke-width='1.2'/>
+<text x='1168.4' y='568.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >cpu_vld<title>u_out_mux の入力ポート cpu_vld
 説明 (RTL のコメント): from CPU_CORE (isolated, clamp 0)</title></text>
-<line x1='1042.2' y1='583.0' x2='1046.2' y2='583.0' stroke='#000' stroke-width='1.2'/>
-<text x='1048.2' y='586.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >dsp_data [8]<title>u_out_mux の入力ポート dsp_data [8]
+<line x1='1162.4' y1='583.0' x2='1166.4' y2='583.0' stroke='#000' stroke-width='1.2'/>
+<text x='1168.4' y='586.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >dsp_data [8]<title>u_out_mux の入力ポート dsp_data [8]
 説明 (RTL のコメント): from DSP_CORE (isolated + level shifted)</title></text>
-<line x1='1042.2' y1='601.0' x2='1046.2' y2='601.0' stroke='#000' stroke-width='1.2'/>
-<text x='1048.2' y='604.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >dsp_vld<title>u_out_mux の入力ポート dsp_vld
+<line x1='1162.4' y1='601.0' x2='1166.4' y2='601.0' stroke='#000' stroke-width='1.2'/>
+<text x='1168.4' y='604.5' font-size='9.5' text-anchor='start' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >dsp_vld<title>u_out_mux の入力ポート dsp_vld
 説明 (RTL のコメント): from DSP_CORE (isolated + level shifted)</title></text>
-<line x1='1207.0' y1='511.0' x2='1211.0' y2='511.0' stroke='#000' stroke-width='1.2'/>
-<text x='1205.0' y='514.5' font-size='9.5' text-anchor='end' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >o_data [8]<title>u_out_mux の出力ポート o_data [8]
+<line x1='1327.2' y1='511.0' x2='1331.2' y2='511.0' stroke='#000' stroke-width='1.2'/>
+<text x='1325.2' y='514.5' font-size='9.5' text-anchor='end' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >o_data [8]<title>u_out_mux の出力ポート o_data [8]
 説明 (RTL のコメント): output data</title></text>
-<line x1='1207.0' y1='529.0' x2='1211.0' y2='529.0' stroke='#000' stroke-width='1.2'/>
-<text x='1205.0' y='532.5' font-size='9.5' text-anchor='end' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >o_vld<title>u_out_mux の出力ポート o_vld
+<line x1='1327.2' y1='529.0' x2='1331.2' y2='529.0' stroke='#000' stroke-width='1.2'/>
+<text x='1325.2' y='532.5' font-size='9.5' text-anchor='end' font-weight='normal' fill='#222' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >o_vld<title>u_out_mux の出力ポート o_vld
 説明 (RTL のコメント): output data valid</title></text>
-<g><rect x='40.0' y='720.0' width='162.0' height='16.0' rx='8' fill='#F3EEFB' stroke='#7A4EAB' stroke-dasharray='3 2'/><text x='121.0' y='731.5' font-size='9' text-anchor='middle' font-weight='normal' fill='#5B2C8F' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >cpu_pwr_ack ◂ SW_CPU ack</text><title>UPF が参照する信号 (RTL の配線ではなく、UPF の中でつながる)
+<g><rect x='160.2' y='720.0' width='162.0' height='16.0' rx='8' fill='#F3EEFB' stroke='#7A4EAB' stroke-dasharray='3 2'/><text x='241.2' y='731.5' font-size='9' text-anchor='middle' font-weight='normal' fill='#5B2C8F' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >cpu_pwr_ack ◂ SW_CPU ack</text><title>UPF が参照する信号 (RTL の配線ではなく、UPF の中でつながる)
 ・パワースイッチ SW_CPU の完了信号 (ack sw_ack): 電源が入りきったことを知らせる
 ← = UPF の部品 (スイッチの ack など) からこの信号へ</title></g>
-<g><rect x='40.0' y='764.0' width='162.0' height='16.0' rx='8' fill='#F3EEFB' stroke='#7A4EAB' stroke-dasharray='3 2'/><text x='121.0' y='775.5' font-size='9' text-anchor='middle' font-weight='normal' fill='#5B2C8F' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >dsp_pwr_ack ◂ SW_DSP ack</text><title>UPF が参照する信号 (RTL の配線ではなく、UPF の中でつながる)
+<g><rect x='160.2' y='764.0' width='162.0' height='16.0' rx='8' fill='#F3EEFB' stroke='#7A4EAB' stroke-dasharray='3 2'/><text x='241.2' y='775.5' font-size='9' text-anchor='middle' font-weight='normal' fill='#5B2C8F' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >dsp_pwr_ack ◂ SW_DSP ack</text><title>UPF が参照する信号 (RTL の配線ではなく、UPF の中でつながる)
 ・パワースイッチ SW_DSP の完了信号 (ack sw_ack): 電源が入りきったことを知らせる
 ← = UPF の部品 (スイッチの ack など) からこの信号へ</title></g>
-<g><rect x='685.0' y='256.0' width='174.0' height='16.0' rx='8' fill='#F3EEFB' stroke='#7A4EAB' stroke-dasharray='3 2'/><text x='772.0' y='267.5' font-size='9' text-anchor='middle' font-weight='normal' fill='#5B2C8F' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >cpu_sw_en ▸ SW_CPU control</text><title>UPF が参照する信号 (RTL の配線ではなく、UPF の中でつながる)
+<g><rect x='805.2' y='256.0' width='174.0' height='16.0' rx='8' fill='#F3EEFB' stroke='#7A4EAB' stroke-dasharray='3 2'/><text x='892.2' y='267.5' font-size='9' text-anchor='middle' font-weight='normal' fill='#5B2C8F' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >cpu_sw_en ▸ SW_CPU control</text><title>UPF が参照する信号 (RTL の配線ではなく、UPF の中でつながる)
 ・パワースイッチ SW_CPU の制御信号 (sw_en)
 ▸ = この信号が UPF の部品 (スイッチ・isolation・リテンション) を動かす</title></g>
-<g><rect x='685.0' y='300.0' width='252.0' height='16.0' rx='8' fill='#F3EEFB' stroke='#7A4EAB' stroke-dasharray='3 2'/><text x='811.0' y='311.5' font-size='9' text-anchor='middle' font-weight='normal' fill='#5B2C8F' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >isolate_CPU_CORE ▸ ISO_CPU, ISO_CPU_IRQ</text><title>UPF が参照する信号 (RTL の配線ではなく、UPF の中でつながる)
+<g><rect x='805.2' y='300.0' width='252.0' height='16.0' rx='8' fill='#F3EEFB' stroke='#7A4EAB' stroke-dasharray='3 2'/><text x='931.2' y='311.5' font-size='9' text-anchor='middle' font-weight='normal' fill='#5B2C8F' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >isolate_CPU_CORE ▸ ISO_CPU, ISO_CPU_IRQ</text><title>UPF が参照する信号 (RTL の配線ではなく、UPF の中でつながる)
 ・isolation ISO_CPU の有効化信号
 ・isolation ISO_CPU_IRQ の有効化信号
 ▸ = この信号が UPF の部品 (スイッチ・isolation・リテンション) を動かす</title></g>
-<g><rect x='685.0' y='344.0' width='156.0' height='16.0' rx='8' fill='#F3EEFB' stroke='#7A4EAB' stroke-dasharray='3 2'/><text x='763.0' y='355.5' font-size='9' text-anchor='middle' font-weight='normal' fill='#5B2C8F' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >cpu_save ▸ RET_CPU save</text><title>UPF が参照する信号 (RTL の配線ではなく、UPF の中でつながる)
+<g><rect x='805.2' y='344.0' width='156.0' height='16.0' rx='8' fill='#F3EEFB' stroke='#7A4EAB' stroke-dasharray='3 2'/><text x='883.2' y='355.5' font-size='9' text-anchor='middle' font-weight='normal' fill='#5B2C8F' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >cpu_save ▸ RET_CPU save</text><title>UPF が参照する信号 (RTL の配線ではなく、UPF の中でつながる)
 ・リテンション RET_CPU の保存 (save) の信号
 ▸ = この信号が UPF の部品 (スイッチ・isolation・リテンション) を動かす</title></g>
-<g><rect x='685.0' y='388.0' width='192.0' height='16.0' rx='8' fill='#F3EEFB' stroke='#7A4EAB' stroke-dasharray='3 2'/><text x='781.0' y='399.5' font-size='9' text-anchor='middle' font-weight='normal' fill='#5B2C8F' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >cpu_restore ▸ RET_CPU restore</text><title>UPF が参照する信号 (RTL の配線ではなく、UPF の中でつながる)
+<g><rect x='805.2' y='388.0' width='192.0' height='16.0' rx='8' fill='#F3EEFB' stroke='#7A4EAB' stroke-dasharray='3 2'/><text x='901.2' y='399.5' font-size='9' text-anchor='middle' font-weight='normal' fill='#5B2C8F' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >cpu_restore ▸ RET_CPU restore</text><title>UPF が参照する信号 (RTL の配線ではなく、UPF の中でつながる)
 ・リテンション RET_CPU の復元 (restore) の信号
 ▸ = この信号が UPF の部品 (スイッチ・isolation・リテンション) を動かす</title></g>
-<g><rect x='685.0' y='432.0' width='174.0' height='16.0' rx='8' fill='#F3EEFB' stroke='#7A4EAB' stroke-dasharray='3 2'/><text x='772.0' y='443.5' font-size='9' text-anchor='middle' font-weight='normal' fill='#5B2C8F' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >dsp_sw_en ▸ SW_DSP control</text><title>UPF が参照する信号 (RTL の配線ではなく、UPF の中でつながる)
+<g><rect x='805.2' y='432.0' width='174.0' height='16.0' rx='8' fill='#F3EEFB' stroke='#7A4EAB' stroke-dasharray='3 2'/><text x='892.2' y='443.5' font-size='9' text-anchor='middle' font-weight='normal' fill='#5B2C8F' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >dsp_sw_en ▸ SW_DSP control</text><title>UPF が参照する信号 (RTL の配線ではなく、UPF の中でつながる)
 ・パワースイッチ SW_DSP の制御信号 (sw_en)
 ▸ = この信号が UPF の部品 (スイッチ・isolation・リテンション) を動かす</title></g>
-<g class='nav' data-nav='iso|PD_CPU:ISO_CPU'><path d='M 545.0 677.0 H 562.0 A 7.0 7.0 0 0 1 562.0 691.0 H 545.0 Z' fill='#FF8C1A' stroke='#B45F06' stroke-width='1.2' data-iso='PD_CPU:ISO_CPU'/><text x='555.1' y='687.5' font-size='8' text-anchor='middle' font-weight='bold' fill='#B45F06' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >0</text><title>isolation セル (UPF の set_isolation ISO_CPU、ドメイン PD_CPU)
+<g class='nav' data-nav='iso|PD_CPU:ISO_CPU'><path d='M 665.2 677.0 H 682.2 A 7.0 7.0 0 0 1 682.2 691.0 H 665.2 Z' fill='#FF8C1A' stroke='#B45F06' stroke-width='1.2' data-iso='PD_CPU:ISO_CPU'/><text x='675.3' y='687.5' font-size='8' text-anchor='middle' font-weight='bold' fill='#B45F06' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >0</text><title>isolation セル (UPF の set_isolation ISO_CPU、ドメイン PD_CPU)
 役割: PD_CPU の電源が切れているあいだ、u_cpu_core の出力 cpu_data を 0 に固定し、
       電源の入っている側に不定値 (X) が伝わらないようにします。
 有効化: u_pmu/isolate_CPU_CORE が 1 (high) のとき
@@ -374,7 +374,7 @@ isolation セル ISO_DSP_OUT: 電源断のあいだ 0 に固定します
 ライブラリセル: ISO_AND_X1
 形: D 字形 = 0 に固定 (AND 型)、丸い形 = 1 に固定 (OR 型)、四角 = latch / Z
 色: オレンジ = isolation が有効 (固定中)、白 = 無効 (信号はそのまま通る)</title></g>
-<g class='nav' data-nav='iso|PD_CPU:ISO_CPU'><path d='M 545.0 695.0 H 562.0 A 7.0 7.0 0 0 1 562.0 709.0 H 545.0 Z' fill='#FF8C1A' stroke='#B45F06' stroke-width='1.2' data-iso='PD_CPU:ISO_CPU'/><text x='555.1' y='705.5' font-size='8' text-anchor='middle' font-weight='bold' fill='#B45F06' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >0</text><title>isolation セル (UPF の set_isolation ISO_CPU、ドメイン PD_CPU)
+<g class='nav' data-nav='iso|PD_CPU:ISO_CPU'><path d='M 665.2 695.0 H 682.2 A 7.0 7.0 0 0 1 682.2 709.0 H 665.2 Z' fill='#FF8C1A' stroke='#B45F06' stroke-width='1.2' data-iso='PD_CPU:ISO_CPU'/><text x='675.3' y='705.5' font-size='8' text-anchor='middle' font-weight='bold' fill='#B45F06' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >0</text><title>isolation セル (UPF の set_isolation ISO_CPU、ドメイン PD_CPU)
 役割: PD_CPU の電源が切れているあいだ、u_cpu_core の出力 cpu_vld を 0 に固定し、
       電源の入っている側に不定値 (X) が伝わらないようにします。
 有効化: u_pmu/isolate_CPU_CORE が 1 (high) のとき
@@ -383,7 +383,7 @@ isolation セル ISO_DSP_OUT: 電源断のあいだ 0 に固定します
 ライブラリセル: ISO_AND_X1
 形: D 字形 = 0 に固定 (AND 型)、丸い形 = 1 に固定 (OR 型)、四角 = latch / Z
 色: オレンジ = isolation が有効 (固定中)、白 = 無効 (信号はそのまま通る)</title></g>
-<g class='nav' data-nav='iso|PD_CPU:ISO_CPU_IRQ'><path d='M 545.0 713.0 Q 552.2 720.0 545.0 727.0 Q 562.3 727.0 569.0 720.0 Q 562.3 713.0 545.0 713.0 Z' fill='#FF8C1A' stroke='#B45F06' stroke-width='1.2' data-iso='PD_CPU:ISO_CPU_IRQ'/><text x='555.1' y='723.5' font-size='8' text-anchor='middle' font-weight='bold' fill='#B45F06' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >1</text><title>isolation セル (UPF の set_isolation ISO_CPU_IRQ、ドメイン PD_CPU)
+<g class='nav' data-nav='iso|PD_CPU:ISO_CPU_IRQ'><path d='M 665.2 713.0 Q 672.4 720.0 665.2 727.0 Q 682.5 727.0 689.2 720.0 Q 682.5 713.0 665.2 713.0 Z' fill='#FF8C1A' stroke='#B45F06' stroke-width='1.2' data-iso='PD_CPU:ISO_CPU_IRQ'/><text x='675.3' y='723.5' font-size='8' text-anchor='middle' font-weight='bold' fill='#B45F06' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >1</text><title>isolation セル (UPF の set_isolation ISO_CPU_IRQ、ドメイン PD_CPU)
 役割: PD_CPU の電源が切れているあいだ、u_cpu_core の出力 cpu_irq_n を 1 に固定し、
       電源の入っている側に不定値 (X) が伝わらないようにします。
 有効化: u_pmu/isolate_CPU_CORE が 1 (high) のとき
@@ -393,7 +393,7 @@ isolation セル ISO_DSP_OUT: 電源断のあいだ 0 に固定します
 形: D 字形 = 0 に固定 (AND 型)、丸い形 = 1 に固定 (OR 型)、四角 = latch / Z
 色: オレンジ = isolation が有効 (固定中)、白 = 無効 (信号はそのまま通る)
 このポートで負けた方針: ISO_CPU</title></g>
-<g class='nav' data-nav='ls|u_dsp_core/PD_DSP:LS_DSP_IN'><path d='M 689.0 687.0 L 713.0 694.0 L 689.0 701.0 Z' fill='#E4DDF7' stroke='#5B3FA0' stroke-width='1.2'/><text x='697.2' y='697.5' font-size='8' text-anchor='middle' font-weight='bold' fill='#5B3FA0' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >LS</text><title>レベルシフタ (UPF の set_level_shifter LS_DSP_IN、ドメイン u_dsp_core/PD_DSP)
+<g class='nav' data-nav='ls|u_dsp_core/PD_DSP:LS_DSP_IN'><path d='M 809.2 687.0 L 833.2 694.0 L 809.2 701.0 Z' fill='#E4DDF7' stroke='#5B3FA0' stroke-width='1.2'/><text x='817.4' y='697.5' font-size='8' text-anchor='middle' font-weight='bold' fill='#5B3FA0' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >LS</text><title>レベルシフタ (UPF の set_level_shifter LS_DSP_IN、ドメイン u_dsp_core/PD_DSP)
 役割: 電圧の違うドメインの間を通る信号の電圧を変換します
       (0.90V → 0.72V)。
 対象: u_dsp_core の入力 clk
@@ -401,7 +401,7 @@ isolation セル ISO_DSP_OUT: 電源断のあいだ 0 に固定します
 置き場所: self (ドメインの中)
 ライブラリセル: LS_HL_X1
 形: 三角形 (LS)</title></g>
-<g class='nav' data-nav='ls|u_dsp_core/PD_DSP:LS_DSP_IN'><path d='M 689.0 705.0 L 713.0 712.0 L 689.0 719.0 Z' fill='#E4DDF7' stroke='#5B3FA0' stroke-width='1.2'/><text x='697.2' y='715.5' font-size='8' text-anchor='middle' font-weight='bold' fill='#5B3FA0' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >LS</text><title>レベルシフタ (UPF の set_level_shifter LS_DSP_IN、ドメイン u_dsp_core/PD_DSP)
+<g class='nav' data-nav='ls|u_dsp_core/PD_DSP:LS_DSP_IN'><path d='M 809.2 705.0 L 833.2 712.0 L 809.2 719.0 Z' fill='#E4DDF7' stroke='#5B3FA0' stroke-width='1.2'/><text x='817.4' y='715.5' font-size='8' text-anchor='middle' font-weight='bold' fill='#5B3FA0' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >LS</text><title>レベルシフタ (UPF の set_level_shifter LS_DSP_IN、ドメイン u_dsp_core/PD_DSP)
 役割: 電圧の違うドメインの間を通る信号の電圧を変換します
       (0.90V → 0.72V)。
 対象: u_dsp_core の入力 rst_n
@@ -409,7 +409,7 @@ isolation セル ISO_DSP_OUT: 電源断のあいだ 0 に固定します
 置き場所: self (ドメインの中)
 ライブラリセル: LS_HL_X1
 形: 三角形 (LS)</title></g>
-<g class='nav' data-nav='ls|u_dsp_core/PD_DSP:LS_DSP_IN'><path d='M 689.0 723.0 L 713.0 730.0 L 689.0 737.0 Z' fill='#E4DDF7' stroke='#5B3FA0' stroke-width='1.2'/><text x='697.2' y='733.5' font-size='8' text-anchor='middle' font-weight='bold' fill='#5B3FA0' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >LS</text><title>レベルシフタ (UPF の set_level_shifter LS_DSP_IN、ドメイン u_dsp_core/PD_DSP)
+<g class='nav' data-nav='ls|u_dsp_core/PD_DSP:LS_DSP_IN'><path d='M 809.2 723.0 L 833.2 730.0 L 809.2 737.0 Z' fill='#E4DDF7' stroke='#5B3FA0' stroke-width='1.2'/><text x='817.4' y='733.5' font-size='8' text-anchor='middle' font-weight='bold' fill='#5B3FA0' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >LS</text><title>レベルシフタ (UPF の set_level_shifter LS_DSP_IN、ドメイン u_dsp_core/PD_DSP)
 役割: 電圧の違うドメインの間を通る信号の電圧を変換します
       (0.90V → 0.72V)。
 対象: u_dsp_core の入力 isolate_DSP_CORE
@@ -417,7 +417,7 @@ isolation セル ISO_DSP_OUT: 電源断のあいだ 0 に固定します
 置き場所: self (ドメインの中)
 ライブラリセル: LS_HL_X1
 形: 三角形 (LS)</title></g>
-<g class='nav' data-nav='ls|u_dsp_core/PD_DSP:LS_DSP_IN'><path d='M 689.0 741.0 L 713.0 748.0 L 689.0 755.0 Z' fill='#E4DDF7' stroke='#5B3FA0' stroke-width='1.2'/><text x='697.2' y='751.5' font-size='8' text-anchor='middle' font-weight='bold' fill='#5B3FA0' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >LS</text><title>レベルシフタ (UPF の set_level_shifter LS_DSP_IN、ドメイン u_dsp_core/PD_DSP)
+<g class='nav' data-nav='ls|u_dsp_core/PD_DSP:LS_DSP_IN'><path d='M 809.2 741.0 L 833.2 748.0 L 809.2 755.0 Z' fill='#E4DDF7' stroke='#5B3FA0' stroke-width='1.2'/><text x='817.4' y='751.5' font-size='8' text-anchor='middle' font-weight='bold' fill='#5B3FA0' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >LS</text><title>レベルシフタ (UPF の set_level_shifter LS_DSP_IN、ドメイン u_dsp_core/PD_DSP)
 役割: 電圧の違うドメインの間を通る信号の電圧を変換します
       (0.90V → 0.72V)。
 対象: u_dsp_core の入力 ret_save
@@ -425,7 +425,7 @@ isolation セル ISO_DSP_OUT: 電源断のあいだ 0 に固定します
 置き場所: self (ドメインの中)
 ライブラリセル: LS_HL_X1
 形: 三角形 (LS)</title></g>
-<g class='nav' data-nav='ls|u_dsp_core/PD_DSP:LS_DSP_IN'><path d='M 689.0 759.0 L 713.0 766.0 L 689.0 773.0 Z' fill='#E4DDF7' stroke='#5B3FA0' stroke-width='1.2'/><text x='697.2' y='769.5' font-size='8' text-anchor='middle' font-weight='bold' fill='#5B3FA0' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >LS</text><title>レベルシフタ (UPF の set_level_shifter LS_DSP_IN、ドメイン u_dsp_core/PD_DSP)
+<g class='nav' data-nav='ls|u_dsp_core/PD_DSP:LS_DSP_IN'><path d='M 809.2 759.0 L 833.2 766.0 L 809.2 773.0 Z' fill='#E4DDF7' stroke='#5B3FA0' stroke-width='1.2'/><text x='817.4' y='769.5' font-size='8' text-anchor='middle' font-weight='bold' fill='#5B3FA0' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >LS</text><title>レベルシフタ (UPF の set_level_shifter LS_DSP_IN、ドメイン u_dsp_core/PD_DSP)
 役割: 電圧の違うドメインの間を通る信号の電圧を変換します
       (0.90V → 0.72V)。
 対象: u_dsp_core の入力 ret_restore
@@ -433,7 +433,7 @@ isolation セル ISO_DSP_OUT: 電源断のあいだ 0 に固定します
 置き場所: self (ドメインの中)
 ライブラリセル: LS_HL_X1
 形: 三角形 (LS)</title></g>
-<g class='nav' data-nav='ls|u_dsp_core/PD_DSP:LS_DSP_IN'><path d='M 689.0 777.0 L 713.0 784.0 L 689.0 791.0 Z' fill='#E4DDF7' stroke='#5B3FA0' stroke-width='1.2'/><text x='697.2' y='787.5' font-size='8' text-anchor='middle' font-weight='bold' fill='#5B3FA0' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >LS</text><title>レベルシフタ (UPF の set_level_shifter LS_DSP_IN、ドメイン u_dsp_core/PD_DSP)
+<g class='nav' data-nav='ls|u_dsp_core/PD_DSP:LS_DSP_IN'><path d='M 809.2 777.0 L 833.2 784.0 L 809.2 791.0 Z' fill='#E4DDF7' stroke='#5B3FA0' stroke-width='1.2'/><text x='817.4' y='787.5' font-size='8' text-anchor='middle' font-weight='bold' fill='#5B3FA0' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >LS</text><title>レベルシフタ (UPF の set_level_shifter LS_DSP_IN、ドメイン u_dsp_core/PD_DSP)
 役割: 電圧の違うドメインの間を通る信号の電圧を変換します
       (0.90V → 0.72V)。
 対象: u_dsp_core の入力 i_data
@@ -441,7 +441,7 @@ isolation セル ISO_DSP_OUT: 電源断のあいだ 0 に固定します
 置き場所: self (ドメインの中)
 ライブラリセル: LS_HL_X1
 形: 三角形 (LS)</title></g>
-<g class='nav' data-nav='ls|u_dsp_core/PD_DSP:LS_DSP_IN'><path d='M 689.0 795.0 L 713.0 802.0 L 689.0 809.0 Z' fill='#E4DDF7' stroke='#5B3FA0' stroke-width='1.2'/><text x='697.2' y='805.5' font-size='8' text-anchor='middle' font-weight='bold' fill='#5B3FA0' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >LS</text><title>レベルシフタ (UPF の set_level_shifter LS_DSP_IN、ドメイン u_dsp_core/PD_DSP)
+<g class='nav' data-nav='ls|u_dsp_core/PD_DSP:LS_DSP_IN'><path d='M 809.2 795.0 L 833.2 802.0 L 809.2 809.0 Z' fill='#E4DDF7' stroke='#5B3FA0' stroke-width='1.2'/><text x='817.4' y='805.5' font-size='8' text-anchor='middle' font-weight='bold' fill='#5B3FA0' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >LS</text><title>レベルシフタ (UPF の set_level_shifter LS_DSP_IN、ドメイン u_dsp_core/PD_DSP)
 役割: 電圧の違うドメインの間を通る信号の電圧を変換します
       (0.90V → 0.72V)。
 対象: u_dsp_core の入力 i_vld
@@ -449,7 +449,7 @@ isolation セル ISO_DSP_OUT: 電源断のあいだ 0 に固定します
 置き場所: self (ドメインの中)
 ライブラリセル: LS_HL_X1
 形: 三角形 (LS)</title></g>
-<g class='nav' data-nav='iso|u_dsp_core/PD_DSP:ISO_DSP_OUT'><path d='M 920.2 687.0 H 937.2 A 7.0 7.0 0 0 1 937.2 701.0 H 920.2 Z' fill='#FFFFFF' stroke='#B45F06' stroke-width='1.2' data-iso='u_dsp_core/PD_DSP:ISO_DSP_OUT'/><text x='930.3' y='697.5' font-size='8' text-anchor='middle' font-weight='bold' fill='#B45F06' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >0</text><title>isolation セル (UPF の set_isolation ISO_DSP_OUT、ドメイン u_dsp_core/PD_DSP)
+<g class='nav' data-nav='iso|u_dsp_core/PD_DSP:ISO_DSP_OUT'><path d='M 1040.4 687.0 H 1057.4 A 7.0 7.0 0 0 1 1057.4 701.0 H 1040.4 Z' fill='#FFFFFF' stroke='#B45F06' stroke-width='1.2' data-iso='u_dsp_core/PD_DSP:ISO_DSP_OUT'/><text x='1050.5' y='697.5' font-size='8' text-anchor='middle' font-weight='bold' fill='#B45F06' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >0</text><title>isolation セル (UPF の set_isolation ISO_DSP_OUT、ドメイン u_dsp_core/PD_DSP)
 役割: u_dsp_core/PD_DSP の電源が切れているあいだ、u_dsp_core の出力 dsp_data を 0 に固定し、
       電源の入っている側に不定値 (X) が伝わらないようにします。
 有効化: u_dsp_core/isolate_DSP_CORE が 1 (high) のとき
@@ -458,7 +458,7 @@ isolation セル ISO_DSP_OUT: 電源断のあいだ 0 に固定します
 ライブラリセル: ISO_AND_LV_X1
 形: D 字形 = 0 に固定 (AND 型)、丸い形 = 1 に固定 (OR 型)、四角 = latch / Z
 色: オレンジ = isolation が有効 (固定中)、白 = 無効 (信号はそのまま通る)</title></g>
-<g class='nav' data-nav='ls|u_dsp_core/PD_DSP:LS_DSP_OUT'><path d='M 952.2 687.0 L 976.2 694.0 L 952.2 701.0 Z' fill='#E4DDF7' stroke='#5B3FA0' stroke-width='1.2'/><text x='960.4' y='697.5' font-size='8' text-anchor='middle' font-weight='bold' fill='#5B3FA0' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >LS</text><title>レベルシフタ (UPF の set_level_shifter LS_DSP_OUT、ドメイン u_dsp_core/PD_DSP)
+<g class='nav' data-nav='ls|u_dsp_core/PD_DSP:LS_DSP_OUT'><path d='M 1072.4 687.0 L 1096.4 694.0 L 1072.4 701.0 Z' fill='#E4DDF7' stroke='#5B3FA0' stroke-width='1.2'/><text x='1080.6' y='697.5' font-size='8' text-anchor='middle' font-weight='bold' fill='#5B3FA0' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >LS</text><title>レベルシフタ (UPF の set_level_shifter LS_DSP_OUT、ドメイン u_dsp_core/PD_DSP)
 役割: 電圧の違うドメインの間を通る信号の電圧を変換します
       (0.72V → 0.90V)。
 対象: u_dsp_core の出力 dsp_data
@@ -466,7 +466,7 @@ isolation セル ISO_DSP_OUT: 電源断のあいだ 0 に固定します
 置き場所: parent (一つ上の階層)
 ライブラリセル: LS_LH_X1
 形: 三角形 (LS)</title></g>
-<g class='nav' data-nav='iso|u_dsp_core/PD_DSP:ISO_DSP_OUT'><path d='M 920.2 705.0 H 937.2 A 7.0 7.0 0 0 1 937.2 719.0 H 920.2 Z' fill='#FFFFFF' stroke='#B45F06' stroke-width='1.2' data-iso='u_dsp_core/PD_DSP:ISO_DSP_OUT'/><text x='930.3' y='715.5' font-size='8' text-anchor='middle' font-weight='bold' fill='#B45F06' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >0</text><title>isolation セル (UPF の set_isolation ISO_DSP_OUT、ドメイン u_dsp_core/PD_DSP)
+<g class='nav' data-nav='iso|u_dsp_core/PD_DSP:ISO_DSP_OUT'><path d='M 1040.4 705.0 H 1057.4 A 7.0 7.0 0 0 1 1057.4 719.0 H 1040.4 Z' fill='#FFFFFF' stroke='#B45F06' stroke-width='1.2' data-iso='u_dsp_core/PD_DSP:ISO_DSP_OUT'/><text x='1050.5' y='715.5' font-size='8' text-anchor='middle' font-weight='bold' fill='#B45F06' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >0</text><title>isolation セル (UPF の set_isolation ISO_DSP_OUT、ドメイン u_dsp_core/PD_DSP)
 役割: u_dsp_core/PD_DSP の電源が切れているあいだ、u_dsp_core の出力 dsp_vld を 0 に固定し、
       電源の入っている側に不定値 (X) が伝わらないようにします。
 有効化: u_dsp_core/isolate_DSP_CORE が 1 (high) のとき
@@ -475,7 +475,7 @@ isolation セル ISO_DSP_OUT: 電源断のあいだ 0 に固定します
 ライブラリセル: ISO_AND_LV_X1
 形: D 字形 = 0 に固定 (AND 型)、丸い形 = 1 に固定 (OR 型)、四角 = latch / Z
 色: オレンジ = isolation が有効 (固定中)、白 = 無効 (信号はそのまま通る)</title></g>
-<g class='nav' data-nav='ls|u_dsp_core/PD_DSP:LS_DSP_OUT'><path d='M 952.2 705.0 L 976.2 712.0 L 952.2 719.0 Z' fill='#E4DDF7' stroke='#5B3FA0' stroke-width='1.2'/><text x='960.4' y='715.5' font-size='8' text-anchor='middle' font-weight='bold' fill='#5B3FA0' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >LS</text><title>レベルシフタ (UPF の set_level_shifter LS_DSP_OUT、ドメイン u_dsp_core/PD_DSP)
+<g class='nav' data-nav='ls|u_dsp_core/PD_DSP:LS_DSP_OUT'><path d='M 1072.4 705.0 L 1096.4 712.0 L 1072.4 719.0 Z' fill='#E4DDF7' stroke='#5B3FA0' stroke-width='1.2'/><text x='1080.6' y='715.5' font-size='8' text-anchor='middle' font-weight='bold' fill='#5B3FA0' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >LS</text><title>レベルシフタ (UPF の set_level_shifter LS_DSP_OUT、ドメイン u_dsp_core/PD_DSP)
 役割: 電圧の違うドメインの間を通る信号の電圧を変換します
       (0.72V → 0.90V)。
 対象: u_dsp_core の出力 dsp_vld
@@ -483,5 +483,5 @@ isolation セル ISO_DSP_OUT: 電源断のあいだ 0 に固定します
 置き場所: parent (一つ上の階層)
 ライブラリセル: LS_LH_X1
 形: 三角形 (LS)</title></g>
-<text x='1415.6' y='16.0' font-size='11' text-anchor='end' font-weight='bold' fill='#B45F06' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >t = 1.15 us</text>
+<text x='1535.8' y='16.0' font-size='11' text-anchor='end' font-weight='bold' fill='#B45F06' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' >t = 1.15 us</text>
 </svg>

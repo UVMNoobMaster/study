@@ -2,7 +2,7 @@
 
 > Design Intent Viewer (`intentview` パッケージ) の UPF 用ビューアです。パッケージ全体 (インストール、ディレクトリ構成、テスト) は [README.md](README.md)、SDC 用のビューアは [SDCVIEW.md](SDCVIEW.md) を見てください。
 
-UPF (IEEE 1801) の電源設計意図を、OSS で表示できる波形データベース (VCD / FST / GHW) と組み合わせて可視化する Python アプリケーションです。
+UPF (IEEE 1801) の電源設計意図を、OSS で表示できる波形データベース (VCD / FST / GHW) や Cadence の波形 (Xcelium の SHM、Verisium Debug の VWDB) と組み合わせて可視化する Python アプリケーションです。
 
 - **電源 ON/OFF のグラフィカル表示**: UPF の power switch / supply / domain 定義と波形中の制御信号から、ドメイン毎の ON / OFF / RAMP 区間、isolation・retention の動作、PST 状態を時間軸で表示します。
 - **UPF で挿入されるセルの Schematic**: RTL の階層とポートを読み込み、`set_isolation` / `set_level_shifter` / `set_retention` / `create_power_switch` から論理合成で挿入されるセル (isolation cell, level shifter, retention, power switch) をモジュールのポート上に描画します。時刻カーソルを動かすと、OFF ドメインのグレー表示やクランプ中の isolation cell (オレンジ) が連動します。
@@ -64,7 +64,7 @@ flowchart LR
   subgraph IN["入力"]
     UPF["UPF<br/>design_rtl.upf<br/>(load_upf -scope)"]
     RTL["RTL<br/>*.sv / design_rtl.f"]
-    WAVE["波形<br/>VCD / FST / GHW"]
+    WAVE["波形<br/>VCD / FST / GHW<br/>Cadence SHM / VWDB"]
     CFG["session.json"]
   end
   subgraph CORE["upfview コア"]
@@ -142,6 +142,7 @@ Python 3.6 以上 (3.6.8 と 3.13 で動作確認)。Python 3.6 (RHEL 8 の標�
 |---|---|---|
 | PySide6-Essentials | GUI | GUI を使う場合 |
 | pywellen | VCD / FST / GHW の高速読み込み | 任意 (無ければ純 Python VCD + `fst2vcd`) |
+| Cadence の `simvisdbutil` / `vwdb2vcd` | SHM / VWDB を VCD に変換して読む | SHM / VWDB を使う場合 (Xcelium のインストール先の `tools/bin`。[README.md の 4 章](README.md#cadence-xcelium-の波形を使う)) |
 | pyslang | SystemVerilog の完全エラボレーション | 任意 (無ければ内蔵パーサ) |
 | wavedrom | WaveDrom JSON → SVG | 任意 |
 | tclsh または tkinter | UPF を実 Tcl で評価 | 任意 (無ければ内蔵 MiniTcl) |
@@ -194,6 +195,8 @@ upfview gui --upf design/ip/DUT_TOP/upf/design_rtl.upf \
 ```
 
 同じ設定を繰り返し使う場合は、GUI の File → Save session で JSON に保存し、次回から `-c` で開きます。
+
+`--wave` には Cadence Xcelium の SHM (`waves.shm` フォルダ、またはその中の `.trn`) や Verisium Debug の VWDB (`.vwdb` フォルダ) も指定できます ([ケース 14](#ケース-14-cadence-xcelium-の-shm--vwdb-を使う))。
 
 ### ケース 3: CI で電源シーケンスをチェックする
 
@@ -306,6 +309,39 @@ draw.io / SVG を下の階層まで描きたい場合: 同じ `--depth` で、�
 ```bash
 upfview report -c upfview_lp_demo.json --depth 2 --drawio doc/schematic_depth2.drawio --svg-dir doc/svg_depth2
 ```
+
+### ケース 14: Cadence Xcelium の SHM / VWDB を使う
+
+SHM / VWDB は形式が公開されていないため、Cadence に付属の `simvisdbutil` (SHM) / `vwdb2vcd` (VWDB) で一度 VCD にしてから読みます。変換した VCD はキャッシュに置き、波形が変わらない間は再利用します。ツールの探し方・設定 (`"wave_convert"`)・うまくいかないときの直し方は [README.md の 4 章「Cadence (Xcelium) の波形を使う」](README.md#cadence-xcelium-の波形を使う) にあります。
+
+自分の設計の SHM を GUI で見る場合:
+
+```bash
+upfview gui -c session.json --wave sim/waves.shm
+```
+
+CI でチェックする場合 (simvisdbutil が PATH に無いときはツールを指定):
+
+```bash
+upfview check -c session.json --wave sim/waves.shm --wave-convert simvisdbutil=$XCELIUM_HOME/tools/bin/simvisdbutil
+```
+
+サンプルを Xcelium で動かして見る場合:
+
+```bash
+cd examples/lp_demo/sim
+make xcelium_shm
+cd ..
+upfview gui -c upfview_lp_demo_xcelium.json
+```
+
+変換の結果 (使ったツール・コマンド・変換した VCD) を確かめる場合:
+
+```bash
+intentview wave examples/lp_demo/wave/lp_demo_xlm.shm
+```
+
+RTL シミュレーションの波形から電源の状態を再構成する点は、OSS のシミュレータの波形と同じです (UPF の低電力シミュレーション `-lps_1801` の結果を使う機能ではありません)。
 
 ---
 
@@ -714,6 +750,10 @@ upfview upf -c upfview_lp_demo.json --fail-on error                           # 
 
 *DSP_CORE を開いたところ。ブロック UPF の isolation (location self) はフレームの内側、上位 UPF の level shifter (inputs: self / outputs: parent) は内側と外側に描かれます。ポート名はフレームの外側 (入力は左、出力は右) に書き、内側の isolation / level shifter の記号や、中から出る線の名前と重ならないようにしています。右のパネルでは `LS_DSP_IN` の記述を開いており、適用された 7 ポートと、対象外のポートの理由が出ています。*
 
+![子インスタンスの無いモジュールの中](docs/images/gui_leaf_scope.png)
+
+*子インスタンスの無いモジュール (CPU_CORE) をダブルクリックで開いたところ。中にモジュールの箱が無いので、入力ポート (左) と出力ポート (右) から、その先がこのモジュールの中のロジックであることを表す短い点線と名前を出します。入力と出力の点線と名前は左右に分けて描き (1.0.0 ではフレームの中で重なっていました)、フレームは表題 (`CPU_CORE [u_cpu_core] {PD_CPU 0.90V}`) と中の名前をすべて囲む幅にします。UPF のオブジェクト (power switch の ack など) につながる紫のタグも、フレームの中 (入力ポートの右) に描きます。*
+
 | 操作 | 内容 |
 |---|---|
 | タイムラインをクリック / ドラッグ | 時刻カーソル移動 (Schematic が連動) |
@@ -1005,7 +1045,8 @@ UPF は Tcl として実行されるため、`set`, `foreach`, `if`, `proc`, `ex
   "upf_vars": {}, "upf_search_path": [], "bundle_buses": true, "extra_signals": [],
   "pseudo": "auto",
   "scenario": "",
-  "pseudo_options": {"step": "10ns", "ack_delay": "50ns", "pulse": "10ns", "hold": "200ns"}
+  "pseudo_options": {"step": "10ns", "ack_delay": "50ns", "pulse": "10ns", "hold": "200ns"},
+  "wave_convert": {}
 }
 ```
 
@@ -1014,6 +1055,7 @@ UPF は Tcl として実行されるため、`set`, `foreach`, `if`, `proc`, `ex
 | `pseudo` | `"auto"` (既定): `wave` が空なら疑似波形、`true`: 常に疑似波形、`false`: 疑似波形を使わない |
 | `scenario` | 疑似シナリオファイル (`.pseq`)。空なら自動シナリオ |
 | `pseudo_options` | 疑似波形の時間の前提 (`step` / `ack_delay` / `pulse` / `hold`、`auto_ack`) |
+| `wave_convert` | Cadence の SHM / VWDB を VCD にする設定: `simvisdbutil` / `vwdb2vcd` (ツールのパス)、`signals` (SHM から変換する信号だけ、"." でつないだフルパス)、`vwdb2vcd_args` (`"{db} -o {vcd}"` のようなひな形)、`simvisdbutil_args`、`cache_dir`、`timeout`、`max_cache`。コマンドでは `--wave-convert KEY=VALUE` |
 
 ---
 
@@ -1021,6 +1063,7 @@ UPF は Tcl として実行されるため、`set`, `foreach`, `if`, `proc`, `ex
 
 - **推定であり実ネットリストではありません**: セル位置は UPF と RTL 接続からの推定です。実際の挿入結果 (Genus 等のネットリスト) とは、ツール依存の `-location automatic` や最適化で異なる場合があります。
 - **UPF は電源シミュレーションしません**: OSS シミュレータは UPF を実行しないため、波形中の制御信号から状態を再構成します。OFF ドメインの値の破壊 (corruption) は表示しません。
+- **Cadence の SHM / VWDB**: Cadence の変換ツール (`simvisdbutil` / `vwdb2vcd`) が要ります。この環境には Cadence のツールが無いため、同じコマンドラインを受け付ける代わりのツールでテストしています。`vwdb2vcd` の引数は公開されていないため、よくある形を順に試します (合わないときは `vwdb2vcd_args` で指定)。
 - **retention 対象レジスタ**: 個々のフリップフロップではなく、インスタンス単位のバッジで表示します。
 - **内蔵 RTL パーサ**: generate のループは展開せず、`label[*]/inst` として 1 つにまとめます。完全なエラボレーションには pyslang を使ってください。
 - **MiniTcl**: Tcl 8.6 のよく使う部分集合です。namespace の完全なセマンティクス、`trace`、`interp` 等は未対応のため、複雑な Tcl では tclsh / tkinter を使ってください (自動選択では実 Tcl が優先されます)。
@@ -1045,7 +1088,7 @@ UPF は Tcl として実行されるため、`set`, `foreach`, `if`, `proc`, `ex
 | `pseudo/` | planner (制御値の求解・手順・経路探索), scenario (.pseq と自動シナリオ), wavedb (疑似波形 DB・VCD 出力) |
 | `report/` | html (深さごとの図と Depth − / + の切り替えを含む), wavedrom, upf_effect (`upfview upf` のテキスト / Markdown / JSON) |
 | `gui/` | app, upf_source (UPF の記述パネル)、help (ヘルプのウィンドウ。SDC と共通) |
-| 共通 | design (RTL), wave (波形), schematic (レイアウト、表示する階層の深さ Expansion と箱の中の図の埋め込み), render (SVG / draw.io), gui の schematic_view (階層 − / +、箱の ＋ / −) / timeline / panels (SDC Viewer と共用) |
+| 共通 | design (RTL), wave (波形。cadence は Cadence の SHM / VWDB を VCD にする変換とキャッシュ), schematic (レイアウト、表示する階層の深さ Expansion と箱の中の図の埋め込み), render (SVG / draw.io), gui の schematic_view (階層 − / +、箱の ＋ / −) / timeline / panels (SDC Viewer と共用) |
 
 ---
 
@@ -1054,13 +1097,15 @@ UPF は Tcl として実行されるため、`set`, `foreach`, `if`, `proc`, `ex
 - サンプル設計の説明 (ブロック図・端子表・WaveDrom・シミュレーション手順): [examples/lp_demo/README.md](examples/lp_demo/README.md)
 - テスト: `pytest -q tests` (パッケージ全体の件数は [README.md の 6 章](README.md#6-テスト))。UPF Power Viewer のテスト 49 件: UPF の記述の有効性 (Tcl の文の分割・未実行の分岐 / proc / エラー後を MiniTcl と tclsh で判定・strategy の優先順位と同順位エラー・`-update`・retention の優先順位・サンプルの各状態と時刻ごとの節・`--upf-var` での分岐切替・`upfview upf` の出力と終了コード・HTML の JavaScript 構文・GUI パネル)、ブロック図ズーム (縮小でタイムラインが広がる・最大高さ・Auto height・ショートカットの重複なし・HTML の Zoom バーと JavaScript 構文)、MiniTcl と実 tclsh の差分テスト、VCD/FST リーダ間の一致、正常波形で違反 0 件・バグ波形で 2 件、レイアウトの直交配線・重なり無し、CLI の終了コード、疑似波形の手順の順序・PST の正当経路・展開済みシナリオの再現性・バグ注入シナリオで 2 件・VCD 往復・PST の無い UPF / 直列スイッチ / エッジ retention / 入力 isolation / 部分 ON 状態・禁止遷移
 - ブロック図の階層の深さのテスト 11 件 (SDC Viewer と共通、`tests/test_hierarchy_depth.py`): 4 階層のテスト用 RTL と UPF (`tests/data/deep_hier.sv` / `deep_hier.upf`) とサンプルで、深さ 1 〜 4 と箱ごとの開閉について、開いた箱の中身が箱の中にある・縁のポートが箱のピンの高さ・外の配線が箱に入らない・配線と名前とセルが重ならないこと、isolation セルが箱の縁の内側へ移ること、開いた箱の帯に電源の状態 (OFF の斜線) が出ること、`--depth` の HTML / draw.io / SVG、GUI の操作
+- ブロック図の重なりのテスト 18 件 (SDC Viewer と共通、`tests/test_no_overlap.py`): 両サンプルのすべての階層 (子の無いモジュール・中身の無いモジュールを含む) を深さ 1 と最大で、電源ネットワーク図、4 階層のテスト用 RTL の深さ 1 〜 4、乱数で作った階層設計 12 個について、別のネットの配線・点線が重ならない、配線がモジュールの箱を通らない、名前が線・セル・箱・他の名前と重ならない、フレームが表題より狭くならず、中の線・名前・箱がフレームの外へ出ないこと。CPU_CORE の中で入力と出力の点線と名前が左右に分かれること、紫のタグがフレームの中にあること、画面のフォントがレイアウトの想定より広いときに文字を確保した幅に縮めること
+- Cadence の波形のテスト 20 件 (SDC Viewer と共通、`tests/test_cadence_wave.py`): Cadence の変換ツールの代わり (`tests/cadence_fakes.py`) で、SHM / VWDB の見分け、ツールを探す順、変換した VCD が元の VCD と同じ信号・値になること、キャッシュ、`signals`、ツールのメッセージの警告、vwdb2vcd の引数の形、サンプルの UPF のチェック結果が VCD と同じこと、`intentview wave`、GUI
 - 日本語の説明・表示のテスト 10 件 (SDC Viewer と共通、`tests/test_ja_hover.py`): スコープのポート名・スタブ・セルの文字が重ならない (全階層)、ポート名がフレームの外側、isolation セル / レベルシフタの説明と時刻の状態、SVG の title がすべて日本語、SVG ファイルと draw.io にはクリック操作を書かない、全記述の説明と理由の和訳、HTML の浮き出しとダブルクリック、時刻カーソルに追従する GUI のツールチップ
 
 ---
 
 ## 15. 根拠 (外部エビデンス) と生成物の対応表
 
-日本語の説明 (マウスを合わせたときの表示) と、ブロック図の階層の深さ (箱の中に下の階層を描く) の根拠 (Qt のツールチップ、SVG の title、draw.io の tooltip、入れ子のグラフのレイアウト、ドッグレッグ配線など) は、SDC Viewer と共通なので [README.md の 7 章](README.md#7-根拠-外部エビデンス-と生成物の対応表) にまとめています。
+日本語の説明 (マウスを合わせたときの表示)、ブロック図の階層の深さ (箱の中に下の階層を描く)、Cadence の波形 (SHM / VWDB) の根拠 (Qt のツールチップ、SVG の title、draw.io の tooltip、入れ子のグラフのレイアウト、ドッグレッグ配線、simvisdbutil、Xcelium の Tcl など) は、SDC Viewer と共通なので [README.md の 7 章](README.md#7-根拠-外部エビデンス-と生成物の対応表) にまとめています。
 
 | 外部エビデンス | 参照した内容 | 生成物の該当箇所 |
 |---|---|---|

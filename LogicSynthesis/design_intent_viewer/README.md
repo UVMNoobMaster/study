@@ -1,6 +1,6 @@
 # Design Intent Viewer (intentview)
 
-設計意図 (design intent) を書いたファイルを、RTL と OSS で表示できる波形 (VCD / FST / GHW) と組み合わせて「読める・見える・チェックできる・どの記述が効いているか分かる」ようにする Python のビューア集です。今は次の 2 つのビューアが入っていて、RTL の読み込み・波形リーダ・ブロック図・タイムライン・記述の状態の表示を共用しています。
+設計意図 (design intent) を書いたファイルを、RTL とシミュレーションの波形 (OSS の VCD / FST / GHW、Cadence の SHM / VWDB) と組み合わせて「読める・見える・チェックできる・どの記述が効いているか分かる」ようにする Python のビューア集です。今は次の 2 つのビューアが入っていて、RTL の読み込み・波形リーダ・ブロック図・タイムライン・記述の状態の表示を共用しています。
 
 | ビューア | 対象の設計意図 | コマンド | 説明書 | サンプル |
 |---|---|---|---|---|
@@ -40,6 +40,7 @@
 | 見える | 電源 ON / OFF・RAMP のタイムライン、isolation / level shifter / retention / power switch をポート上に描いたブロック図 | クロックごとに色分けした配線、`IN` / `OUT` / `FP` / `MCn` / `=0` / `CDC` のタグ、理想クロック波形と setup / hold の矢印 |
 | チェックできる | 波形 (または疑似波形) で isolation・retention の手順違反、PST に無い状態など | 未制約ポート、クロックの届かないレジスタ、タイミング検証が残っているクロック乗り換え、hold を戻していない multicycle、波形とのクロック周期・case analysis の食い違い |
 | どの記述が効いているか | strategy の優先順位 (IEEE 1801) でポートごとの勝ち負け、時刻カーソルの位置で効いている節 | 例外の優先順位 (クロックグループ > false path > max / min > multicycle) でパスごとの決定 |
+| 波形 | VCD / FST / GHW (OSS のシミュレータ)、Cadence Xcelium / SimVision の SHM、Verisium Debug の VWDB。SHM / VWDB は Cadence に付属の変換ツール (simvisdbutil / vwdb2vcd) で一度 VCD にしてキャッシュし、2 回目からは変換しない ([4 章](#cadence-xcelium-の波形を使う)) | 同じ |
 | 波形が無いとき | UPF + RTL から疑似波形を作って確認 | 理想クロック波形だけで確認 |
 | GUI の表示 | 日本語 (メニュー・ツールバー・パネル・記述の詳細と理由・ポートごとの strategy の決定・チェック結果・シナリオ・カバレッジ・ヘルプ) | 日本語 (メニュー・ツールバー・パネル・記述の詳細と理由・パス / ポート / クロックの表・チェック結果・ヘルプ) |
 | 設定値の決め方 | - | ヘルプ (F1) に SDC のコマンドごとの「何を決めるか・決め方 (式)・例・確かめること・根拠」。記述を選ぶと、チップの中に使える時間 (周期 − 入出力ディレイ − uncertainty)、周期に対する割合、multicycle の結果の setup / hold などを計算して表示。HTML レポートにも同じ説明 |
@@ -54,7 +55,7 @@
 flowchart TB
   subgraph COMMON["共用の部品 (intentview/)"]
     DESIGN["design/<br/>RTL の階層とポート<br/>(pyslang / 内蔵パーサ)"]
-    WAVE["wave/<br/>VCD / FST / GHW リーダ"]
+    WAVE["wave/<br/>VCD / FST / GHW リーダ<br/>Cadence SHM / VWDB → VCD"]
     SCH["schematic/ + render/<br/>ブロック図のレイアウト<br/>SVG / draw.io"]
     GUI["gui/<br/>ブロック図ビュー・タイムライン・<br/>記述の状態パネル"]
     EFF["power/effect.py<br/>記述の状態の表示 (EffectReport)"]
@@ -183,6 +184,91 @@ pip install -e ".[all]"
 
 インストールすると `intentview`、`upfview`、`sdcview` の 3 つのコマンドが使えます。
 
+### 画面が英語のまま、タイトルが「UPF Power Viewer 1.0.0」のままの場合
+
+以前の版 (パッケージ名 upfview) が起動しています。今の版はメニューが日本語で、ウィンドウのタイトルに今の版数 (この説明書の時点で 1.4.1) が出ます。1.0.0 では、子インスタンスの無いモジュール (例: `u_cpu_core`) の中を開くと、入力と出力の点線と名前が狭いフレームの中で重なっていました。今の版では入力を左、出力を右に分けて描きます ([UPFVIEW.md の 7 章](UPFVIEW.md#7-gui-の操作と見方))。
+
+```mermaid
+flowchart TD
+  S["タイトルが UPF Power Viewer 1.0.0<br/>メニューが英語"] --> V["intentview --version"]
+  V -->|"command not found"| N["今の版が入っていない"]
+  V -->|"版数と場所だけ"| P["今の版は入っている<br/>upfview が別の Python / PATH の<br/>古い版を起動している"]
+  V -->|"注意: 以前の版も入っています"| O["古い版が残っている"]
+  N --> R["design_intent_viewer で<br/>pip install -e #quot;.[all]#quot;"]
+  O --> U["pip uninstall upfview"] --> R
+  P --> W["which upfview で起動するファイルを確かめ、<br/>その Python の pip で upfview を外す"] --> R
+```
+
+まず、どの版が入っているかを確かめます。
+
+```bash
+intentview --version
+```
+
+| 出力 | 意味 |
+|---|---|
+| `intentview: command not found` | 今の版が入っていない (下の「入れ直す」へ) |
+| `intentview 1.4.1 (upfview, sdcview)` と `場所: .../intentview` | 今の版が入っている。場所が使いたいフォルダか確かめる |
+| 上に続けて「注意: 以前の版 (パッケージ名 upfview) も入っています」 | 古い版も残っている。`upfview` コマンドが古い版を起動することがある (下の「入れ直す」へ) |
+
+`upfview` / `sdcview` コマンドも、古い版が残っていると起動のたびに同じ注意を出します。
+
+#### 入れ直す (pip で入れていた場合)
+
+```bash
+pip uninstall upfview
+cd design_intent_viewer
+pip install -e ".[all]"
+```
+
+#### 入れ直す (Python 3.6 に --user で入れていた場合)
+
+```bash
+python3.6 -m pip uninstall upfview
+cd design_intent_viewer
+python3.6 -m pip install --user ".[gui]"
+```
+
+#### intentview は今の版なのに、upfview コマンドが古い版を起動する場合
+
+`upfview` コマンドが、別の Python (または PATH の前にある別の場所) に入った古い版を指しています。起動するファイルと、その 1 行目 (`#!`) の Python を確かめます。
+
+```bash
+which upfview
+head -1 "$(which upfview)"
+```
+
+1 行目に出た Python の pip で古い版を外し、シェルが覚えているコマンドの場所を消します (例は 1 行目が `#!/usr/bin/python3` のとき)。
+
+```bash
+/usr/bin/python3 -m pip uninstall upfview
+hash -r
+```
+
+#### pip uninstall の後も、which upfview が古いファイルを指す場合
+
+`python setup.py develop` で入れた版のコマンド (ラッパースクリプト) は pip では消えません。まず中身を見ます。
+
+```bash
+cat "$(which upfview)"
+```
+
+`intentview` の文字が無ければ古い版のファイルです。そのときだけ削除して、シェルが覚えている場所を消します (`sdcview` も同じ)。
+
+```bash
+rm "$(which upfview)"
+hash -r
+```
+
+#### 古いフォルダの中で python -m upfview を実行していた場合
+
+インストールしていないので外すものはありません。新しいフォルダから起動します。
+
+```bash
+cd design_intent_viewer
+python -m intentview upf gui -c examples/lp_demo/upfview_lp_demo.json
+```
+
 ### Python 3.6 (RHEL 8 の標準の python3) で使う場合
 
 RHEL 8 の python3 (3.6.8) で動きます。GUI 以外の結果 (HTML レポート・draw.io・SVG・チェック) は、同じバックエンドなら 3.13 と同じファイルになります (下の確認結果)。違いは次のとおりです。
@@ -225,7 +311,7 @@ PYTHONPATH=$PWD python3.6 -m intentview upf --help
 
 | 確認したこと | 結果 |
 |---|---|
-| テスト (pytest 7.0.1) | 96 件が通り、2 件 (pyslang・pywellen との比較) はスキップ |
+| テスト (pytest 7.0.1) | 135 件が通り、2 件 (pyslang・pywellen との比較) はスキップ |
 | UPF / SDC の HTML レポート、draw.io、SVG、`sdcview check` の出力 (`--depth` で下の階層まで描いたものを含む) | 同じバックエンド (tclsh・内蔵 RTL パーサ・純 Python VCD) なら Python 3.13 とバイト単位で同じ (HTML は生成日時の行を除く) |
 | GUI (PySide6 6.3.2) | 両ビューアが起動し、日本語の表示・ヘルプ・値の決め方・ツールチップ・ブロック図の階層 − / + と箱の ＋ / − が 3.13 と同じように動く (テストとスクリーンショット) |
 | `pip install .` (RHEL 8 の pip 9.0.3 + setuptools 39.2) | 入る (dataclasses も入る)。PySide6 6.3 は pip を 21.3.1 に上げると入る |
@@ -290,6 +376,112 @@ upfview report -c examples/lp_demo/upfview_lp_demo.json --depth 2 --drawio schem
 
 詳しくは [UPFVIEW.md の 7.4 節](UPFVIEW.md#74-下の階層まで表示する-階層の深さ) にあります。
 
+### Cadence (Xcelium) の波形を使う
+
+Xcelium / SimVision の **SHM** (`waves.shm` フォルダの `.trn` / `.dsn`) と Verisium Debug の **VWDB** (`*.vwdb` フォルダ) も、VCD / FST と同じように `--wave`、セッションファイルの `"wave"`、GUI の「波形を開く」で読めます。どちらも形式が公開されていないため、Cadence のインストールに付属の変換ツールで一度 VCD にしてから読みます (7 章の根拠)。UPF Power Viewer と SDC Viewer のどちらも同じです。
+
+```mermaid
+flowchart LR
+  SHM["waves.shm<br/>(.trn + .dsn)"] -->|"simvisdbutil DB -vcd -output OUT -overwrite<br/>(-signal 名前 ...)"| VCD["VCD<br/>(キャッシュ)"]
+  VWDB["waves.vwdb"] -->|"vwdb2vcd<br/>(引数は自動で試すか指定)"| VCD
+  VCD --> R["VCD リーダ<br/>(pywellen / 純 Python)"]
+  R --> V["UPF Power Viewer / SDC Viewer<br/>(GUI・check・report)"]
+  K["~/.cache/intentview/waves"] -.->|"波形のファイルが変わらない間は<br/>変換せずに再利用"| VCD
+```
+
+| 項目 | 内容 |
+|---|---|
+| 読める形 | `.shm` フォルダ、その中の `.trn` / `.dsn`、`.vwdb` フォルダ (その中のファイルでも可)、`.vwdb` だけが入った `.shm` フォルダ |
+| 使うツール | SHM は `simvisdbutil`、VWDB は `vwdb2vcd` (Xcelium のインストール先の `tools/bin`) |
+| ツールを探す順 | 設定の `"wave_convert"` → 環境変数 `INTENTVIEW_SIMVISDBUTIL` / `INTENTVIEW_VWDB2VCD` → PATH → `$XCELIUM_HOME` / `$XLM_ROOT` / `$CDS_INST_DIR` / `$VERISIUM_DEBUG_ROOT` / `$VERISIUM_DEBUG_HOME` の `tools/bin` → `xrun` の場所 |
+| 変換した VCD | `~/.cache/intentview/waves` (環境変数 `INTENTVIEW_CACHE` で変更)。波形のファイルの名前・大きさ・更新時刻が同じ間は再利用します。新しいものから 8 個を残します |
+| 設定 `"wave_convert"` | `simvisdbutil` / `vwdb2vcd` (ツールのパス)、`signals` (SHM から変換する信号だけ)、`vwdb2vcd_args` (vwdb2vcd の引数のひな形)、`simvisdbutil_args` (追加の引数)、`cache_dir`、`timeout` (秒)、`max_cache` |
+
+#### Xcelium のある計算機で SHM をそのまま開く場合
+
+```bash
+upfview gui -c session.json --wave sim/waves.shm
+```
+
+GUI では、ファイル > 波形を開く で `.shm` の中の `.trn` を選ぶか、ファイル > Cadence の波形フォルダを開く で `waves.shm` を選びます。初回は変換に時間がかかり、2 回目からは変換済みの VCD を使います。
+
+#### サンプルを Xcelium で動かす場合
+
+```bash
+cd examples/lp_demo/sim
+make xcelium_shm
+cd ..
+upfview gui -c upfview_lp_demo_xcelium.json
+```
+
+`make xcelium_shm` は、Tcl (`sim/xcelium_shm.tcl`) の `database -open -shm` と `probe -create` でテストベンチ全体を `wave/lp_demo_xlm.shm` に書きます (テストベンチの `$dumpvars` は `+NOVCD` で止めます)。バグ入りのシナリオは `make xcelium_shm XRUN_ARGS=+BUG` です。SDC のサンプルも同じで、`examples/sdc_demo/sim` で `make xcelium_shm` のあと、`examples/sdc_demo` で `sdcview gui -c sdcview_xcelium.json` です。
+
+#### simvisdbutil が PATH に無い場合
+
+Xcelium のインストール先を環境変数で教える場合:
+
+```bash
+export XCELIUM_HOME=/tools/cadence/XCELIUM2409
+```
+
+ツールを環境変数で直接指定する場合:
+
+```bash
+export INTENTVIEW_SIMVISDBUTIL=/tools/cadence/XCELIUM2409/tools/bin/simvisdbutil
+```
+
+コマンドで指定する場合:
+
+```bash
+upfview check -c session.json --wave sim/waves.shm --wave-convert simvisdbutil=/tools/cadence/XCELIUM2409/tools/bin/simvisdbutil
+```
+
+セッションファイルに書く場合:
+
+```json
+"wave_convert": {"simvisdbutil": "/tools/cadence/XCELIUM2409/tools/bin/simvisdbutil"}
+```
+
+#### VWDB (Verisium Debug) を開く場合
+
+```bash
+upfview gui -c session.json --wave sim/waves.vwdb
+```
+
+`vwdb2vcd` の引数は公開されていないため、よくある形 (`DB -output OUT`、`DB -o OUT`、`-vwdb DB -vcd OUT` など) を順に試し、VCD を書き出せた形を覚えます。どれも合わないときは、試したコマンドと `vwdb2vcd -help` の出力が表示されるので、それを見て引数のひな形を指定します (`{db}` が VWDB、`{vcd}` が書き出す VCD に置き換わります)。
+
+```bash
+upfview gui -c session.json --wave sim/waves.vwdb --wave-convert "vwdb2vcd_args={db} -o {vcd}"
+```
+
+#### 大きな SHM を速く読みたい場合
+
+ビューアで使う信号だけを変換します。名前は波形の階層を "." でつないだフルパスです。
+
+```json
+"wave_convert": {"signals": ["tb_lp_demo.u_lp_demo.u_pmu.cpu_pwr_on", "tb_lp_demo.u_lp_demo.isolate_CPU_CORE"]}
+```
+
+#### Cadence のツールが無い計算機で見る場合
+
+Xcelium で VCD も書き出すか (サンプルでは `make xcelium_vcd` = Tcl の `database -open -vcd`)、Xcelium のある計算機で変換した VCD を持っていきます。
+
+```bash
+intentview wave sim/waves.shm --vcd waves.vcd
+```
+
+#### 変換の結果を確かめる場合
+
+使ったツール・コマンド・変換した VCD・信号の数を表示します (`--no-cache` で変換し直し、`--list` で信号の名前の一覧)。
+
+```bash
+intentview wave sim/waves.shm
+```
+
+変換できないときは、理由と直し方 (ツールの場所の指定のしかたなど) を GUI では別の画面に、CLI では標準エラーに出します。変換はできたがツールがメッセージ (`*E,` など) を出したときは、チェック結果に `WAVE_CONVERT` の警告として出します。
+
+> この環境には Cadence のツールが無いため、変換は同じコマンドラインを受け付ける代わりのツール (`tests/cadence_fakes.py`) でテストしています。`simvisdbutil` のコマンドラインは Cadence のフォーラムなどの例 (7 章) に合わせています。
+
 ### CI で UPF をチェックする (error があれば終了コード 1)
 
 ```bash
@@ -325,24 +517,24 @@ design_intent_viewer/
 ├── setup.py / pyproject.toml     ビルドの設定 (setup.py は PEP 517 に対応していない古い pip 用)
 ├── requirements.txt              任意依存のまとめ
 ├── intentview/                   Python パッケージ (Design Intent Viewer)
-│   ├── cli.py                    intentview コマンド (upf / sdc に振り分け)
+│   ├── cli.py                    intentview コマンド (upf / sdc / wave に振り分け)
 │   ├── upf/                      UPF: cli (upfview コマンド), tcllist, minitcl (内蔵 Tcl), backends (tkinter / tclsh / mini), model, builder, source (UPF ソースの文の分割)
 │   ├── sdc/                      SDC: cli (sdcview コマンド), rtlgraph (RTL のレジスタ・依存), objects (オブジェクト表・問い合わせ), tcleval (Tcl 評価), model, builder, clocks (波形・関係), analysis (伝搬・優先順位・チェック), effect, schematic, session
 │   ├── session.py                UPF: 入力一式の読み込み (波形 or 疑似波形) とビュー生成
 │   ├── power/                    UPF: supply (電源網), expr (UPF 論理式), signals, analyzer (時間解析), cells (セル推定・strategy の優先順位), coverage, effect (記述の有効性。SDC も表示部品を共用)
 │   ├── pseudo/                   UPF: planner (手順・経路探索), scenario (.pseq), wavedb (疑似波形 DB・VCD 出力)
 │   ├── design/                   共通: model (+ .f パーサ), verilog (内蔵パーサ), slang_loader (pyslang)
-│   ├── wave/                     共通: base, vcd (純 Python), wellen (pywellen), fst2vcd 変換
+│   ├── wave/                     共通: base, vcd (純 Python), wellen (pywellen), fst2vcd 変換, cadence (Cadence SHM / VWDB → VCD の変換とキャッシュ), cli (intentview wave)
 │   ├── schematic/                共通: layout (階層レイアウト・配線・箱の中の図の埋め込み), build (スコープ / 電源網ビュー、表示する階層の深さ)
 │   ├── render/                   共通: style, svg, drawio
 │   ├── ja/                       共通: 日本語の説明 — commands (コマンドとオプションの意味), reasons (状態の理由の和訳), statements (記述), schematic (ブロック図の部品), timeline (タイムチャートの行), findings (チェックのメッセージ), gui (GUI の表・詳細の文), help (ヘルプ), sdc_guide (SDC の設定値の決め方)
 │   ├── report/                   html, wavedrom, upf_effect (UPF)、sdc_text, sdc_html (SDC)
-│   └── gui/                      app, upf_source (UPF)、sdc_app (SDC)、schematic_view, timeline, panels, help (共通)
+│   └── gui/                      app, upf_source (UPF)、sdc_app (SDC)、schematic_view, timeline, panels, help, wavefile (波形・Cadence のフォルダを開く) (共通)
 ├── examples/
-│   ├── lp_demo/                  UPF のサンプル (RTL / 階層 UPF / TB / 波形 / 疑似シナリオ / ドキュメント)
-│   └── sdc_demo/                 SDC のサンプル (RTL / SDC 3 ファイル / TB / 正常・バグ注入波形 / ドキュメント)
+│   ├── lp_demo/                  UPF のサンプル (RTL / 階層 UPF / TB / 波形 / 疑似シナリオ / ドキュメント / Xcelium の Tcl)
+│   └── sdc_demo/                 SDC のサンプル (RTL / SDC 3 ファイル / TB / 正常・バグ注入波形 / ドキュメント / Xcelium の Tcl)
 ├── docs/images/                  説明書用のスクリーンショット
-└── tests/                        pytest (tests/data/deep_hier.sv / .upf は 4 階層のテスト用の RTL と UPF)
+└── tests/                        pytest (tests/data/deep_hier.sv / .upf は 4 階層のテスト用の RTL と UPF、cadence_fakes.py は Cadence の変換ツールの代わり)
 ```
 
 ---
@@ -354,12 +546,12 @@ cd design_intent_viewer
 pytest -q tests
 ```
 
-全 98 件です。Python 3.6.8 (PySide6 6.3.2) でも全部実行し、96 件が通り、2 件 (pyslang・pywellen との比較) は 3.6 では入らないパッケージのためスキップされます。
+全 137 件です。Python 3.6.8 (PySide6 6.3.2) でも全部実行し、135 件が通り、2 件 (pyslang・pywellen との比較) は 3.6 では入らないパッケージのためスキップされます。
 
 | Python | 結果 |
 |---|---|
-| 3.13 (PySide6 6.12) | 98 件すべて通る |
-| 3.6.8 (PySide6 6.3.2) | 96 件が通り、2 件スキップ |
+| 3.13 (PySide6 6.12) | 137 件すべて通る |
+| 3.6.8 (PySide6 6.3.2) | 135 件が通り、2 件スキップ |
 
 | 対象 | 件数 | 内容 |
 |---|---:|---|
@@ -368,8 +560,10 @@ pytest -q tests
 | 日本語の説明・表示 (`tests/test_ja_hover.py`) | 10 | スコープのポート名・スタブ・セルの文字が重ならない (UPF / SDC の全階層)、isolation セル / レベルシフタの説明、SVG の title がすべて日本語、SVG ファイルと draw.io には GUI の操作 (クリック) を書かない、UPF / SDC の全記述の説明と理由の和訳、HTML の浮き出し、タイムチャートのクロックのクリックで SDC のクロックを強調 (GUI)、時刻カーソルに追従するツールチップ (GUI) |
 | GUI の日本語化・SDC の設定値の決め方 (`tests/test_ja_gui.py`) | 9 | サンプルのチェック結果がすべて日本語、ポートの決定・パスの決定・状態のタグの和訳、両ビューアの GUI (メニュー・ツールバー・ドック・タブ・表の見出し・ラベル・ボタン) に日本語でない文が無い、記述の詳細の日本語、ガイドの全項目に式・例・根拠がある、記述ごとの計算 (例: 5 − 1.5 − 0.2 = 3.3 ns)、RTL なしの SDC、F1 / 「値の決め方」 / 詳細のリンクでヘルプの該当項目を開く、ポートの表のツールチップ、HTML レポートのガイド |
 | ブロック図の階層の深さ (`tests/test_hierarchy_depth.py`) | 11 | 深さ・箱ごとの開閉の規則 (4 階層のテスト用 RTL: AXI のまとめ・定数・ブラックボックス・inout・generate を含む)、深さ 1 はいままでと同じ図、開いた箱の決まり (中身が箱の中・タイトルの帯の下にある、縁のポートが箱のピンと同じ高さ、外の配線が箱に入らない、配線・名前・セルが重ならない) を深さ 1 〜 4 とサンプル (UPF / SDC) で確認、isolation セル (テスト用 UPF の `-location self`) や SDC のタグが箱の縁の内側へ移る、開いた箱の帯の電源の状態、ツールチップ、SVG / draw.io、`--depth` (HTML の切り替え)、GUI の 階層 − / + / すべて展開 / 1 階層・箱の ＋ / −・右クリック・大きすぎる図を表示しない |
+| ブロック図の重なり (`tests/test_no_overlap.py`) | 18 | UPF / SDC の両サンプルのすべての階層 (子インスタンスの無いモジュール・中身の無いモジュールを含む) を深さ 1 と最大で、電源ネットワーク図、4 階層のテスト用 RTL の深さ 1 〜 4、乱数で作った階層設計 12 個 (AXI のまとめ・定数・未接続・inout を含む) について、別のネットの配線・点線が重ならない、配線がモジュールの箱を通らない、名前が線・セル・箱・他の名前と重ならない、フレームが表題より狭くならず、中の線・名前・箱がフレームから出ない。CPU_CORE の中で入力と出力が左右に分かれる、UPF の紫のタグがフレームの中、画面のフォントが広いときに文字を確保した幅に縮める (GUI) |
+| Cadence の波形 (`tests/test_cadence_wave.py`) | 20 | SHM / VWDB の見分け (`.shm`・`.trn` / `.dsn`・SST2 の対・`.vwdb` とその中・`.vwdb` だけの `.shm`)、ツールを探す順 (設定 → 環境変数 → PATH → `$XCELIUM_HOME` などの `tools/bin` → `xrun` の場所)、見つからないときの説明、SHM を変換して VCD と同じ信号・値・終了時刻 (pywellen / 純 Python)、キャッシュ (変わらない間は変換しない・変わったら変換し直す・新しい順に残す)、`signals` で一部だけ、ツールが `*E` を出して 0 で終わるときの警告とエラー、VCD を書いたが終了コードが 0 でないときの警告、止まった変換の残りを消す、途中まで書いた VCD を残さない、vwdb2vcd の引数の形を試して覚える・指定する・合わないときにヘルプを出す、UPF / SDC のセッションで VCD と同じチェック結果、セッションファイルの保存、`intentview wave` と `--wave-convert`、GUI (フォルダを開く・`.trn` を開く・読めないときの画面)、ヘルプ |
 | Python 3.6 対応 (`tests/test_py36_compat.py`) | 4 | パッケージに Python 3.7 以降の API (`capture_output` など) と構文 (`:=` など) が無い、setup.cfg が 3.6 に対応 (python_requires、dataclasses、PySide6 6.3)、LANG=C 相当の ASCII 出力でも日本語を UTF-8 で出す |
-| 共通 | 1 | `intentview` コマンドと `python -m intentview.upf` / `python -m intentview.sdc` の起動 |
+| 共通 | 2 | `intentview` コマンドと `python -m intentview.upf` / `python -m intentview.sdc` の起動、以前の版 (パッケージ名 upfview) が残っているときの注意と `intentview --version` の場所の表示 |
 
 ---
 
@@ -419,6 +613,33 @@ pytest -q tests
 | [特許 US6477693: チャネル配線の縦制約グラフ](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/6477693) | 縦制約グラフに循環があれば、トラックを決める前にドッグレッグで取り除く (Deutsch, "A dogleg channel router", DAC 1976) | 同上 (`_assign_tracks`: 先に置く配線が決まらないときに `_dogleg`) |
 | [Qt: QAction (text / iconText)](https://doc.qt.io/qt-6/qaction.html) | iconText はツールボタンの表示、text はメニューの項目の表示 | `intentview/gui/schematic_view.py` (階層の 4 つの操作: バーのボタンは −、+、すべて展開、1 階層、表示(&V) メニューは「1 階層深く (箱の中を描く)」など。同じアクションを両方で使う) |
 | [Qt: QGraphicsView (alignment / sceneRect / centerOn)](https://doc.qt.io/qt-6/qgraphicsview.html) | 図の全体が見えているときは alignment (既定は中央) で置かれる。sceneRect はスクロールで動ける範囲。centerOn はその点を中央に表示する | `schematic_view.py` (`keep_in_place`: 箱を開閉したあと、sceneRect を見えていた範囲まで広げてから centerOn し、その箱を画面の同じ位置に残す) |
+
+**ブロック図の重なりの修正と、以前の版が起動していないかの確認** (1.4.1) の根拠です。
+
+| 外部エビデンス | 参照した内容 | 生成物の該当箇所 |
+|---|---|---|
+| [Qt: QTransform (fromScale)](https://doc.qt.io/qt-6/qtransform.html) | `fromScale(sx, sy)` で拡大・縮小の変換を作り、アイテムに設定できる | `intentview/gui/schematic_view.py` (`_text(..., max_w)`: 画面のフォントがレイアウトの想定より広く、文字がレイアウトで確保した幅を超えるときだけ、横方向に縮めて重ならないようにする) |
+| [Python: importlib (find_spec)](https://docs.python.org/3/library/importlib.html) | モジュールを読み込まずに、見つかる場所 (spec) を調べる。見つからなければ None | `intentview/__init__.py` (`old_install_note()`: 以前の版のパッケージ `upfview` が読み込める場所にあれば、その場所と外し方を出す)、`intentview --version` |
+| [PyPA: Entry points specification (console_scripts)](https://packaging.python.org/specifications/entry-points/) | pip などのインストーラは console_scripts のエントリポイントごとにコマンドのラッパーを作り、エントリポイントの名前がコマンド名になる | 3 章「画面が英語のまま…」(同じコマンド名 `upfview` を古い版と今の版が作るため、後から入れた方・PATH の前にある方が起動する) |
+| [pip uninstall](https://pip.pypa.io/en/latest/cli/pip_uninstall/) | ほとんどのパッケージを外せる。例外は `python setup.py install` で入れた純 distutils のパッケージと、`python setup.py develop` で入れたラッパースクリプト | 同上 (`pip uninstall upfview`、外した後も残ったコマンドのファイルを消す手順) |
+| [POSIX: hash](https://www.man7.org/linux/man-pages/man1/hash.1p.html) | `hash -r` でシェルが覚えているコマンドの場所をすべて忘れる | 同上 (`hash -r`) |
+
+**Cadence の波形 (SHM / VWDB)** (1.5.0) の根拠です。
+
+| 外部エビデンス | 参照した内容 | 生成物の該当箇所 |
+|---|---|---|
+| [The CAD Forums: SST2 specification](https://www.thecadforums.com/threads/sst2-specification.36519/) | SST2 (SHM) の形式は非公開で、仕様は出ていない | `intentview/wave/cadence.py` (自前では読まず、Cadence の変換ツールで VCD にする)、4 章「Cadence (Xcelium) の波形を使う」 |
+| [Cadence Community: print to text file](https://community.cadence.com/cadence_technology_forums/f/functional-verification/9493/print-to-text-file) | SST2 のデータベースから VCD を書き出すのは `simvisdbutil` (`-vcd`、`-range`) | `cadence.py` (`to_vcd`: SHM は simvisdbutil) |
+| [bknpk: GTKWave と SimVision (simvisdbutil の例)](http://bknpk.dynu.com/my_web/wave_util/gtk_simvision.html) | `simvisdbutil -vcd -OUTPUT gtk.vcd -OVERWRITE ncsim.shm/ncsim.trn -signal 名前 ...` で、必要な信号だけの VCD にできる | `cadence.py` (`DB -vcd -output OUT -overwrite`、`signals` の設定を `-signal` に) |
+| [EDAboard: RTL → VCD (NCSIM)](https://www.edaboard.com/threads/problem-simulation-rtl-vcd-file-using-ncsim.143097/) | `simvisdbutil ../wave/wave.shm -output ... -vcd -overwrite` (.shm のフォルダを渡せる) | `cadence.py` (`detect`: .trn / .dsn を選んでも .shm のフォルダを渡す) |
+| [Cadence Community: SimVision の波形の書き出し](https://community.cadence.com/cadence_technology_forums/f/custom-ic-design/42299/capturing-data-transition-time-stamp-of-the-a-wave-viewed-in-simvision) | SimVision の書き出しに相当するコマンド `simvisdbutil ... waves.shm/waves.trn -signal "mytop.bigbus[107]"` (信号は "." でつないだフルパス) | `cadence.py` (`signals` の "/" を "." に)、4 章 |
+| [psf_utils (GitHub)](https://github.com/KenKundert/psf_utils) | SST のファイルは .dsn と .trn の対で、simvisdbutil で変換できる | `cadence.py` (`detect`: .dsn を選んだら対の .trn、`fingerprint` は対の両方) |
+| [Cadence Community: forcing the creation of a VCD file](https://community.cadence.com/cadence_technology_forums/f/functional-verification/22794/forcing-the-creation-of-a-vcd-file) | Tcl の `database -open 名前 -vcd -into ファイル` と `probe -create -database 名前 信号` で VCD を直接書ける | `examples/*/sim/xcelium_vcd.tcl`、4 章「Cadence のツールが無い計算機で見る場合」 |
+| [Cadence Community: Enabling UVM debug in SimVision](https://community.cadence.com/cadence_technology_forums/f/functional-verification/36996/enabling-uvm-debug-in-simvision) | `database -open -shm -into waves.shm waves -default` と `probe -create -database waves top -all -depth all` | `examples/*/sim/xcelium_shm.tcl` (`make xcelium_shm`) |
+| [ケイデンス: The Sound of Cadence (Xcelium の高速化)](https://www.cadence.com/ja_JP/home/soc/2024/dec/volume41/issue3.html) | VWDB (Verisium Waveform Database) は Verisium Debug の波形データベースで、SHM より小さく速い次世代の形式 | 4 章、ヘルプの「Cadence の波形 (SHM / VWDB)」 |
+| [Cadence Blog: Verisium Debug for Palladium](https://community.cadence.com/cadence_blogs_8/b/fv/posts/verisium-debug-for-palladium) | Verisium Waveform DB (VWDB) は Cadence の統一の波形データベース | 同上 |
+| [wave-mcp (dv365lab, GitHub)](https://github.com/dv365lab/dv365-wave-mcp) | simvisdbutil と vwdb2vcd は Xcelium のインストール先の tools/bin にある。PATH・`$XCELIUM_HOME` / `$XLM_ROOT` / `$CDS_INST_DIR` / `$VERISIUM_DEBUG_HOME` の tools/bin・xrun の場所で探す。`.vwdb` だけの `.shm` (`waves.shm/waves_ida.vwdb`)。信号やスコープが無くても終了コードが 0 のことがあるので `*E,` / `*F,` を調べる | `cadence.py` (`find_tool` の探す順、`detect`、`_diagnostics`、VCD に信号が無ければ失敗) |
+| [Cadence Blog: Accelerate Your Debug with Verisium](https://community.cadence.com/cadence_blogs_8/b/fv/posts/accelerate-your-debug-with-verisium---cadence-s-next-generation-debug-solution) | Verisium Debug のインストール先は `VERISIUM_DEBUG_ROOT` で設定する | `cadence.py` (`ROOT_VARS` に `VERISIUM_DEBUG_ROOT`) |
 
 SDC の設定値の決め方 (ヘルプ) の根拠は [SDCVIEW.md の 13 章](SDCVIEW.md#13-根拠-外部エビデンス-と生成物の対応表) にまとめています。GUI の作りの根拠です。
 

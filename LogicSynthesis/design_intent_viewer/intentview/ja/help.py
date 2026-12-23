@@ -55,6 +55,33 @@ HTML レポートは、図の上の <b>Depth − / +</b> で 1 からその深�
                                                       % (state, cells, MAX_BOXES)))
 
 
+def cadence_section( sdc=False ):
+  """Cadence waveform databases (SHM / VWDB), both viewers."""
+  cfg = 'sdcview.json' if sdc else 'upfview_*.json'
+  return ('cadence', 'Cadence の波形 (SHM / VWDB)', section('cadence', 'Cadence の波形 (SHM / VWDB)', """
+<p>Xcelium の <b>SHM</b> (<code>waves.shm</code> フォルダの .trn / .dsn) と Verisium Debug の <b>VWDB</b>
+(<code>*.vwdb</code> フォルダ) は形式が公開されていないため、Cadence のインストールに付属の変換ツールで VCD にしてから読みます。
+SHM は <code>simvisdbutil</code>、VWDB は <code>vwdb2vcd</code> を使います。</p>
+<ul>
+<li><b>開き方</b>: ファイル &gt; 波形を開く で .shm の中の <b>.trn</b> か <b>.dsn</b> を選ぶか、
+ファイル &gt; Cadence の波形フォルダを開く で <b>.shm</b> / <b>.vwdb</b> のフォルダを選びます。
+セッションファイル (%s) の <code>"wave"</code> にフォルダを書いても読めます。</li>
+<li><b>変換は初回だけ</b>: 変換した VCD はキャッシュのフォルダ (<code>~/.cache/intentview/waves</code>、
+環境変数 <code>INTENTVIEW_CACHE</code> で変更) に置き、波形のファイルが変わらない間は再利用します。
+ログのタブに変換した VCD の場所が出ます。</li>
+<li><b>ツールの場所</b>: PATH → <code>XCELIUM_HOME</code> などの tools/bin → <code>xrun</code> の場所の順に探します。
+見つからないときは、環境変数 <code>INTENTVIEW_SIMVISDBUTIL</code> / <code>INTENTVIEW_VWDB2VCD</code>、
+またはセッションファイルの <code>"wave_convert": {"simvisdbutil": "..."}</code> で指定します。</li>
+<li><b>大きな波形</b>: <code>"wave_convert": {"signals": ["tb_top.u_dut.iso_en", ...]}</code> で、SHM から使う信号だけを
+変換すると速くなります (名前は "." でつないだフルパス)。</li>
+<li><b>vwdb2vcd の引数</b>: 公開されていないため、よくある形を順に試し、VCD を書き出せた形を覚えます。
+うまくいかないときは <code>"wave_convert": {"vwdb2vcd_args": "{db} -o {vcd}"}</code> で指定します
+({db} が VWDB、{vcd} が書き出す VCD)。</li>
+</ul>
+<p>読めないときは、理由と直し方を書いた画面が出ます。コマンドの <code>intentview wave 波形</code> でも、
+使ったツール・コマンド・変換した VCD を確かめられます。</p>""" % cfg))
+
+
 # ----- UPF Power Viewer -------------------------------------------------------------------------------------------
 def upf_sections():
   return [
@@ -95,6 +122,7 @@ PST のすべての状態を回り、電源を切るときは isolation ON → s
 スイッチ ON → ack → restore → isolation OFF の順です。</p>
 <p>疑似波形 &gt; シナリオの編集・実行 (Ctrl+R) で、自分の手順 (<code>goto</code>、<code>domain</code>、<code>set</code>、
 <code>at</code> …) を実行できます。<b>シナリオ</b>のタブに生成した手順、<b>カバレッジ</b>のタブに通った電源状態と遷移を表示します。</p>""")),
+    cadence_section(),
     ('hover', '日本語の説明 (マウスを合わせる)', section('hover', '日本語の説明 (マウスを合わせる)', """
 <p>ブロック図の isolation セル / レベルシフタ / PSW・RET のバッジ / モジュール / ポート / 配線 / 紫のタグ、
 UPF の記述パネルの記述、タイムチャートの行の名前、チェック結果の行にマウスを合わせると、
@@ -146,6 +174,7 @@ set_input_delay -max より遅れて到着した入力。クロックの組 (ク
 <p>優先順位: set_clock_groups &gt; set_false_path &gt; set_max_delay / set_min_delay &gt; set_multicycle_path。
 同じ種類の中では -from のオブジェクト &gt; -to のオブジェクト &gt; -through &gt; -from のクロック &gt; -to のクロック、
 その次にあとの記述が優先です。</p>""" % status_table('sdc'))),
+    cadence_section(sdc=True),
     ('hover', '日本語の説明 (マウスを合わせる)', section('hover', '日本語の説明 (マウスを合わせる)', """
 <p>SDC の記述、ブロック図のタグ・バッジ・モジュール・ポート・配線、タイムチャートの行の名前、チェック結果の行に
 マウスを合わせると、意味と状態を日本語で表示します。記述の説明の最後には、その種類の制約の値の決め方の要点も出ます。</p>""")),

@@ -1,11 +1,12 @@
 //==============================================================================
-// tb_lp_demo : RTL testbench for LP_DEMO (OSS simulators: Icarus / Verilator)
-//   OSS simulators do not execute UPF, so this TB only drives the power
+// tb_lp_demo : RTL testbench for LP_DEMO (Icarus / Verilator / Cadence Xcelium)
+//   The RTL simulation does not execute UPF, so this TB only drives the power
 //   requests and models the power switch acknowledge (SW_CPU / SW_DSP).
 //   The UPF Power Viewer derives domain ON/OFF from the dumped control signals.
 //
 //   plusargs : +WAVE=<file>  dump file name (default lp_demo.vcd)
 //              +BUG          inject power-sequence bugs for the checker demo
+//              +NOVCD        no VCD ($dumpvars): Xcelium writes SHM by Tcl instead
 //==============================================================================
 `timescale 1ns/1ps
 
@@ -142,8 +143,10 @@ module tb_lp_demo;
       $display( "[TB] wave file : %s", wave_file );
     end
     bug_mode = $test$plusargs( "BUG" );
-    $dumpfile( wave_file );
-    $dumpvars( 0, tb_lp_demo );
+    if( !$test$plusargs( "NOVCD" ) ) begin
+      $dumpfile( wave_file );
+      $dumpvars( 0, tb_lp_demo );
+    end
 
     rst_n         = 1'b0;
     cpu_sleep_req = 1'b0;

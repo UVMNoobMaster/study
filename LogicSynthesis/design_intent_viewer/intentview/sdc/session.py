@@ -6,7 +6,7 @@ import traceback
 
 from ..design import load_design
 from ..session import display_path, parse_time  # noqa: F401
-from ..wave import format_time, open_wave
+from ..wave import cadence, format_time, open_wave
 from .analysis import SdcAnalysis
 from .builder import build_sdc
 from .objects import ObjectDB
@@ -21,7 +21,7 @@ class SdcConfig:
 
   FIELDS = ['sdc', 'rtl', 'filelist', 'top', 'defines', 'incdirs', 'wave', 'wave_scope', 'signal_map',
             'sdc_vars', 'sdc_backend', 'rtl_backend', 'wave_reader', 'sdc_search_path', 'bundle_buses',
-            'align_ideal']
+            'align_ideal', 'wave_convert']
   PATHS = ('wave',)
   PATH_LISTS = ('sdc', 'rtl', 'filelist', 'incdirs', 'sdc_search_path')
 
@@ -42,6 +42,7 @@ class SdcConfig:
     self.sdc_search_path = []
     self.bundle_buses = True
     self.align_ideal = False
+    self.wave_convert = {}        # Cadence SHM / VWDB -> VCD: simvisdbutil / vwdb2vcd / vwdb2vcd_args / signals ...
     for k, v in kw.items():
       if( k in self.FIELDS and v is not None ):
         setattr(self, k, v)
@@ -102,6 +103,8 @@ class SdcSession:
     self.plan = None
     self.colors = {}
     self.errors = []
+    self.wave_error = ''          # the whole message when the waveform could not be read (how to fix it)
+    self.wave_notes = []          # warnings of the waveform conversion (Cadence SHM / VWDB)
     self.rtl_messages = []
     self._geo_cache = {}
     self._effect = None
@@ -149,10 +152,16 @@ class SdcSession:
     self.si = build_sdc(records, cfg.sdc, backend, self.db, cfg.sdc_vars)
     if( cfg.wave ):
       say('opening waveform ...')
+      bad = cadence.check_settings(cfg.wave_convert)
+      if( bad ):
+        self.wave_notes.append('wave_convert: unknown key(s) %s (use %s)'
+                               % (', '.join(bad), ', '.join(cadence.SETTING_KEYS)))
       try:
-        self.wave = open_wave(cfg.wave, cfg.wave_reader)
+        self.wave = open_wave(cfg.wave, cfg.wave_reader, say, cfg.wave_convert)
+        self.wave_notes += ['waveform: %s' % w for w in self.wave.warnings]
       except Exception as exc:
-        self.errors.append('waveform: %s' % exc)
+        self.wave_error = str(exc)
+        self.errors.append('waveform: %s' % self.wave_error.split('\n', 1)[0])
         self.wave = None
     self.analyze(say)
     return self
@@ -224,6 +233,9 @@ class SdcSession:
       if( '\n' not in e ):
         rows.append({'source': 'load', 'severity': 'warning', 'code': 'LOAD', 'time': None, 'end': None,
                      'message': e, 'idx': -1, 'file': '', 'line': 0})
+    for e in self.wave_notes:
+      rows.append({'source': 'load', 'severity': 'warning', 'code': 'WAVE_CONVERT', 'time': None, 'end': None,
+                   'message': e, 'idx': -1, 'file': '', 'line': 0})
     return rows
 
   def summary( self ):
@@ -246,6 +258,9 @@ class SdcSession:
     if( self.wave is not None ):
       lines.append('waveform   : %s (%s, %s), end %s' % (display_path(self.cfg.wave), self.wave.format, self.wave.reader,
                                                        self.fmt_time(self.end_time())))
+      if( self.wave.converted is not None ):
+        lines.append('converted  : %s (%s)' % (display_path(self.wave.converted.vcd),
+                                               'converted before' if self.wave.converted.cached else 'converted now'))
     rows = self.all_issues()
     lines.append('findings   : %d error(s), %d warning(s), %d info' % (
       sum(1 for r in rows if r['severity']=='error'), sum(1 for r in rows if r['severity']=='warning'),

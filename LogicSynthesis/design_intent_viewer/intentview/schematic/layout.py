@@ -45,9 +45,12 @@ EDGE_KINDS = SRC_KINDS + SNK_KINDS
 PORT_KINDS = ('port_in', 'port_out')      # ports on the edge of a box that shows its inside
 LEFT_KINDS = SRC_KINDS + ('port_in',)     # always in the first layer
 RIGHT_KINDS = ('scope_out', 'port_out')   # always in the last layer
+FRAME_CHAR_W = 7.7                        # width per character of the frame title (Qt 9.5 pt bold, the widest renderer)
+TAG_GAP = 12                              # scope input glyph -> the UPF tags beside it (inside the frame)
 NEST_TOP = HEADER + 8                     # the inside of a box starts below its title band
 NEST_PAD = 10                             # room around the inside where no port sits on the edge
 TOGGLE_W = 16                             # the "-" button before the title of an open box (GUI)
+OPEN_SUBTITLE_ROOM = 104                  # title band of an open box: room besides its 2nd line (button, state text)
 
 
 @dataclass
@@ -195,6 +198,17 @@ def scope_label_anchor( node ):
 
 def text_width( text, char_w=CHAR_W ):
   return len(text) * char_w
+
+
+def frame_label( title, meta ):
+  """Text at the top-left of the frame of a scope: module [path] {domain or clocks}."""
+  meta = meta or {}
+  return title + ('   {%s}' % meta['domain_label'] if meta.get('domain_label') else '')
+
+
+def frame_label_width( title, meta ):
+  """Room the frame title needs (the frame is at least this wide, so its title never crosses the frame line)."""
+  return 8 + text_width(frame_label(title, meta), FRAME_CHAR_W) + 8
 
 
 class _Group:
@@ -643,18 +657,37 @@ class LayeredLayout:
     chan_x = {}
     if( -1 in channels ):
       chan_x[-1] = self.mx
+    has_scope_in = any(n.kind=='scope_in' for n in self.nodes.values())
+    has_scope_out = any(n.kind=='scope_out' for n in self.nodes.values())
+    frame_left = None
+    # nets driven by UPF objects (purple tags) start in the first layer like the scope inputs, but inside the
+    # frame: the input glyphs (on the frame line) first, then the tags
+    row0 = self.layers.get(0, [])
+    tags0 = [n for n in row0 if n.kind=='upf_in']
+    port_room = max([foot.get(n.id, n.w) for n in row0 if n.kind=='scope_in'] + [0.0])
+    tags_inside = self.with_frame and has_scope_in and bool(tags0)
+    if( tags_inside ):
+      layer_w[0] = port_room + TAG_GAP + max(n.w for n in tags0)
     for L in range(0, L_max + 1):
       layer_x[L] = x + (stub_in[L] if L>0 else 0)
       if( L==0 and -1 in channels ):
         layer_x[L] = self.mx + n_tracks[-1] * TRACK + stub_in[0]
+      if( L==0 ):
+        frame_left = layer_x[0] + port_room - GLYPH_W / 2.0 if has_scope_in else layer_x[0] - MARGIN / 2.0
       widen = self.nested and L==L_max and L>0 and layer_x[L] + layer_w[L]<self.min_width
       if( widen ):
         layer_x[L] = self.min_width - layer_w[L]     # a box at least as wide as its title
+      title_room = self.with_frame and has_scope_out and L==L_max and L>0
+      if( title_room ):                              # the frame (through the output ports) as wide as its title
+        need = frame_left + frame_label_width(self.title, self.frame_meta) - GLYPH_W / 2.0
+        layer_x[L] = max(layer_x[L], need)
       for n in self.layers.get(L, []):
         if( n.kind=='port_in' ):
           n.x = layer_x[L]                             # on the left edge of the box
         elif( n.kind=='port_out' ):
           n.x = layer_x[L] + layer_w[L] - n.w          # on the right edge of the box
+        elif( tags_inside and L==0 ):
+          n.x = layer_x[0] + (port_room - n.w if n.kind=='scope_in' else port_room + TAG_GAP)
         else:
           n.x = layer_x[L] + (layer_w[L] - n.w if L==0 else 0.0)
       x = layer_x[L] + layer_w[L] + stub_out[L]
@@ -742,18 +775,50 @@ class LayeredLayout:
     geo.width = total_w
     geo.height = max_y + 10
     if( self.with_frame ):
-      has_in = any(n.kind in SRC_KINDS for n in self.nodes.values())
-      has_out = any(n.kind in SNK_KINDS for n in self.nodes.values())
-      fx = layer_x.get(0, MARGIN) + layer_w.get(0, 0.0) - GLYPH_W / 2.0 if has_in else MARGIN / 2.0
+      # the frame goes through the glyphs of the scope ports; without input (output) ports it encloses everything
+      # drawn inside (stubs and their names included), and it is never narrower than its title
+      left, right = self._inside_extent(geo)
+      fx = frame_left if has_scope_in else min(MARGIN / 2.0, left - MARGIN / 2.0)
       outs = [n for n in self.nodes.values() if n.kind=='scope_out']
       if( outs ):
         fx2 = max(n.x for n in outs) + GLYPH_W / 2.0
       else:
-        fx2 = max([n.x + n.w for n in self.nodes.values() if n.kind!='dummy'] + [MARGIN]) + MARGIN / 2.0
-      _ = has_out
+        fx2 = max(right + MARGIN / 2.0, fx + frame_label_width(self.title, self.frame_meta))
+        geo.width = max(geo.width, fx2 + MARGIN / 2.0)
       geo.frame = (fx, MARGIN - 6, fx2 - fx, max_y - MARGIN)
     self._normalise(geo)
     return geo
+
+  def _inside_extent( self, geo ):
+    """x range of what is drawn inside the frame: boxes, tags, wires, stubs with their names, cells (not the scope
+    port glyphs and the names / cells outside them)."""
+    xs = []
+    xe = []
+    for n in self.nodes.values():
+      if( n.kind in ('dummy', 'scope_in', 'scope_out') ):
+        continue
+      xs.append(n.x - (6 if n.kind=='inst' else 0))
+      xe.append(n.x + n.w + (6 if n.kind=='inst' else 0))
+    for w in geo.wires:
+      for a, b in w.segments:
+        xs.extend((a[0], b[0]))
+        xe.extend((a[0], b[0]))
+    for st in geo.stubs:
+      xs.append(min(st.x1, st.x2))
+      xe.append(max(st.x1, st.x2))
+      if( st.side=='in' ):
+        xs.append(st.x1 - 3 - text_width(st.label, STUB_CHAR_W))
+      else:
+        xe.append(st.x2 + 3 + text_width(st.label, STUB_CHAR_W))
+    for d in geo.decos:
+      n = self.nodes.get(d.deco.node)
+      outside_port = n is not None and n.kind in ('scope_in', 'scope_out') and d.deco.placement!='inside'
+      if( not outside_port ):
+        xs.append(d.x)
+        xe.append(d.x + d.w)
+    if( not xs ):
+      return float(MARGIN), float(MARGIN)
+    return min(xs), max(xe)
 
   @staticmethod
   def _draw_track( geo, w, grp, tx, left_edge, right_edge ):

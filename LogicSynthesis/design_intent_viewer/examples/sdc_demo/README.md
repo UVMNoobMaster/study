@@ -299,6 +299,30 @@ make -C sim iverilog_bug
 make -C sim waves
 ```
 
+### Cadence Xcelium で SHM を作る
+
+Tcl (`sim/xcelium_shm.tcl`) の `database -open -shm` と `probe -create` で、テストベンチ全体を SHM に書きます。テストベンチの `$dumpvars` (VCD) は `+NOVCD` で止めます。見るときは `sdcview gui -c sdcview_xcelium.json` です (ビューアが Xcelium の `simvisdbutil` で一度 VCD にしてから読みます)。
+
+```bash
+make -C sim xcelium_shm      # wave/sdc_demo_xlm.shm
+```
+
+バグ注入版を SHM で作る場合:
+
+```bash
+make -C sim xcelium_shm XRUN_ARGS=+BUG
+```
+
+### Cadence Xcelium で VCD を作る
+
+Cadence のツールが無い計算機で見る場合は、Tcl (`sim/xcelium_vcd.tcl`) の `database -open -vcd` で VCD を直接書きます。
+
+```bash
+make -C sim xcelium_vcd      # wave/sdc_demo_xlm.vcd
+```
+
+> この環境には Xcelium が無いため、Xcelium のターゲットは実行していません (Icarus で、`+NOVCD` を付けないときの波形が前と同じことは確認しています)。
+
 ### RTL を lint する
 
 ```bash
@@ -425,11 +449,12 @@ python3 doc/make_wavedrom.py
 examples/sdc_demo/
 ├── README.md                          本書
 ├── sdcview.json                       セッションファイル (SDC / RTL / トップ / 波形)
+├── sdcview_xcelium.json               Xcelium の SHM (make -C sim xcelium_shm で作る wave/sdc_demo_xlm.shm) のセッションファイル
 ├── design/ip/SDC_DEMO/
 │   ├── hdl/                           sdc_demo.sv (トップ), clkdiv.sv, core.sv, mac.sv, slow_ctrl.sv, rx_if.sv, sync2.sv
 │   └── sdc/                           clocks.sdc, io.sdc, exceptions.sdc
-├── sim/                               design_rtl.f, Makefile (iverilog / iverilog_fst / iverilog_bug / waves / lint)
-├── tb/                                tb_sdc_demo.sv (+WAVE=<file>, +BUG)
+├── sim/                               design_rtl.f, Makefile (iverilog / iverilog_fst / iverilog_bug / waves / lint / xcelium_shm / xcelium_vcd), xcelium_shm.tcl / xcelium_vcd.tcl
+├── tb/                                tb_sdc_demo.sv (+WAVE=<file>, +BUG, +NOVCD)
 ├── wave/                              sdc_demo.vcd, sdc_demo.fst, sdc_demo_bug.vcd
 └── doc/
     ├── sdc_demo_schematic.drawio      ブロック図 (draw.io)

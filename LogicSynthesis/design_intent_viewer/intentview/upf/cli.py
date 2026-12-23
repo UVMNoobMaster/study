@@ -19,8 +19,9 @@ import json
 import os
 import sys
 
-from .. import __version__, ensure_utf8_stdio
+from .. import __version__, ensure_utf8_stdio, print_old_install_note
 from ..session import Session, SessionConfig, display_path, parse_time
+from ..wave import cadence
 
 
 def _kv( items ):
@@ -35,7 +36,11 @@ def add_common( p ):
   g = p.add_argument_group('inputs')
   g.add_argument('-c', '--config', help='session file (JSON); command line options override it')
   g.add_argument('--upf', help='top UPF file')
-  g.add_argument('--wave', help='waveform dump (VCD / FST / GHW)')
+  g.add_argument('--wave', help='waveform dump (VCD / FST / GHW, or Cadence SHM: .shm folder / .trn, VWDB: .vwdb folder)')
+  g.add_argument('--wave-convert', action='append', default=None, metavar='KEY=VALUE',
+                 help='Cadence SHM / VWDB to VCD: simvisdbutil=PATH, vwdb2vcd=PATH, '
+                      '"vwdb2vcd_args={db} -o {vcd}", signals=NAME,NAME (SHM only these), cache_dir=DIR, '
+                      'timeout=SECONDS (see intentview wave --help)')
   g.add_argument('--rtl', nargs='*', default=None, help='Verilog / SystemVerilog files')
   g.add_argument('-f', '--filelist', action='append', default=None, help='simulator file list (.f), repeatable')
   g.add_argument('--top', help='RTL top module (default: auto)')
@@ -93,6 +98,13 @@ def config_from_args( a ):
     cfg.rtl_backend = a.rtl_backend
   if( a.wave_reader ):
     cfg.wave_reader = a.wave_reader
+  if( getattr(a, 'wave_convert', None) ):
+    bad = cadence.check_settings(a.wave_convert)
+    if( bad ):
+      raise SystemExit('error: unknown --wave-convert key(s): %s (use %s)'
+                       % (', '.join(bad), ', '.join(cadence.SETTING_KEYS)))
+    cfg.wave_convert = dict(cfg.wave_convert or {})
+    cfg.wave_convert.update(cadence.settings(a.wave_convert))
   if( a.ignore_before ):
     cfg.ignore_before = a.ignore_before
   if( a.no_bundle ):
@@ -121,6 +133,10 @@ def _load( cfg, quiet=False ):
   for e in s.errors:
     if( '\n' not in e ):
       print('[upfview] %s' % e, file=sys.stderr)
+  if( '\n' in s.wave_error ):
+    print(s.wave_error.split('\n', 1)[1], file=sys.stderr)
+  for e in s.wave_notes:
+    print('[upfview] %s' % e, file=sys.stderr)
   return s
 
 
@@ -501,6 +517,7 @@ def depth_arg( text ):
 
 def main( argv=None ):
   ensure_utf8_stdio()
+  print_old_install_note()
   argv = list(sys.argv[1:] if argv is None else argv)
   commands = ('gui', 'report', 'check', 'pseudo', 'info', 'init', 'pins', 'upf')
   if( not argv or (argv[0] not in commands and argv[0] not in ('-h', '--help', '--version')) ):

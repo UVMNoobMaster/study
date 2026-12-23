@@ -13,7 +13,7 @@ from .power.supply import SupplyNetwork
 from .render.style import domain_colors
 from .schematic.build import PowerNetworkView, ScopeView, geo_cache_put, max_depth, visible_instances
 from .upf.builder import load_upf
-from .wave import format_time, open_wave
+from .wave import cadence, format_time, open_wave
 
 _UNITS_FS = {'s': 10 ** 15, 'ms': 10 ** 12, 'us': 10 ** 9, 'ns': 10 ** 6, 'ps': 10 ** 3, 'fs': 1}
 
@@ -52,7 +52,8 @@ class SessionConfig:
 
   FIELDS = ['upf', 'wave', 'rtl', 'filelist', 'top', 'defines', 'incdirs', 'wave_scope', 'signal_map',
             'supply_map', 'upf_backend', 'rtl_backend', 'wave_reader', 'ignore_before', 'upf_vars',
-            'upf_search_path', 'bundle_buses', 'extra_signals', 'pseudo', 'scenario', 'pseudo_options']
+            'upf_search_path', 'bundle_buses', 'extra_signals', 'pseudo', 'scenario', 'pseudo_options',
+            'wave_convert']
 
   def __init__( self, **kw ):
     self.upf = ''
@@ -76,6 +77,7 @@ class SessionConfig:
     self.pseudo = 'auto'          # auto: pseudo waveform when no waveform is given / True / False
     self.scenario = ''            # pseudo scenario file (.pseq); '' = automatic tour
     self.pseudo_options = {}      # step / ack_delay / pulse / hold / auto_ack
+    self.wave_convert = {}        # Cadence SHM / VWDB -> VCD: simvisdbutil / vwdb2vcd / vwdb2vcd_args / signals ...
     for k, v in kw.items():
       if( k in self.FIELDS and v is not None ):
         setattr(self, k, v)
@@ -136,6 +138,8 @@ class Session:
     self.coverage = ([], [])
     self.colors = {}
     self.errors = []
+    self.wave_error = ''          # the whole message when the waveform could not be read (how to fix it)
+    self.wave_notes = []          # warnings of the waveform conversion (Cadence SHM / VWDB)
     self._geo_cache = {}
     self._effect = None
 
@@ -147,6 +151,8 @@ class Session:
 
     cfg = self.cfg
     self.errors = []
+    self.wave_error = ''
+    self.wave_notes = []
     self._geo_cache = {}
     self._effect = None
     step('reading UPF')
@@ -175,10 +181,16 @@ class Session:
     self.pseudo = None
     if( cfg.wave and not self.use_pseudo() ):
       step('reading waveform')
+      bad = cadence.check_settings(cfg.wave_convert)
+      if( bad ):
+        self.wave_notes.append('wave_convert: unknown key(s) %s (use %s)'
+                               % (', '.join(bad), ', '.join(cadence.SETTING_KEYS)))
       try:
-        self.wave = open_wave(cfg.wave, cfg.wave_reader)
+        self.wave = open_wave(cfg.wave, cfg.wave_reader, step, cfg.wave_convert)
+        self.wave_notes += ['waveform: %s' % w for w in self.wave.warnings]
       except Exception as exc:
-        self.errors.append('waveform: %s' % exc)
+        self.wave_error = str(exc)
+        self.errors.append('waveform: %s' % self.wave_error.split('\n', 1)[0])
         self.wave = None
     if( self.use_pseudo() ):
       step('generating the pseudo waveform from UPF + RTL')
@@ -326,6 +338,9 @@ class Session:
       if( '\n' not in e ):
         rows.append({'source': 'load', 'severity': 'error', 'code': 'LOAD_ERROR', 'time': None, 'end': None,
                      'message': e})
+    for e in self.wave_notes:
+      rows.append({'source': 'load', 'severity': 'warning', 'code': 'WAVE_CONVERT', 'time': None, 'end': None,
+                   'message': e})
     return rows
 
   def summary( self ):
@@ -345,6 +360,9 @@ class Session:
     elif( self.wave is not None ):
       lines.append('waveform   : %s (%s, %s), end %s' % (display_path(self.cfg.wave), self.wave.format, self.wave.reader,
                                                         self.fmt_time(self.end_time())))
+      if( self.wave.converted is not None ):
+        lines.append('converted  : %s (%s)' % (display_path(self.wave.converted.vcd),
+                                               'converted before' if self.wave.converted.cached else 'converted now'))
     if( self.analysis is not None ):
       r = self.analysis.resolver
       lines.append('wave scope : %s (%s, %d/%d UPF signals found)'

@@ -100,7 +100,7 @@ clocks     : CLK_SYS 5 ns, CLK_EXT 30 ns, CLK_DIV2 10 ns (gen), VCLK_SLOW 10 ns 
 constraints: 11 I/O delay ports, 7 exceptions, 1 clock groups, 1 case analysis
 paths      : 47 (timed 23, false_path 13, clock_groups 5, multicycle 5, unconstrained 1), 2 disabled by case analysis
 waveform   : wave/sdc_demo_bug.vcd (VCD, pywellen), end 2 us
-findings   : 2 error(s), 5 warning(s), 0 info</pre><pre>generated 2026-12-23 00:22 by SDC Viewer (sdcview, intentview 1.4.0)</pre></header><main>
+findings   : 2 error(s), 5 warning(s), 0 info</pre><pre>generated 2026-12-23 19:36 by SDC Viewer (sdcview, intentview 1.5.0)</pre></header><main>
 <section><h2>指摘 (Findings) (7)</h2><table class=""><tr><th>time</th><th>severity</th><th>code</th><th>message</th></tr>
 <tr class="err"><td><a onclick="tlGo('wavetl',19800)">19.8 ns</a></td><td>error</td><td>CLOCK_PERIOD_MISMATCH</td><td>clock CLK_EXT: tb_sdc_demo.u_sdc_demo.clk_ext has period 25 ns in the waveform, the SDC says 30 ns  -&gt; the constraint is slower (optimistic) than the clock in the simulation</td></tr>
 <tr class="err"><td><a onclick="tlGo('wavetl',952000)">952 ns</a></td><td>error</td><td>CASE_ANALYSIS_VIOLATED</td><td>set_case_analysis 0 test_mode: the waveform has test_mode = 1 for 300 ns  -&gt; the timing analysis assumes the constant; paths through test_mode are not checked in this mode</td></tr>

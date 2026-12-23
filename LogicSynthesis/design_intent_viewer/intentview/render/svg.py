@@ -5,7 +5,7 @@ from html import escape
 
 from ..ja import schematic as tips
 from ..ja.timeline import group_tip, segment_tip, track_tip, violation_row_tip, violation_tip
-from ..schematic.layout import DECO_H, HEADER, PIN_PITCH, open_boxes, pin_text, scope_label_anchor
+from ..schematic.layout import DECO_H, HEADER, PIN_PITCH, frame_label, open_boxes, pin_text, scope_label_anchor
 from .style import (ISO_FILL, ISO_STROKE, LS_FILL, LS_STROKE, OPEN_RULE, STATE_FILL, STATE_TEXT, WIRE_COLORS,
                     gate_path, open_fill, state_color, wire_width)
 
@@ -59,9 +59,7 @@ def render_schematic_svg( geo, dom_colors, state=None, title=None, interactive=F
     stroke = dom_colors.get(fdom, ('#555555', '#FFFFFF'))[0]
     out.append("<rect x='%.1f' y='%.1f' width='%.1f' height='%.1f' fill='none' stroke='%s' stroke-width='1.6' rx='4' data-domain='%s'/>"
                % (fx, fy, fw, fh, stroke, escape(fdom)))
-    label = geo.frame_title
-    if( geo.frame_meta.get('domain_label') ):
-      label += '   {%s}' % geo.frame_meta['domain_label']
+    label = frame_label(geo.frame_title, geo.frame_meta)
     out.append(_t(fx + 8, fy + 15, label, 11, weight='bold', fill=stroke, title=tips.frame_tip(geo)))
   boxes = open_boxes(geo)          # boxes that show their inside: drawn first, outermost first
   open_ids = set(n.id for n in boxes)

@@ -9,7 +9,7 @@ statement-status display:
 The command intentview starts either of them (intentview upf ... / intentview sdc ...).
 """
 
-__version__ = '1.4.0'
+__version__ = '1.5.0'
 
 import codecs
 import io
@@ -43,3 +43,33 @@ def ensure_utf8_stdio():
       stream.reconfigure(encoding='utf-8', errors='replace')
     else:
       setattr(sys, name, io.TextIOWrapper(stream.buffer, encoding='utf-8', errors='replace', line_buffering=True))
+
+
+def package_dir():
+  """The folder this package is loaded from (to see which copy a command starts)."""
+  import os
+  return os.path.dirname(os.path.abspath(__file__))
+
+
+def old_install_note():
+  """A note when the version from before the rename (Python package upfview, window "UPF Power Viewer 1.0.0" with
+  an English menu) can still be imported by this Python: its commands upfview / sdcview may start that old
+  version instead of this one.  None when it is not there."""
+  try:
+    import importlib.util
+    spec = importlib.util.find_spec('upfview')
+  except( ImportError, ValueError ):
+    return None
+  if( spec is None ):
+    return None
+  where = spec.origin or ', '.join(spec.submodule_search_locations or []) or '?'
+  return ('注意: 以前の版 (パッケージ名 upfview) も入っています: %s\n'
+          '  コマンド upfview / sdcview がその古い版を起動することがあります (画面のタイトルの版数が %s 以外)。\n'
+          '  pip uninstall upfview で外してから、design_intent_viewer フォルダで pip install -e ".[all]" を実行して'
+          'ください。' % (where, __version__))
+
+
+def print_old_install_note():
+  note = old_install_note()
+  if( note ):
+    print(note, file=sys.stderr)

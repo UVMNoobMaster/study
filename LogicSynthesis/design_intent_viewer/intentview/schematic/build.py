@@ -11,7 +11,7 @@
 import re
 from collections import OrderedDict
 
-from .layout import PIN_PITCH, TOGGLE_W, Decoration, LNet, LNode, LPin, embed, layout, text_width
+from .layout import OPEN_SUBTITLE_ROOM, PIN_PITCH, TOGGLE_W, Decoration, LNet, LNode, LPin, embed, layout, text_width
 
 _CLK_RE = re.compile(r'(^|_)(clk|clock|ck)(_|\d|$)|clk', re.I)
 _RST_RE = re.compile(r'(^|_)(rst|reset|res|por)(_|n|b|\d|$)', re.I)
@@ -312,8 +312,9 @@ class ScopeView:
       self.nodes.append(node)
       if( is_open ):
         inner = self._nested_view(child.path)
+        # title band: [-] title ... badges / domain (clocks) ... state (OFF, RAMP DOWN ...)
         inner.min_width = max(150.0, text_width(title, 7.0) + 16 + TOGGLE_W + 30 * len(badges),
-                              text_width(dlabel, 6.0) + 16)
+                              text_width(dlabel, 6.0) + OPEN_SUBTITLE_ROOM)
         self.inner_views[node.id] = inner
       for p in child.ports:
         conn = child.conns.get(p.name)

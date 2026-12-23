@@ -4,6 +4,7 @@ The analysis keeps its English texts (the CLI, the JSON output and the tests use
 through the functions below when they show them.
 """
 
+import os
 import re
 
 from ..power.effect import STATUS_INFO
@@ -250,9 +251,20 @@ def upf_session_summary( s ):
   elif( s.wave is not None ):
     lines.append('波形: %s (%s、%s)、終了 %s' % (display_path(s.cfg.wave), s.wave.format, s.wave.reader,
                                            s.fmt_time(s.end_time())))
+    lines += converted_lines(s.wave)
   else:
     lines.append('波形: なし')
   return lines
+
+
+def converted_lines( wave ):
+  """The line about the VCD converted from a Cadence database (SHM / VWDB), or none."""
+  from ..session import display_path
+  conv = getattr(wave, 'converted', None)
+  if( conv is None ):
+    return []
+  return ['  %s を %s で VCD に変換%s: %s' % (conv.kind, os.path.basename(conv.tool),
+                                         '済み (前に変換した VCD を使用)' if conv.cached else '', display_path(conv.vcd))]
 
 
 def sdc_session_summary( s ):
@@ -269,6 +281,10 @@ def sdc_session_summary( s ):
   lines.append('制約: 入出力ディレイのポート %d、例外 %d、クロックグループ %d、case analysis %d'
                % (sum(1 for v in si.io.values() if any(e.removed_by is None for e in v)), len(si.exceptions),
                   len(si.groups), len(si.cases)))
+  if( s.wave is not None ):
+    lines.append('波形: %s (%s、%s)、終了 %s' % (display_path(s.cfg.wave), s.wave.format, s.wave.reader,
+                                           s.fmt_time(s.end_time())))
+    lines += converted_lines(s.wave)
   counts = an.summary_counts()
   lines.append('パス: %d 本 (%s)、case analysis で無効 %d 本' % (
     len(an.timings), '、'.join('%s %d' % (path_status(k), n) for k, n in counts.items()), len(an.disabled)))
@@ -282,6 +298,12 @@ _PROGRESS = {
   'analysing power states': '電源の状態を解析中', 'reading RTL ...': 'RTL を読み込み中 ...',
   'scanning registers and logic ...': 'レジスタと論理を調べています ...', 'evaluating SDC ...': 'SDC を評価中 ...',
   'opening waveform ...': '波形を開いています ...', 'analysing clocks, paths and exceptions ...': 'クロック・パス・例外を解析中 ...',
+  'converting the Cadence SHM to VCD with simvisdbutil':
+    'Cadence の SHM を simvisdbutil で VCD に変換中 (変換は初回だけ。次からは変換済みの VCD を使います)',
+  'converting the Cadence VWDB to VCD with vwdb2vcd':
+    'Cadence の VWDB を vwdb2vcd で VCD に変換中 (変換は初回だけ。次からは変換済みの VCD を使います)',
+  'using the VCD converted before from the Cadence SHM': 'Cadence の SHM から前に変換した VCD を使います',
+  'using the VCD converted before from the Cadence VWDB': 'Cadence の VWDB から前に変換した VCD を使います',
 }
 
 

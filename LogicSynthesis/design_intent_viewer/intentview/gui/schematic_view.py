@@ -3,7 +3,7 @@
 import math
 
 from PySide6.QtCore import QPointF, QRectF, Qt, QTimer, Signal
-from PySide6.QtGui import QAction, QBrush, QColor, QFontDatabase, QKeySequence, QPainter, QPainterPath, QPen
+from PySide6.QtGui import QAction, QBrush, QColor, QFontDatabase, QKeySequence, QPainter, QPainterPath, QPen, QTransform
 from PySide6.QtWidgets import (QGraphicsPathItem, QGraphicsRectItem, QGraphicsScene, QGraphicsSimpleTextItem,
                                QGraphicsView, QHBoxLayout, QLabel, QMenu, QSizePolicy, QSpinBox, QStyle, QToolButton,
                                QVBoxLayout, QWidget)
@@ -12,7 +12,8 @@ from ..render.style import (ISO_FILL, ISO_STROKE, LS_FILL, LS_STROKE, OPEN_RULE,
                             open_fill, wire_width)
 from ..ja import schematic as tips
 from ..schematic.build import Expansion
-from ..schematic.layout import HEADER, PIN_PITCH, open_boxes, pin_text, scope_label_anchor
+from ..schematic.layout import (CHAR_W, HEADER, LABEL_CHAR_W, OPEN_SUBTITLE_ROOM, PIN_PITCH, STUB_CHAR_W, TOGGLE_W,
+                                frame_label, frame_label_width, open_boxes, pin_text, scope_label_anchor, text_width)
 
 
 def wire_color( wire ):
@@ -29,15 +30,21 @@ def mono( size=9, bold=False ):
   return f
 
 
-def _text( scene, x, y, text, size=8.0, color='#222222', bold=False, anchor='left' ):
+def _text( scene, x, y, text, size=8.0, color='#222222', bold=False, anchor='left', max_w=None ):
+  """Text item; max_w = the room the layout reserved for it: a wider system font is narrowed to fit, so the
+  text never runs into its neighbours (the layout counts characters, the screen font decides the pixels)."""
   item = QGraphicsSimpleTextItem(str(text))
   item.setFont(mono(size, bold))
   item.setBrush(QBrush(QColor(color)))
   br = item.boundingRect()
+  width = br.width()
+  if( max_w is not None and max_w>0 and width>max_w ):
+    item.setTransform(QTransform.fromScale(max_w / width, 1.0))
+    width = max_w
   if( anchor=='right' ):
-    x -= br.width()
+    x -= width
   elif( anchor=='center' ):
-    x -= br.width() / 2.0
+    x -= width / 2.0
   item.setPos(x, y - br.height() / 2.0)
   scene.addItem(item)
   return item
@@ -268,8 +275,9 @@ class SchematicView( QGraphicsView ):
       stroke = QColor(colors.get(fdom, ('#555555', ''))[0])
       fr = sc.addRect(fx, fy, fw, fh, QPen(stroke, 1.6))
       fr.setZValue(-10)
-      label = geo.frame_title + ('   {%s}' % geo.frame_meta['domain_label'] if geo.frame_meta.get('domain_label') else '')
-      ft = _text(sc, fx + 8, fy + 11, label, 9.5, stroke.name(), True)
+      label = frame_label(geo.frame_title, geo.frame_meta)
+      ft = _text(sc, fx + 8, fy + 11, label, 9.5, stroke.name(), True,
+                 max_w=max(fw - 16, frame_label_width(geo.frame_title, geo.frame_meta) - 16))
       ft.setToolTip(tips.frame_tip(geo))
     boxes = open_boxes(geo)
     open_ids = set(n.id for n in boxes)
@@ -310,9 +318,9 @@ class SchematicView( QGraphicsView ):
       ln = sc.addLine(s.x1, s.y1, s.x2, s.y2, pen)
       ln.setToolTip(tips.stub_tip(s))
       if( s.side=='out' ):
-        lt = _text(sc, s.x2 + 3, s.y1, s.label, 7.0, '#555555')
+        lt = _text(sc, s.x2 + 3, s.y1, s.label, 7.0, '#555555', max_w=text_width(s.label, STUB_CHAR_W))
       else:
-        lt = _text(sc, s.x1 - 3, s.y1, s.label, 7.0, '#555555', anchor='right')
+        lt = _text(sc, s.x1 - 3, s.y1, s.label, 7.0, '#555555', anchor='right', max_w=text_width(s.label, STUB_CHAR_W))
       lt.setToolTip(tips.stub_tip(s))
     for node in geo.nodes.values():
       if( node.id not in open_ids ):
@@ -368,11 +376,13 @@ class SchematicView( QGraphicsView ):
       self.dom_text.append((dname, st, node.x + node.w - 8))
       self.dyn_tips.append((st, lambda state, d=dname: tips.state_tip(d, (state or {}).get('domain:' + d))))
     tx = node.x + 8 + ToggleItem.SIZE
-    t = _text(sc, tx, node.y + 10, node.title, 8.6, '#111111', True)
+    t = _text(sc, tx, node.y + 10, node.title, 8.6, '#111111', True,
+              max_w=node.w - 16 - TOGGLE_W - 30 * len(node.meta.get('badges') or []))
     t.setZValue(4)
     t.setAcceptedMouseButtons(Qt.NoButton)
     if( node.subtitle ):
-      t2 = _text(sc, tx, node.y + 23, node.subtitle, 7.4, self.colors.get(dname, ('#666666', ''))[0])
+      t2 = _text(sc, tx, node.y + 23, node.subtitle, 7.4, self.colors.get(dname, ('#666666', ''))[0],
+                 max_w=node.w - OPEN_SUBTITLE_ROOM + 3)
       t2.setZValue(4)
       t2.setAcceptedMouseButtons(Qt.NoButton)
     self._add_badges(node)
@@ -388,9 +398,10 @@ class SchematicView( QGraphicsView ):
     tip = tips.edge_port_tip(node, self._decos_at.get((node.id, pin.name, side), []))
     y = node.y + PIN_PITCH / 2.0
     if( node.kind=='port_in' ):
-      t = _text(self.scene(), node.x + 6 + node.in_deco * 28, y, pin_text(pin), 7.4)
+      t = _text(self.scene(), node.x + 6 + node.in_deco * 28, y, pin_text(pin), 7.4, max_w=text_width(pin_text(pin)))
     else:
-      t = _text(self.scene(), node.x + node.w - 6 - node.out_deco * 28, y, pin_text(pin), 7.4, anchor='right')
+      t = _text(self.scene(), node.x + node.w - 6 - node.out_deco * 28, y, pin_text(pin), 7.4, anchor='right',
+                max_w=text_width(pin_text(pin)))
     t.setZValue(4)
     t.setToolTip(tip)
 
@@ -436,7 +447,8 @@ class SchematicView( QGraphicsView ):
       it = sc.addPath(path, pen, QBrush(QColor('#F3EEFB')))
       it.setToolTip(tips.node_tip(node))
       it.setZValue(3)
-      t = _text(sc, node.x + node.w / 2.0, node.y + node.h / 2.0, node.title, 7.2, '#5B2C8F', anchor='center')
+      t = _text(sc, node.x + node.w / 2.0, node.y + node.h / 2.0, node.title, 7.2, '#5B2C8F', anchor='center',
+                max_w=node.w - 10)
       t.setZValue(4)
       t.setToolTip(tips.node_tip(node))
       return
@@ -454,7 +466,7 @@ class SchematicView( QGraphicsView ):
       tip = tips.scope_port_tip(node, self.geo.frame_title if self.geo is not None else '')
       it.setToolTip(tip)
       lx, ly, align = scope_label_anchor(node)
-      lab = _text(sc, lx, ly, node.title, 7.6, '#333333', anchor=align)
+      lab = _text(sc, lx, ly, node.title, 7.6, '#333333', anchor=align, max_w=text_width(node.title, LABEL_CHAR_W))
       lab.setZValue(4)
       lab.setToolTip(tip)
       return
@@ -478,11 +490,12 @@ class SchematicView( QGraphicsView ):
       st.setZValue(4)
       self.dom_text.append((dname, st, node.x + node.w - 8))
       self.dyn_tips.append((st, lambda state, d=dname: tips.state_tip(d, (state or {}).get('domain:' + d))))
-    t = _text(sc, node.x + 6, node.y + 10, node.title, 8.6, '#111111', True)
+    t = _text(sc, node.x + 6, node.y + 10, node.title, 8.6, '#111111', True,
+              max_w=node.w - 12 - 30 * len(node.meta.get('badges') or []))
     t.setZValue(4)
     if( node.subtitle ):
       color = self.colors.get(dname, ('#666666', ''))[0]
-      t2 = _text(sc, node.x + 6, node.y + 23, node.subtitle, 7.4, color)
+      t2 = _text(sc, node.x + 6, node.y + 23, node.subtitle, 7.4, color, max_w=node.w - 12)
       t2.setZValue(4)
     self._add_badges(node)
     if( node.kind=='inst' and node.meta.get('expandable') ):
@@ -496,7 +509,7 @@ class SchematicView( QGraphicsView ):
       if( pg is None ):
         continue
       lab = (p.label or p.name) + (' [%d]' % p.width if p.width and p.width>1 and 'bundle' not in p.meta else '')
-      tt = _text(self.scene(), node.x + in_off, pg.y, lab, 7.4)
+      tt = _text(self.scene(), node.x + in_off, pg.y, lab, 7.4, max_w=text_width(lab, CHAR_W))
       tt.setZValue(4)
       tt.setToolTip(tips.pin_tip(node, p, 'in', self._decos_at.get((node.id, p.name, 'in'), [])))
     for p in node.outputs:
@@ -504,7 +517,7 @@ class SchematicView( QGraphicsView ):
       if( pg is None ):
         continue
       lab = (p.label or p.name) + (' [%d]' % p.width if p.width and p.width>1 and 'bundle' not in p.meta else '')
-      tt = _text(self.scene(), node.x + node.w - out_off, pg.y, lab, 7.4, anchor='right')
+      tt = _text(self.scene(), node.x + node.w - out_off, pg.y, lab, 7.4, anchor='right', max_w=text_width(lab, CHAR_W))
       tt.setZValue(4)
       tt.setToolTip(tips.pin_tip(node, p, 'out', self._decos_at.get((node.id, p.name, 'out'), [])))
 

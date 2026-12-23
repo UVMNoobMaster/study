@@ -238,6 +238,35 @@ make verilator_fst     # ../wave/lp_demo_verilator.fst  (--binary --timing --tra
 
 Verilator は 2 値シミュレーションのため、リセットが効く最初のクロックまでの 5 ns に「ドメイン OFF・isolation 無効」が見えます。チェック時は `--ignore-before 10ns` を付けてください。
 
+### Cadence Xcelium で SHM を作る
+
+Tcl (`sim/xcelium_shm.tcl`) の `database -open -shm` と `probe -create` で、テストベンチ全体を SHM に書きます。テストベンチの `$dumpvars` (VCD) は `+NOVCD` で止めます。
+
+```bash
+cd sim
+make xcelium_shm       # ../wave/lp_demo_xlm.shm  (xrun -input xcelium_shm.tcl +NOVCD)
+```
+
+バグ注入版を SHM で作る場合:
+
+```bash
+cd sim
+make xcelium_shm XRUN_ARGS=+BUG
+```
+
+SHM はビューアが Xcelium の `simvisdbutil` で一度 VCD にしてから読みます (2 回目からは変換済みの VCD を使います)。見るときは `upfview gui -c upfview_lp_demo_xcelium.json` です (`simvisdbutil` が PATH に無いときの指定のしかたは [README.md の 4 章](../../README.md#cadence-xcelium-の波形を使う))。
+
+### Cadence Xcelium で VCD を作る
+
+Cadence のツールが無い計算機で見る場合は、Tcl (`sim/xcelium_vcd.tcl`) の `database -open -vcd` で VCD を直接書きます。
+
+```bash
+cd sim
+make xcelium_vcd       # ../wave/lp_demo_xlm.vcd
+```
+
+> xrun のオプションは `XRUN_OPTS` (既定 `-sv -access +r -timescale 1ns/1ps`) で変えられます。この環境には Xcelium が無いため、Xcelium のターゲットは実行していません (Icarus で、`+NOVCD` を付けないときの波形が前と同じことは確認しています)。
+
 ## 6. ビューアで確認する
 
 ### GUI で見る
@@ -367,13 +396,15 @@ examples/lp_demo/
 ├── README.md                          本書
 ├── upfview_lp_demo.json               ビューアのセッションファイル (バグ注入波形)
 ├── upfview_lp_demo_pseudo.json        波形なし (疑似波形) のセッションファイル
+├── upfview_lp_demo_xcelium.json       Xcelium の SHM (make xcelium_shm で作る wave/lp_demo_xlm.shm) のセッションファイル
 ├── pseudo/                            疑似シナリオ: lp_demo_tour.pseq (自動) / lp_demo_tour_expanded.pseq / lp_demo_bug.pseq
 ├── design/ip/LP_DEMO/hdl/             lp_demo.sv / pmu.sv / pwr_fsm.sv / cpu_core.sv / out_mux.sv
 ├── design/ip/LP_DEMO/upf/design_rtl.upf
 ├── design/ip/DSP_CORE/hdl/dsp_core.sv
 ├── design/ip/DSP_CORE/upf/design_rtl.upf
-├── tb/tb_lp_demo.sv                   テストベンチ (+WAVE=, +BUG)
-├── sim/Makefile, sim/design_rtl.f     Icarus / Verilator
+├── tb/tb_lp_demo.sv                   テストベンチ (+WAVE=, +BUG, +NOVCD)
+├── sim/Makefile, sim/design_rtl.f     Icarus / Verilator / Cadence Xcelium
+├── sim/xcelium_shm.tcl, xcelium_vcd.tcl  Xcelium で SHM / VCD を書く Tcl (xrun -input)
 ├── wave/                              lp_demo.vcd / lp_demo.fst / lp_demo_bug.vcd / lp_demo_verilator.fst / lp_demo_pseudo.vcd (疑似)
 └── doc/                               ブロック図 (drawio / svg、下の階層まで描いた *_depth2.drawio / svg_depth2)、端子表、UPF の記述の状態 (md)、WaveDrom、HTML レポート
     └── pseudo/                        疑似波形の手順書・WaveDrom・HTML レポート・SVG (600 ns)

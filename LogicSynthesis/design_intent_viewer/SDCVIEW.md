@@ -4,7 +4,7 @@ SDC (Synopsys Design Constraints) を、UPF Power Viewer と同じ考え方で�
 
 - **読める**: SDC は Tcl です。実際の Tcl (tclsh / tkinter、無ければ内蔵 MiniTcl) で実行し、`get_ports` / `get_pins` / `get_cells` / `get_nets` / `all_registers` / `foreach_in_collection` などのオブジェクト問い合わせは **RTL から作ったオブジェクト表** に対して本当に動かします。
 - **見える**: RTL のブロック図の上に、クロック (クロックごとに色分けした配線)、入出力ディレイ、例外 (FP / MCP / MAX)、case analysis、クロックをまたぐデータ (CDC) を表示します。理想クロック波形の上に launch → capture の setup / hold 関係を矢印で描きます。
-- **チェックできる**: 未制約の入出力、クロックの届かないレジスタ、まだタイミング検証されているクロック乗り換え、hold を戻していない multicycle などを静的に指摘します。波形 (VCD / FST) を渡すと、クロック周期・デューティ、generated clock のエッジ、case analysis の値、入力の到着時刻を SDC と比べます。
+- **チェックできる**: 未制約の入出力、クロックの届かないレジスタ、まだタイミング検証されているクロック乗り換え、hold を戻していない multicycle などを静的に指摘します。波形 (VCD / FST、Cadence の SHM / VWDB) を渡すと、クロック周期・デューティ、generated clock のエッジ、case analysis の値、入力の到着時刻を SDC と比べます。
 - **どの記述が効いているか**: SDC の各記述に「有効 / 一部上書き / 上書き / 効果なし / 未実行 / エラー」を付け、理由 (どの記述に負けたか、どのパスを決めたか) を示します。
 - **日本語の説明**: SDC の記述、ブロック図のタグ・バッジ・モジュール・ポート・配線、タイムチャートの行にマウスを合わせると、意味と状態を日本語で表示します。タイムチャートのクロックの行をクリックすると、そのクロックの記述・SDC オブジェクトの項目・配線・行をまとめて強調表示します ([5.1 節](#51-gui))。
 - **GUI は日本語**: メニュー・ツールバー・パネル・記述の詳細と理由・パス / ポート / クロックの表・チェック結果 (メッセージと対処)・ヘルプを日本語で表示します。
@@ -63,7 +63,7 @@ flowchart LR
   subgraph IN["入力"]
     SDC["SDC<br/>clocks.sdc / io.sdc /<br/>exceptions.sdc"]
     RTL["RTL<br/>design_rtl.f"]
-    WAVE["波形 (任意)<br/>VCD / FST"]
+    WAVE["波形 (任意)<br/>VCD / FST<br/>Cadence SHM / VWDB"]
   end
   RTL --> LOAD["階層とポート<br/>(pyslang / 内蔵パーサ)"]
   RTL --> SCAN["モジュール本体の走査<br/>レジスタ・クロック・依存"]
@@ -263,6 +263,25 @@ sdcview report -c sdcview.json --depth 2 --drawio schematic_depth2.drawio --svg-
 ![SDC Viewer の深さ 2](docs/images/sdc_gui_depth.png)
 
 *すべて展開 (この設計では深さ 2) にしたところ。CORE の箱の中に MAC と配線が出ています。CORE の中の `clk` の配線も CLK_SYS の色で、`rx_data` の `CDC` タグは箱の縁の内側 (ポート名の手前) にあります。タイムチャートのクロックの行をクリックしたときの強調表示は、箱の中の配線にも効きます。*
+
+### ケース S13: Cadence Xcelium の SHM / VWDB と比べる
+
+`--wave` (またはセッションファイルの `"wave"`) に SHM (`waves.shm` フォルダ、またはその中の `.trn`) や VWDB (`.vwdb` フォルダ) を指定します。Cadence に付属の `simvisdbutil` / `vwdb2vcd` で一度 VCD にし、波形が変わらない間は変換した VCD を再利用します。ツールの探し方・設定 (`"wave_convert"`)・うまくいかないときの直し方は [README.md の 4 章「Cadence (Xcelium) の波形を使う」](README.md#cadence-xcelium-の波形を使う) にあります。
+
+自分の設計の SHM と比べる場合:
+
+```bash
+sdcview check -c sdcview.json --wave sim/waves.shm
+```
+
+サンプルを Xcelium で動かして見る場合:
+
+```bash
+cd examples/sdc_demo/sim
+make xcelium_shm
+cd ..
+sdcview gui -c sdcview_xcelium.json
+```
 
 ---
 
@@ -573,6 +592,8 @@ hold を戻していない multicycle (hold > 0) は `MCP_HOLD_NOT_ADJUSTED` で
 }
 ```
 
+Xcelium の波形を使うセッションの例は `examples/sdc_demo/sdcview_xcelium.json` (`"wave": "wave/sdc_demo_xlm.shm"`) です。
+
 パスはセッションファイルの場所からの相対です。コマンドラインの指定はセッションファイルより優先します。
 
 | キー | 内容 | 既定 |
@@ -580,7 +601,8 @@ hold を戻していない multicycle (hold > 0) は `MCP_HOLD_NOT_ADJUSTED` で
 | `sdc` | SDC ファイル (この順に読む) | |
 | `rtl` / `filelist` / `defines` / `incdirs` | RTL ファイル、ファイルリスト (.f)、マクロ、インクルードディレクトリ | |
 | `top` | RTL のトップ (= `current_design`) | 自動 |
-| `wave` / `wave_scope` / `signal_map` | 波形、波形内のトップの階層、SDC 名 → 波形の変数名 | なし / 自動 / なし |
+| `wave` / `wave_scope` / `signal_map` | 波形 (VCD / FST / GHW、Cadence の SHM / VWDB)、波形内のトップの階層、SDC 名 → 波形の変数名 | なし / 自動 / なし |
+| `wave_convert` | Cadence の SHM / VWDB を VCD にする設定 (`simvisdbutil` / `vwdb2vcd` / `signals` / `vwdb2vcd_args` / `cache_dir` / `timeout` / `max_cache`)。コマンドでは `--wave-convert KEY=VALUE` | なし |
 | `sdc_vars` | SDC の前に設定する Tcl 変数 (例: `{"SDC_MODE": "scan"}`) | なし |
 | `sdc_search_path` | `source` の検索パス | |
 | `sdc_backend` | `auto` / `tkinter` / `tclsh` / `mini` | `auto` |
@@ -601,6 +623,7 @@ hold を戻していない multicycle (hold > 0) は `MCP_HOLD_NOT_ADJUSTED` で
 - **クロックグループと false path の優先順位**はツールによって表現が異なります (sdcview は Vivado の順: クロックグループが上)。どちらもパスを切るので結果は同じです。
 - **未知のクロック同士**: 別ソースのクロックは非同期とみなして CDC_TIMED を出します (同じ発振器から作られている場合は無視してください)。virtual clock は対象外です。
 - **波形の比較**: ゼロ遅延の RTL シミュレーションなので、出力ディレイ側は比べません。入力の到着時刻はテストベンチのモデルを測っています。
+- **Cadence の SHM / VWDB**: Cadence の変換ツール (`simvisdbutil` / `vwdb2vcd`) が要ります。この環境には Cadence のツールが無いため、同じコマンドラインを受け付ける代わりのツールでテストしています。
 
 ---
 
@@ -630,6 +653,8 @@ tests/test_sdc.py              テスト 14 件
 tests/test_ja_hover.py         日本語の説明・ラベル配置・クロックの強調表示のテスト 10 件 (UPF と共通)
 tests/test_ja_gui.py           GUI の日本語化と SDC の設定値の決め方のテスト 9 件 (UPF と共通)
 tests/test_hierarchy_depth.py  ブロック図の階層の深さのテスト 11 件 (UPF と共通)
+tests/test_no_overlap.py       ブロック図の重なり (配線・名前・フレームの表題) のテスト 18 件 (UPF と共通)
+tests/test_cadence_wave.py     Cadence の波形 (SHM / VWDB) のテスト 20 件 (UPF と共通、tests/cadence_fakes.py は変換ツールの代わり)
 ```
 
 日本語の説明は `intentview/ja/` (UPF と共通) にあります: `commands.py` (SDC / UPF のコマンド・オプション・問い合わせの意味)、`reasons.py` (状態の理由の和訳)、`statements.py` (記述の説明)、`schematic.py` (ブロック図の部品)、`timeline.py` (タイムチャートの行)、`findings.py` (チェックのメッセージと対処)、`gui.py` (パスの決定・ポートの状態・クロックの種類など GUI の表の文)、`help.py` (画面の見方・キー操作)、`sdc_guide.py` (設定値の決め方)。SDC のタグ・バッジの説明は `intentview/sdc/schematic.py` で作ります。
@@ -640,7 +665,7 @@ UPF 版の部品も共通化しました (UPF 版の動作は変わりません)
 
 ## 13. 根拠 (外部エビデンス) と生成物の対応表
 
-日本語の説明 (マウスを合わせたときの表示)、GUI の作り (ヘルプのウィンドウ、F1)、ブロック図の階層の深さの根拠 (Qt のツールチップ・QTextBrowser・QAction・QGraphicsView、SVG の title、draw.io の tooltip、入れ子のグラフのレイアウト、ドッグレッグ配線など) は、UPF Power Viewer と共通なので [README.md の 7 章](README.md#7-根拠-外部エビデンス-と生成物の対応表) にまとめています。
+日本語の説明 (マウスを合わせたときの表示)、GUI の作り (ヘルプのウィンドウ、F1)、ブロック図の階層の深さ、Cadence の波形 (SHM / VWDB) の根拠 (Qt のツールチップ・QTextBrowser・QAction・QGraphicsView、SVG の title、draw.io の tooltip、入れ子のグラフのレイアウト、ドッグレッグ配線、simvisdbutil、Xcelium の Tcl など) は、UPF Power Viewer と共通なので [README.md の 7 章](README.md#7-根拠-外部エビデンス-と生成物の対応表) にまとめています。
 
 **SDC の設定値の決め方** (ヘルプ・記述の詳細の計算) の根拠です。
 

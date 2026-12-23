@@ -1,5 +1,5 @@
 //==============================================================================
-// tb_sdc_demo : RTL testbench for SDC_DEMO (Icarus Verilog)
+// tb_sdc_demo : RTL testbench for SDC_DEMO (Icarus Verilog / Cadence Xcelium)
 //   Drives the clocks and the external devices so that the dumped waveform
 //   can be compared with the SDC (clock periods, case analysis, input delays).
 //
@@ -8,6 +8,7 @@
 //                            clk_ext period 25 ns (SDC: 30 ns),
 //                            test_mode pulses to 1 (SDC: set_case_analysis 0),
 //                            din arrives 3.2 ns after clk_sys (SDC: -max 1.5)
+//              +NOVCD        no VCD ($dumpvars): Xcelium writes SHM by Tcl instead
 //==============================================================================
 `timescale 1ns/1ps
 
@@ -106,8 +107,10 @@ module tb_sdc_demo;
     bug_mode = $test$plusargs( "BUG" );
     ext_half = ( bug_mode ) ? 12.5 : 15.0;
     din_dly  = ( bug_mode ) ? 3.2 : 1.0;
-    $dumpfile( wave_file );
-    $dumpvars( 0, tb_sdc_demo );
+    if( !$test$plusargs( "NOVCD" ) ) begin
+      $dumpfile( wave_file );
+      $dumpvars( 0, tb_sdc_demo );
+    end
 
     rst_n     = 1'b0;
     test_mode = 1'b0;
