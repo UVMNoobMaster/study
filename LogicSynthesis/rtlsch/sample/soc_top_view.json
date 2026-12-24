@@ -1,0 +1,136 @@
+{
+ "fmt": "rtlsch-view-1",
+ "state": {
+  "root": [
+   "soc_top"
+  ],
+  "depth": 1,
+  "ex": {},
+  "bbM": {},
+  "bbI": {},
+  "reg": "none",
+  "regSel": {},
+  "comb": false,
+  "cloud": true,
+  "clk": "label",
+  "rst": "label",
+  "bundle": true,
+  "unb": {},
+  "name": true,
+  "width": true,
+  "net": true,
+  "nc": true,
+  "hName": {},
+  "hWidth": {},
+  "hNet": {},
+  "hNetW": {},
+  "hEdge": {},
+  "fan": 0,
+  "grp": {
+   "g1": {
+    "name": "m_axi_dma",
+    "proto": "AXI",
+    "col": "#7c3aed",
+    "far": true,
+    "at": [
+     {
+      "m": "legacy_dma",
+      "p": [
+       "wa_vld",
+       "wa_rdy",
+       "wa_adr",
+       "wa_len",
+       "wd_vld",
+       "wd_rdy",
+       "wd_dat",
+       "wd_stb",
+       "wd_lst",
+       "wr_vld",
+       "wr_rdy",
+       "wr_rsp",
+       "ra_vld",
+       "ra_rdy",
+       "ra_adr",
+       "ra_len",
+       "rd_vld",
+       "rd_rdy",
+       "rd_dat",
+       "rd_rsp",
+       "rd_lst"
+      ],
+      "d": "o",
+      "n": "m_axi_dma"
+     },
+     {
+      "m": "noc_ss",
+      "p": [
+       "dma_wa_vld",
+       "dma_wa_rdy",
+       "dma_wa_adr",
+       "dma_wa_len",
+       "dma_wd_vld",
+       "dma_wd_rdy",
+       "dma_wd_dat",
+       "dma_wd_stb",
+       "dma_wd_lst",
+       "dma_wr_vld",
+       "dma_wr_rdy",
+       "dma_wr_rsp",
+       "dma_ra_vld",
+       "dma_ra_rdy",
+       "dma_ra_adr",
+       "dma_ra_len",
+       "dma_rd_vld",
+       "dma_rd_rdy",
+       "dma_rd_dat",
+       "dma_rd_rsp",
+       "dma_rd_lst"
+      ],
+      "d": "i",
+      "n": "m_axi_dma"
+     },
+     {
+      "m": "axi_arb2",
+      "p": [
+       "s1_wa_vld",
+       "s1_wa_rdy",
+       "s1_wa_adr",
+       "s1_wa_len",
+       "s1_wd_vld",
+       "s1_wd_rdy",
+       "s1_wd_dat",
+       "s1_wd_stb",
+       "s1_wd_lst",
+       "s1_wr_vld",
+       "s1_wr_rdy",
+       "s1_wr_rsp",
+       "s1_ra_vld",
+       "s1_ra_rdy",
+       "s1_ra_adr",
+       "s1_ra_len",
+       "s1_rd_vld",
+       "s1_rd_rdy",
+       "s1_rd_dat",
+       "s1_rd_rsp",
+       "s1_rd_lst"
+      ],
+      "d": "i",
+      "n": "m_axi_dma"
+     }
+    ]
+   }
+  },
+  "colK": {
+   "AXI-Stream": "#0891b2",
+   "APB": "#a16207"
+  },
+  "paint": {},
+  "wire": {},
+  "lay": {
+   "gap": 1
+  },
+  "strict": "",
+  "fit": null,
+  "flow": null
+ }
+}

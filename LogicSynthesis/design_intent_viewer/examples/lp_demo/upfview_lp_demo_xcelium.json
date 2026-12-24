@@ -1,8 +1,0 @@
-{
-  "upf": "design/ip/LP_DEMO/upf/design_rtl.upf",
-  "wave": "wave/lp_demo_xlm.shm",
-  "filelist": ["sim/design_rtl.f"],
-  "top": "LP_DEMO",
-  "wave_scope": "auto",
-  "wave_convert": {}
-}

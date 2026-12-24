@@ -1,0 +1,16 @@
+{
+  "protocols": [
+    {
+      "id": "AXI",
+      "sig": [
+        "wa_vld", "wa_rdy", "wa_adr", "wa_len",
+        "wd_vld", "wd_rdy", "wd_dat", "wd_stb", "wd_lst",
+        "wr_vld", "wr_rdy", "wr_rsp",
+        "ra_vld", "ra_rdy", "ra_adr", "ra_len",
+        "rd_vld", "rd_rdy", "rd_dat", "rd_rsp", "rd_lst"
+      ],
+      "need": ["wa_vld", "ra_vld"],
+      "initiator": ["wa_vld", "ra_vld"]
+    }
+  ]
+}

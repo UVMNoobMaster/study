@@ -1,0 +1,102 @@
+xrun(64): 24.09-s001: (c) Copyright 1995-2024 Cadence Design Systems, Inc.
+TOOL:	xrun(64)	24.09-s001: Started on Dec 24, 2026 at 09:00:00 JST
+xrun
+	-64bit
+	-sv
+	-elaborate
+	-access +rwc
+	-timescale 1ns/1ps
+	-f rtl.f
+		./rtl/axi2apb.sv
+		./rtl/axi_arb2.sv
+		./rtl/axi_demux.sv
+		./rtl/axi_sram.sv
+		./rtl/axis_if.sv
+		./rtl/clk_rst_gen.sv
+		./rtl/cpu_core.sv
+		./rtl/cpu_ss.sv
+		./rtl/img_crop.sv
+		./rtl/img_csr.sv
+		./rtl/img_scale.sv
+		./rtl/img_ss.sv
+		./rtl/legacy_dma.sv
+		./rtl/noc_ss.sv
+		./rtl/periph_ss.sv
+		./rtl/soc_top.sv
+		./rtl/sync_fifo.sv
+		./rtl/uart_tx.sv
+	-top soc_top
+	-l xrun.log
+file: ./rtl/axi2apb.sv
+	module worklib.axi2apb:sv
+		errors: 0, warnings: 0
+file: ./rtl/axi_arb2.sv
+	module worklib.axi_arb2:sv
+		errors: 0, warnings: 0
+file: ./rtl/axi_demux.sv
+	module worklib.axi_demux:sv
+		errors: 0, warnings: 0
+file: ./rtl/axi_sram.sv
+	module worklib.axi_sram:sv
+		errors: 0, warnings: 0
+file: ./rtl/axis_if.sv
+	interface worklib.axis_if:sv
+		errors: 0, warnings: 0
+file: ./rtl/clk_rst_gen.sv
+	module worklib.clk_rst_gen:sv
+		errors: 0, warnings: 0
+file: ./rtl/cpu_core.sv
+	module worklib.cpu_core:sv
+		errors: 0, warnings: 0
+file: ./rtl/cpu_ss.sv
+	module worklib.cpu_ss:sv
+		errors: 0, warnings: 0
+file: ./rtl/img_crop.sv
+	module worklib.img_crop:sv
+		errors: 0, warnings: 0
+file: ./rtl/img_csr.sv
+	module worklib.img_csr:sv
+		errors: 0, warnings: 0
+file: ./rtl/img_scale.sv
+	module worklib.img_scale:sv
+		errors: 0, warnings: 0
+file: ./rtl/img_ss.sv
+	module worklib.img_ss:sv
+		errors: 0, warnings: 0
+file: ./rtl/legacy_dma.sv
+	module worklib.legacy_dma:sv
+		errors: 0, warnings: 0
+file: ./rtl/noc_ss.sv
+	module worklib.noc_ss:sv
+		errors: 0, warnings: 0
+file: ./rtl/periph_ss.sv
+	module worklib.periph_ss:sv
+		errors: 0, warnings: 0
+file: ./rtl/soc_top.sv
+	module worklib.soc_top:sv
+		errors: 0, warnings: 0
+file: ./rtl/sync_fifo.sv
+	module worklib.sync_fifo:sv
+		errors: 0, warnings: 0
+file: ./rtl/uart_tx.sv
+	module worklib.uart_tx:sv
+		errors: 0, warnings: 0
+		Caching library 'worklib' ....... Done
+	Elaborating the design hierarchy:
+	Top level design units:
+		soc_top
+xmelab: *W,CUVMUR (./rtl/soc_top.sv,327|12): instance 'soc_top.u_pcie_phy_ip' of design unit 'pcie_phy_ip' is unresolved in 'worklib.soc_top:sv'.
+	Building instance overlay tables: .................... Done
+	Generating native compiled code:
+		worklib.soc_top:sv <0x1a2b3c4d>
+			streams:   0, words:     0
+	Building instance specific data structures.
+	Loading native compiled code:     .................... Done
+	Design hierarchy summary:
+		                  Instances  Unique
+		Modules:                 20      17
+		Interfaces:               6       1
+		Registers:               53      43
+		Scalar wires:           120       -
+	Writing initial simulation snapshot: worklib.soc_top:sv
+TOOL:	xrun(64)	24.09-s001: Exiting on Dec 24, 2026 at 09:00:03 JST  (total: 00:00:03)

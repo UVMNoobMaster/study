@@ -1,6 +1,0 @@
-{
-  "sdc": ["design/ip/SDC_DEMO/sdc/clocks.sdc", "design/ip/SDC_DEMO/sdc/io.sdc", "design/ip/SDC_DEMO/sdc/exceptions.sdc"],
-  "filelist": ["sim/design_rtl.f"],
-  "top": "SDC_DEMO",
-  "wave": "wave/sdc_demo.vcd"
-}

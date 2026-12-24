@@ -1,0 +1,2277 @@
+/* rtlsch user interface */
+( function () {
+  'use strict';
+
+  var $ = function ( id ) { return document.getElementById( id ); };
+  var esc = RC.esc;
+  var has = RC.has;
+  var D = null;
+  var M = null;
+  var S = null;
+  var V = null;
+  var G = null;
+  var undo = [];
+  var redo = [];
+  var cam = { x: 0, y: 0, k: 1 };
+  var sel = null;
+  var tab = 'info';
+  var openT = {};
+  var ticket = 0;
+  var drawn = 0;                        // ticket of the figure on the screen
+  var timer = 0;
+  var ffText = '';
+  var insts = [];
+  var others = null;                    // further arrangements for the frame
+  var avoid = '';                       // arrangement the user wants to leave
+  var aim = null;                       // screen area the next figure goes to
+  var drawing = { on: false, a: null }; // the user draws a frame
+  var bond = noBond();                  // signals that are being bundled
+  var armed = true;                     // the menu may be used
+
+  // ---------------------------------------------------------------- layout
+  function redraw( keep, fit ) {
+    var my = ++ticket;
+    var view = RC.build( M, S );
+    var before = null;
+    var busy = setTimeout( function () { $( 'busy' ).classList.remove( 'off' ); }, 150 );
+    var old = G;
+    var was = { x: cam.x, y: cam.y, k: cam.k };
+    var spot = aim;
+    var job = arrange( view, my ).catch( function ( err ) {
+      if( err.message==='stale' ) {
+        throw err;
+      }
+      // never leave the user without a figure
+      S.fit = null;
+      S.flow = null;
+      toast( '並べ替えに失敗したため、並びを選ばずに描きました: '+err.message );
+      return RL.draw( view, S, 0, null );
+    } );
+    var known = !!( keep&&old&&old.n[keep] );
+
+    aim = null;
+    if( known ) {
+      before = { x: old.n[keep].x*cam.k+cam.x, y: old.n[keep].y*cam.k+cam.y };
+      // a framed figure that is seen as a whole stays where it is
+      spot = spot||( S.fit&&V&&S.fit.sig ? whole() : null );
+    }
+    return job.then( function ( g ) {
+      clearTimeout( busy );
+      if( my!==ticket ) {
+        return;
+      }
+      $( 'busy' ).classList.add( 'off' );
+      V = view;
+      G = g;
+      drawn = my;
+      keepBond();
+      if( sel&&!there( sel ) ) {
+        sel = null;
+      }
+      paint();
+      if( spot ) {
+        place( spot );
+      } else if( before&&G.n[keep] ) {
+        cam.x = before.x-G.n[keep].x*cam.k;
+        cam.y = before.y-G.n[keep].y*cam.k;
+        move();
+      } else if( fit!==false ) {
+        fitAll();
+      }
+      if( old ) {
+        glide( old, was );
+      }
+      chrome();
+    } ).catch( function ( err ) {
+      clearTimeout( busy );
+      if( err.message==='stale' ) {
+        return;
+      }
+      $( 'busy' ).classList.add( 'off' );
+      toast( '配置できませんでした: '+err.message );
+    } );
+  }
+
+  /** Size of the canvas that no sheet covers (a phone shows the panel below). */
+  function room() {
+    var r = $( 'cv' ).getBoundingClientRect();
+    var p = $( 'side' );
+    var sheet = innerWidth<=820&&p.classList.contains( 'sheet' )&&!p.classList.contains( 'off' );
+    return { w: r.width, h: sheet ? Math.max( 80, p.getBoundingClientRect().top-r.top ) : r.height };
+  }
+
+  /** Screen area of the figure, if all of it is visible. */
+  function whole() {
+    var r = $( 'cv' ).getBoundingClientRect();
+    var a = { x: cam.x, y: cam.y, w: G.w*cam.k, h: G.h*cam.k };
+    var inX = a.x>=-4&&a.x+a.w<=r.width+4;
+    var inY = a.y>=-4&&a.y+a.h<=r.height+4;
+    return inX&&inY ? a : null;
+  }
+
+  /** Change the panel. A figure that was seen as a whole stays so on a phone. */
+  function panel( fn ) {
+    var all = G&&innerWidth<=820&&whole();
+    fn();
+    if( all ) {
+      fitAll();
+    }
+  }
+
+  /** Put the whole figure into an area of the screen. */
+  function place( a ) {
+    cam.k = Math.min( a.w/G.w, a.h/G.h );
+    cam.x = a.x+( a.w-G.w*cam.k )/2;
+    cam.y = a.y+( a.h-G.h*cam.k )/2;
+    move();
+  }
+
+  function paint() {
+    var s = RC.svgBody( V, G );
+    $( 'vp' ).innerHTML = '<g class="rs" id="rs">'+s.a+s.b+s.c+'</g>';
+    mark();
+  }
+
+  function move() {
+    $( 'vp' ).setAttribute( 'transform', 'translate('+cam.x+','+cam.y+') scale('+cam.k+')' );
+  }
+
+  function fitAll() {
+    var r = room();
+    cam.k = Math.min( ( r.w-24 )/G.w, ( r.h-24 )/G.h, 1.6 );
+    cam.x = ( r.w-G.w*cam.k )/2;
+    cam.y = ( r.h-G.h*cam.k )/2;
+    move();
+  }
+
+  function centre( id ) {
+    var r = $( 'cv' ).getBoundingClientRect();
+    var g = G.n[id];
+    if( !g ) {
+      return;
+    }
+    cam.k = Math.min( 1.2, Math.max( 0.5, ( r.width-60 )/g.w ) );
+    cam.x = r.width/2-( g.x+g.w/2 )*cam.k;
+    cam.y = r.height/2-( g.y+g.h/2 )*cam.k;
+    move();
+  }
+
+  function zoom( f, px, py ) {
+    var k = Math.max( 0.02, Math.min( 6, cam.k*f ) );
+    cam.x = px-( px-cam.x )*k/cam.k;
+    cam.y = py-( py-cam.y )*k/cam.k;
+    cam.k = k;
+    move();
+  }
+
+  // ------------------------------------------------------------ state edits
+  function remember() {
+    undo.push( JSON.stringify( S ) );
+    if( undo.length>200 ) {
+      undo.shift();
+    }
+    redo = [];
+  }
+
+  function commit( fn, keep, fit ) {
+    remember();
+    fn( S );
+    return redraw( keep, fit );
+  }
+
+  /** A state without its colours: what decides about the positions. */
+  function shape( text ) {
+    var s = JSON.parse( text );
+    s.colK = 0;
+    s.paint = 0;
+    Object.keys( s.grp ).forEach( function ( id ) { s.grp[id].col = ''; } );
+    return JSON.stringify( s );
+  }
+
+  function step( from, to ) {
+    var root = S.root.join( '/' );
+    var before = JSON.stringify( S );
+    if( !from.length ) {
+      return;
+    }
+    to.push( before );
+    S = JSON.parse( from.pop() );
+    if( drawn===ticket&&shape( before )===shape( JSON.stringify( S ) ) ) {
+      repaint();
+      return;
+    }
+    redraw( null, true );
+    if( root!==S.root.join( '/' ) ) {
+      sel = null;
+    }
+  }
+
+  function setLevels( id, n ) {
+    commit( function ( s ) {
+      if( id===RC.pkey( s.root ) ) {
+        s.depth = Math.max( 1, n );
+        delete s.ex[id];
+        return;
+      }
+      s.ex[id] = n;
+    }, id );
+  }
+
+  function clearBelow( id ) {
+    commit( function ( s ) {
+      Object.keys( s.ex ).forEach( function ( k ) {
+        if( k===id||k.indexOf( id+'/' )===0 ) {
+          delete s.ex[k];
+        }
+      } );
+    }, id );
+  }
+
+  function setRoot( path ) {
+    sel = null;
+    commit( function ( s ) { s.root = path; }, null, true );
+  }
+
+  // a register setting equal to the general one is no individual setting
+  function setReg( s, key, on ) {
+    if( on===( s.reg==='all' ) ) {
+      delete s.regSel[key];
+    } else {
+      s.regSel[key] = on ? 1 : 0;
+    }
+  }
+
+  function toggle( table, key ) {
+    return function ( s ) {
+      if( s[table][key] ) {
+        delete s[table][key];
+      } else {
+        s[table][key] = 1;
+      }
+    };
+  }
+
+  // ------------------------------------------------- rearranging for a frame
+  var FRAMES = [
+    { id: 'win', t: '画面', w: 0, h: 0 }
+   ,{ id: '16:9', t: '16:9', w: 16, h: 9 }
+   ,{ id: '4:3', t: '4:3', w: 4, h: 3 }
+   ,{ id: '1:1', t: '1:1', w: 1, h: 1 }
+   ,{ id: 'a-land', t: 'A判 横', w: 297, h: 210 }
+   ,{ id: 'a-port', t: 'A判 縦', w: 210, h: 297 }
+  ];
+
+  /** Run a paused calculation in short slices, so that the page stays usable. */
+  function pump( gen, my ) {
+    return new Promise( function ( done, fail ) {
+      function slice() {
+        var end = performance.now()+24;
+        var r = { done: false };
+        if( my!==ticket ) {
+          fail( new Error( 'stale' ) );
+          return;
+        }
+        try {
+          while( !r.done&&performance.now()<end ) {
+            r = gen.next();
+          }
+        } catch( err ) {
+          fail( err );
+          return;
+        }
+        if( r.done ) {
+          done( r.value );
+        } else {
+          setTimeout( slice, 0 );
+        }
+      }
+      slice();
+    } );
+  }
+
+  /** What is in the view, whatever its position: blocks and opened levels. */
+  function outline( view ) {
+    return view.order.map( function ( id ) { return view.nodes[id].kids.length+( view.nodes[id].open ? '+' : '' ); } ).join( '' )+'|'+view.order.length+'|'+view.edges.length+'|'+view.root;
+  }
+
+  /** The arrangement in use: that of the frame, or the one without a frame. */
+  function seat( s ) {
+    if( s.fit ) {
+      return s.fit;
+    }
+    s.flow = s.flow||{ seed: 1, alt: 0, map: null, sig: '' };
+    return s.flow;
+  }
+
+  /** Width : height of the frame, 0 without one. */
+  function ratioOf( s ) {
+    return s.fit ? s.fit.w/s.fit.h : 0;
+  }
+
+  function arrange( view, my ) {
+    var f = seat( S );
+    var ratio = ratioOf( S );
+    var sig = outline( view )+'|'+S.lay.gap+S.strict;
+    if( f.map&&f.sig===sig ) {
+      return Promise.resolve( RL.draw( view, S, ratio, f.map ) );
+    }
+    // opening or closing a block should not shuffle the rest of the figure
+    return pump( RL.search( view, S, ratio, { seed: f.seed, effort: f.sig ? 0.5 : 1, old: f.map, stay: f.sig ? 0.25 : 0 } ), my ).then( function ( list ) {
+      var g;
+      var old;
+      var k = 0;
+      others = { sig: sig, ratio: ratio, list: list };
+      if( avoid&&list.length>1 ) {
+        k = JSON.stringify( list[0] )===avoid ? 1 : 0;
+      }
+      avoid = '';
+      g = RL.draw( view, S, ratio, list[k] );
+      if( f.map&&!f.sig ) {
+        // asked again for the same view: never return something worse
+        old = RL.draw( view, S, ratio, f.map );
+        if( RL.quality( view, old, ratio )<=RL.quality( view, g, ratio ) ) {
+          g = old;
+          list.unshift( f.map );
+        }
+      }
+      f.map = list[k];
+      f.sig = sig;
+      f.alt = k;
+      return g;
+    } );
+  }
+
+  /** Rearrange the figure for a frame w : h. Nothing is hidden. */
+  function reframe( id, title, w, h, spot ) {
+    var was = { w: G.w, h: G.h, score: RC.score( V, G ), sig: outline( V ) };
+    var same = S.fit&&S.fit.id===id&&Math.abs( S.fit.w/S.fit.h-w/h )<1e-6;
+    var seed = same ? S.fit.seed+1 : 1;
+    var map = seat( S ).map;
+    aim = spot||null;
+    commit( function ( s ) {
+      s.fit = { id: id, t: title, w: w, h: h, seed: seed, alt: 0, map: map, sig: '' };
+    }, null, !spot ).then( function () {
+      var now;
+      var big;
+      var text;
+      var done = S.fit&&S.fit.id===id&&S.fit.map;
+      if( !done ) {
+        return;
+      }
+      now = RC.score( V, G );
+      text = 'まっすぐな線 '+now.straight+' / '+V.edges.length+' 本、交差 '+now.cross;
+      // a comparison only makes sense with a figure of the same contents
+      if( was.sig===outline( V ) ) {
+        // size of the texts when both figures are put into the new frame
+        big = Math.max( was.w/w, was.h/h )/Math.max( G.w/w, G.h/h );
+        text = ( big>1.04 ? '文字 '+big.toFixed( 1 )+' 倍、' : '' )+text;
+      }
+      toast( title+( /[0-9]$/.test( title ) ? ' ' : '' )+'に収めました ('+text+')' );
+    } );
+  }
+
+  function preset( id ) {
+    var f = FRAMES.filter( function ( q ) { return q.id===id; } )[0];
+    var r = $( 'cv' ).getBoundingClientRect();
+    if( id==='win' ) {
+      reframe( id, f.t, Math.round( r.width-24 ), Math.round( r.height-24 ) );
+    } else {
+      reframe( id, f.t, f.w, f.h );
+    }
+  }
+
+  /** Are there further arrangements for the present view and frame? */
+  function choices() {
+    var fits = others&&others.sig===seat( S ).sig&&Math.abs( others.ratio-ratioOf( S ) )<1e-6;
+    return fits&&others.list.length>1;
+  }
+
+  /** Another good arrangement for the same view and frame. */
+  function another() {
+    var f = seat( S );
+    var k;
+    if( !choices() ) {
+      avoid = JSON.stringify( f.map );
+      commit( function ( s ) {
+        var q = seat( s );
+        q.seed += 1;
+        q.map = null;
+        q.sig = '';
+      }, null, true );
+      return;
+    }
+    k = ( f.alt+1 )%others.list.length;
+    commit( function ( s ) {
+      var q = seat( s );
+      q.alt = k;
+      q.map = others.list[k];
+    }, null, true );
+  }
+
+  // the little window below the button
+  function frameBox() {
+    var box = $( 'pop' );
+    var r = $( 'bTidy' ).getBoundingClientRect();
+    var f = S.fit;
+    var q = RC.score( V, G );
+    var free = f&&f.id==='free';
+    var n = V.order.filter( function ( id ) { return id!==V.root; } ).length;
+
+    function chip( c ) {
+      var w = c.w||$( 'cv' ).clientWidth;
+      var h = c.h||$( 'cv' ).clientHeight;
+      var k = 20/Math.max( w, h );
+      return '<button data-fr="'+c.id+'" class="'+( f&&f.id===c.id ? 'cur' : '' )+'"><i style="width:'+Math.round( w*k )+'px;height:'+Math.round( h*k )+'px"></i>'+c.t+'</button>';
+    }
+    box.innerHTML = '<h3>枠に合わせて再配置</h3>'
+     +'<p>線がなるべくまっすぐになるように並べ直し、図全体を枠に収めます。ブロック、ポート、線、文字は 1 つも隠しません。</p>'
+     +'<div class="chips">'+FRAMES.map( chip ).join( '' )+'</div>'
+     +'<div class="own"><label>幅 <input id="fw" type="number" min="1" step="any" value="'+( free ? f.w : 21 )+'"></label><span>:</span><label>高さ <input id="fh" type="number" min="1" step="any" value="'+( free ? f.h : 9 )+'"></label><button data-fr="free" class="'+( free ? 'cur' : '' )+'">再配置</button></div>'
+     +'<div class="own"><button data-fr="draw">画面上で範囲を描いて指定</button></div>'
+     +'<p class="now">いまの図: 縦横比 '+( G.w/G.h ).toFixed( 2 )+( f ? ' (指定 '+esc( f.t )+')' : '' )+'、まっすぐな線 '+q.straight+' / '+V.edges.length+' 本、線の交差 '+q.cross+'<br>ブロック '+n+' 個、線 '+V.edges.length+' 本をすべて表示中</p>'
+     +'<div class="own"><button data-fr="next">別の並びにする'+( choices() ? ' ('+( seat( S ).alt+1 )+'/'+others.list.length+')' : '' )+'</button>'+( f ? '<button data-fr="off">枠を外す</button>' : '' )+'</div>';
+    box.classList.remove( 'off' );
+    box.style.left = Math.max( 6, Math.min( r.left, innerWidth-box.offsetWidth-6 ) )+'px';
+    box.style.top = r.bottom+6+'px';
+    $( 'bTidy' ).setAttribute( 'aria-expanded', 'true' );
+  }
+
+  function closeFrameBox() {
+    $( 'pop' ).classList.add( 'off' );
+    $( 'bTidy' ).setAttribute( 'aria-expanded', 'false' );
+  }
+
+  function frameClick( what ) {
+    var w = Number( $( 'fw' ).value );
+    var h = Number( $( 'fh' ).value );
+    var ok = w>0&&h>0&&w/h<=20&&h/w<=20;
+    if( what==='free'&&!ok ) {
+      toast( '幅と高さは 1:20 から 20:1 の範囲で指定してください' );
+      return;
+    }
+    closeFrameBox();
+    if( what==='free' ) {
+      reframe( 'free', w+':'+h, w, h );
+    } else if( what==='draw' ) {
+      drawing = { on: true, a: null };
+      $( 'cv' ).classList.add( 'pen' );
+      toast( '図を収めたい範囲を、画面上で斜めにドラッグしてください' );
+    } else if( what==='next' ) {
+      another();
+    } else if( what==='off' ) {
+      commit( function ( s ) {
+        s.flow = { seed: 1, alt: 0, map: s.fit.map, sig: '' };
+        s.fit = null;
+      }, null, true );
+    } else {
+      preset( what );
+    }
+  }
+
+  /** The rectangle the user is drawing, in canvas coordinates. */
+  function area( p ) {
+    return { x: Math.min( drawing.a.x, p.x ), y: Math.min( drawing.a.y, p.y ), w: Math.abs( drawing.a.x-p.x ), h: Math.abs( drawing.a.y-p.y ) };
+  }
+
+  function showArea( p ) {
+    var r = area( p );
+    var b = $( 'area' );
+    b.classList.remove( 'off' );
+    b.style.left = r.x+'px';
+    b.style.top = r.y+'px';
+    b.style.width = r.w+'px';
+    b.style.height = r.h+'px';
+    b.textContent = Math.round( r.w )+' × '+Math.round( r.h );
+  }
+
+  function endArea( p ) {
+    var r = p&&drawing.a ? area( p ) : null;
+    var ok = r&&Math.min( r.w, r.h )>=40&&Math.max( r.w/r.h, r.h/r.w )<=20;
+    drawing = { on: false, a: null };
+    $( 'cv' ).classList.remove( 'pen' );
+    $( 'area' ).classList.add( 'off' );
+    if( ok ) {
+      reframe( 'draw', '描いた範囲', Math.round( r.w ), Math.round( r.h ), r );
+    } else if( p ) {
+      toast( '範囲が小さすぎます。もう少し大きく描いてください' );
+    }
+  }
+
+  /** Blocks move from their old to their new place, so that the eye follows. */
+  function glide( old, was ) {
+    var calm = matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
+    var s = was.k/cam.k;
+    if( calm||V.order.length>400 ) {
+      return;
+    }
+    $( 'rs' ).querySelectorAll( '.nd,.pt' ).forEach( function ( el ) {
+      var id = el.dataset.n||V.ports[el.dataset.p].node;
+      var a = old.n[id];
+      var b = G.n[id];
+      var x;
+      var y;
+      if( a ) {
+        x = ( a.x*was.k+was.x-cam.x )/cam.k-b.x*s;
+        y = ( a.y*was.k+was.y-cam.y )/cam.k-b.y*s;
+        el.animate( [{ transform: 'translate('+x+'px,'+y+'px) scale('+s+')' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,0,.2,1)' } );
+      }
+    } );
+    $( 'rs' ).querySelectorAll( '.ed' ).forEach( function ( el ) {
+      el.animate( [{ opacity: 0.15 }, { opacity: 1 }], { duration: 420, easing: 'ease-in' } );
+    } );
+  }
+
+  // ------------------------------------------------ bundling signals by hand
+  function blockName( id ) {
+    var n = V.nodes[id];
+    return n&&n.kind==='inst' ? n.name : 'logic';
+  }
+
+  function noBond() {
+    return { L: null, on: {}, name: '', proto: 'AXI', own: '', col: '', from: 'a', far: true, edit: '', find: '', mine: {} };
+  }
+
+  /** The view state without the bundle that is being edited, and without
+      those that become part of the new one. */
+  function bondBase( gone ) {
+    var s = Object.assign( {}, S, { grp: Object.assign( {}, S.grp ) } );
+    [bond.edit].concat( gone||[] ).forEach( function ( id ) { delete s.grp[id]; } );
+    return s;
+  }
+
+  /** Bundles made by hand that are among the chosen signals. */
+  function absorbed() {
+    var ids = {};
+    picks().forEach( function ( q ) {
+      [q.a, q.b].forEach( function ( p ) {
+        if( bond.L.V.ports[p].man ) {
+          ids[bond.L.V.ports[p].man] = 1;
+        }
+      } );
+    } );
+    return Object.keys( ids );
+  }
+
+  function picks() {
+    return bond.L ? bond.L.list.filter( function ( q ) { return bond.on[q.id]; } ) : [];
+  }
+
+  function wiresOf( list ) {
+    return list.reduce( function ( n, q ) { return n+q.nets.length; }, 0 );
+  }
+
+  /** Suggest kind, start and name until the user has set them. */
+  function propose() {
+    var list = picks();
+    var g = RC.guess( bond.L, list );
+    var nets = list.reduce( function ( all, q ) { return all.concat( q.nets ); }, [] );
+    var old = absorbed().map( function ( id ) { return S.grp[id]; } )[0];
+    if( old&&!bond.col ) {
+      bond.col = old.col;
+    }
+    if( !bond.mine.proto ) {
+      bond.proto = RC.HANDS.indexOf( g.proto )>=0||!g.proto ? g.proto : '*';
+      bond.own = bond.proto==='*' ? g.proto : '';
+    }
+    if( !bond.mine.from ) {
+      bond.from = g.from;
+    }
+    if( !bond.mine.name ) {
+      bond.name = old ? old.name : RC.prefix( nets )||( g.proto||'bus' ).toLowerCase().replace( /[^a-z0-9]+/g, '_' );
+    }
+  }
+
+  /** Signals that belong together with a net by the first part of their names. */
+  function family( list, net ) {
+    var head = RC.head( net );
+    var hits = list.filter( function ( q ) { return head&&q.nets.every( function ( n ) { return n.indexOf( head )===0; } ); } );
+    return hits.length>=3 ? hits : list.filter( function ( q ) { return !q.bus; } );
+  }
+
+  /** Choose the two blocks. nets: signals to begin with, alone: only those. */
+  function setPair( q, nets, alone ) {
+    var list;
+    var first;
+    bond.L = RC.links( M, bondBase(), q.box, q.a, q.b );
+    M.use( S );
+    bond.on = {};
+    bond.find = '';
+    list = bond.L.list;
+    first = list.filter( function ( x ) { return nets.length&&x.nets.some( function ( n ) { return nets.indexOf( n )>=0; } ); } );
+    if( !alone ) {
+      first = first.concat( family( list, nets[0]||'' ) );
+    }
+    first.forEach( function ( x ) { bond.on[x.id] = 1; } );
+    propose();
+    showPair();
+  }
+
+  /** The two ends of a wire as a pair of blocks. */
+  function endsOf( e ) {
+    return { box: e.box, a: V.ports[e.a].node, b: V.ports[e.b].node };
+  }
+
+  function samePair( q ) {
+    var L = bond.L;
+    var fits = L&&( ( q.a===L.a&&q.b===L.b )||( q.a===L.b&&q.b===L.a ) );
+    return !!fits&&q.box===L.box;
+  }
+
+  /** Wires at a point of the figure that can be bundled. */
+  function wiresAt( hit ) {
+    return V.edges.filter( function ( e ) {
+      var at = hit.t==='e' ? e.id===hit.id : e.a===hit.id||e.b===hit.id;
+      return at&&e.cls!=='clk'&&e.cls!=='rst';
+    } );
+  }
+
+  function openBond( hit, alone ) {
+    var e = hit ? wiresAt( hit )[0] : null;
+    if( hit&&!e ) {
+      toast( 'まとめられる線がつながっていません' );
+      return;
+    }
+    showTab( 'grp' );
+    if( e ) {
+      setPair( endsOf( e ), Object.keys( e.nets ), alone );
+      side();
+      mark();
+    }
+  }
+
+  /** A click on the figure while signals are being chosen. */
+  function tapBond( hit ) {
+    var all = hit&&( hit.t==='e'||hit.t==='p' ) ? wiresAt( hit ) : [];
+    var fit = all.filter( function ( e ) { return samePair( endsOf( e ) ); } );
+    var nets = {};
+    var rows;
+    var off;
+    if( !all.length ) {
+      return;
+    }
+    if( !bond.L ) {
+      setPair( endsOf( all[0] ), Object.keys( all[0].nets ), false );
+    } else if( !fit.length ) {
+      toast( '接続元と接続先が同じ信号だけを選べます ('+blockName( bond.L.a )+' と '+blockName( bond.L.b )+' の間)' );
+      return;
+    } else {
+      fit.forEach( function ( e ) { Object.assign( nets, e.nets ); } );
+      rows = bond.L.list.filter( function ( q ) { return q.nets.some( function ( n ) { return has( nets, n ); } ); } );
+      off = rows.some( function ( q ) { return !bond.on[q.id]; } );
+      rows.forEach( function ( q ) { pickRow( q.id, off ); } );
+      propose();
+    }
+    side();
+    mark();
+  }
+
+  function pickRow( id, on ) {
+    if( on ) {
+      bond.on[id] = 1;
+    } else {
+      delete bond.on[id];
+    }
+  }
+
+  /** After the view has changed: the same choice in the new view. */
+  function keepBond() {
+    var L = bond.L;
+    var there = L&&V.nodes[L.a]&&V.nodes[L.b]&&V.nodes[L.box]&&V.nodes[L.box].open;
+    if( !L ) {
+      return;
+    }
+    if( !there ) {
+      bond = noBond();
+      return;
+    }
+    bond.L = RC.links( M, bondBase(), L.box, L.a, L.b );
+    M.use( S );
+    if( !bond.L.list.length ) {
+      bond = noBond();
+    }
+  }
+
+  function kindName() {
+    return bond.proto==='*' ? bond.own.trim() : bond.proto;
+  }
+
+  function makeBond() {
+    var made = RC.bind( M, bondBase( absorbed() ), bond.L, picks(), { name: bond.name.trim()||'bus', proto: kindName(), col: bond.col, from: bond.from, far: bond.far } );
+    M.use( S );
+    return made;
+  }
+
+  function endBond() {
+    var made = makeBond();
+    var n = wiresOf( picks() );
+    var id = bond.edit;
+    var gone = absorbed();
+    var k = 1;
+    var keep = whole() ? null : bond.L.a;
+    if( !made.at.length ) {
+      toast( '選んだ信号は、すでに 1 本にまとまっています' );
+      return;
+    }
+    while( !id ) {
+      id = has( S.grp, 'g'+k ) ? '' : 'g'+k;
+      k += 1;
+    }
+    bond = noBond();
+    if( innerWidth<=820 ) {
+      hidePanel();
+    }
+    tab = 'info';
+    sel = null;
+    commit( function ( s ) {
+      var live;
+      gone.concat( [id] ).forEach( function ( q ) { delete s.grp[q]; } );
+      s.grp[id] = made;
+      live = RC.alive( M, s );
+      Object.keys( s.grp ).forEach( function ( q ) {
+        if( !live[q] ) {
+          delete s.grp[q];
+        }
+      } );
+    }, keep ).then( function () {
+      // show what has been made, in its own colour
+      var p = Object.keys( V.ports ).filter( function ( k ) { return V.ports[k].man===id; } )[0];
+      sel = p ? { t: 'p', id: p, calm: true } : null;
+      side();
+      toast( n+' 本を '+made.name+( made.proto ? ' <'+made.proto+'>' : '' )+' にまとめました' );
+    } );
+  }
+
+  /** Change a bundle: needs a place in the figure where it is a wire. */
+  function editBond( id ) {
+    var g = S.grp[id];
+    var e = V.edges.filter( function ( q ) { return V.ports[q.a].man===id||V.ports[q.b].man===id; } ).sort( function ( p, q ) {
+      return Object.keys( q.nets ).length-Object.keys( p.nets ).length;
+    } )[0];
+    if( !e ) {
+      toast( 'この信号は、いまの図に線として出ていません。表示してから編集してください' );
+      return;
+    }
+    showTab( 'grp' );
+    bond.edit = id;
+    bond.name = g.name;
+    bond.proto = g.proto===''||RC.HANDS.indexOf( g.proto )>=0 ? g.proto : '*';
+    bond.own = bond.proto==='*' ? g.proto : '';
+    bond.col = g.col;
+    bond.far = g.far;
+    bond.mine = { name: true, proto: true };
+    setPair( endsOf( e ), Object.keys( e.nets ), true );
+    bond.from = startOf( g )||bond.from;
+    bond.mine.from = true;
+    side();
+    mark();
+  }
+
+  /** Side of the chosen pair from which a stored bundle starts. */
+  function startOf( g ) {
+    var hit = '';
+    ['a', 'b'].forEach( function ( k ) {
+      var n = bond.L.V.nodes[bond.L[k]];
+      var names = picks().map( function ( q ) { return bond.L.V.ports[q[k]]; } ).filter( function ( p ) { return p.src; } ).map( function ( p ) { return p.src.n; } );
+      var at = g.at.filter( function ( q ) { return q.m===n.mod&&names.length&&q.p.indexOf( names[0] )>=0; } )[0];
+      if( at&&!hit ) {
+        hit = ( at.d==='o' )===( bond.L[k]!==bond.L.box ) ? k : ( k==='a' ? 'b' : 'a' );
+      }
+    } );
+    return hit;
+  }
+
+  function dropBond( id ) {
+    if( bond.edit===id ) {
+      bond = noBond();
+    }
+    commit( function ( s ) { delete s.grp[id]; }, whole() ? null : V.root );
+  }
+
+  /** Bring the two blocks into view when the panel or the zoom hides them. */
+  function showPair() {
+    var L = bond.L;
+    var r = room();
+    var a = G.n[L.a];
+    var b = G.n[L.b];
+    var box = { x: Math.min( a.x, b.x ), y: Math.min( a.y, b.y ) };
+    var seen;
+    box.w = Math.max( a.x+a.w, b.x+b.w )-box.x;
+    box.h = Math.max( a.y+a.h, b.y+b.h )-box.y;
+    seen = cam.x+box.x*cam.k>=0&&cam.x+( box.x+box.w )*cam.k<=r.w;
+    seen = seen&&cam.y+box.y*cam.k>=0&&cam.y+( box.y+box.h )*cam.k<=r.h;
+    // far too small to hit a wire counts as hidden
+    seen = seen&&( cam.k>0.45||innerWidth>820 );
+    if( !seen ) {
+      cam.k = Math.min( ( r.w-40 )/box.w, ( r.h-40 )/box.h, 1.4 );
+      cam.x = ( r.w-box.w*cam.k )/2-box.x*cam.k;
+      cam.y = ( r.h-box.h*cam.k )/2-box.y*cam.k;
+      move();
+    }
+  }
+
+  function bondPane() {
+    var L = bond.L;
+    var h;
+    var made;
+    var n;
+    var from;
+    var to;
+    var mods;
+    if( !L ) {
+      return bondStart();
+    }
+    n = wiresOf( picks() );
+    from = L[bond.from];
+    to = L[bond.from==='a' ? 'b' : 'a'];
+    made = n>1 ? makeBond() : { at: [] };
+    mods = made.at.map( function ( a ) { return a.m; } ).filter( uniq );
+    h = '<div class="ends"><b>'+esc( blockName( from ) )+' → '+esc( blockName( to ) )+'</b><button data-bd="swap" title="接続元と接続先を入れ替える">向きを入替</button></div>';
+    h += '<div class="set"><label for="bproto">種類</label><select id="bproto">'+RC.HANDS.map( function ( k ) { return '<option'+( bond.proto===k ? ' selected' : '' )+'>'+k+'</option>'; } ).join( '' )
+      +'<option value=""'+( bond.proto==='' ? ' selected' : '' )+'>指定なし</option><option value="*"'+( bond.proto==='*' ? ' selected' : '' )+'>その他 (入力)</option></select>'
+      +( bond.proto==='*' ? '<label for="bown">種類の名前</label><input type="text" id="bown" value="'+esc( bond.own )+'" placeholder="例: MyBus">' : '' )
+      +'<label for="bname">名前</label><input type="text" id="bname" value="'+esc( bond.name )+'"><span class="cl">色</span>'+swatches( bond.col, 'data-bc', S.colK[kindName()]||RC.COL.bus )+'</div>';
+    h += '<label class="f"><input type="checkbox" id="bfar"'+( bond.far ? ' checked' : '' )+'><span>つながる階層もまとめる</span></label>';
+    h += '<p class="note">'+( mods.length||n<2 ? 'まとまるモジュール: '+( esc( mods.join( ', ' ) )||'-' ) : '選んだ信号は、すでに 1 本にまとまっています。' )+'</p>';
+    h += '<h3>信号 ('+n+' / '+wiresOf( L.list )+' 本を選択)</h3><p class="note">図の線を選んでも切り替わります。</p>';
+    h += '<div class="f"><input type="text" id="bfind" placeholder="絞り込み (例: dma_*)" value="'+esc( bond.find )+'" style="flex:1;min-width:0"><button data-bd="all">全選択</button><button data-bd="none">全解除</button></div>';
+    h += '<div class="sig">'+rowsShown().map( function ( q ) {
+      return '<label><input type="checkbox" data-bs="'+esc( q.id )+'"'+( bond.on[q.id] ? ' checked' : '' )+'><span>'+esc( q.name )+'</span><i>'+( q.nets.length>1 ? q.nets.length+' 本' : ( q.out===( bond.from==='a' ) ? '→ ' : '← ' )+q.w )+'</i></label>';
+    } ).join( '' )+'</div>';
+    h += '<div class="act"><button class="go" data-bd="ok"'+( n<2||!made.at.length ? ' disabled' : '' )+'>'+n+' 本をまとめる</button><button data-bd="cancel">やめる</button></div>';
+    return h;
+  }
+
+  function rowsShown() {
+    return bond.L.list.filter( function ( q ) { return match( q.name, bond.find )||q.nets.some( function ( n ) { return match( n, bond.find ); } ); } );
+  }
+
+  function bondStart() {
+    var list = RC.pairs( V ).slice( 0, 30 );
+    var h = '<h3>信号をまとめる</h3><p class="note">接続元と接続先が同じ信号を、1 本の線にまとめます。図の線かポートを選ぶか、下の候補から始めてください。</p>';
+    h += '<h3>候補 (いま表示中)</h3>'+( list.map( function ( q, i ) {
+      return '<button class="pair" data-bp="'+i+'"><span>'+esc( blockName( q.a ) )+' と '+esc( blockName( q.b ) )+'<small>'+esc( q.head ? q.head+'*' : ( list.some( function ( x ) { return x.head&&x.a===q.a&&x.b===q.b; } ) ? 'すべて' : q.nets.slice( 0, 3 ).join( ', ' )+' など' ) )+'</small></span>'+q.nets.length+' 本</button>';
+    } ).join( '' )||'<p class="note">まとめられる線の組はありません。</p>' );
+    h += '<h3>手動でまとめた信号</h3>'+( Object.keys( S.grp ).map( function ( id ) {
+      var g = S.grp[id];
+      return '<div class="mine"><i class="if" style="border-color:'+( g.col||S.colK[g.proto]||RC.COL.bus )+'"></i><span>'+esc( g.name+( g.proto ? ' <'+g.proto+'>' : '' ) )+'<small>'+esc( g.at.map( function ( a ) { return a.m; } ).filter( uniq ).join( ', ' ) )+'</small></span><button data-be="'+id+'">編集</button><button data-bx="'+id+'">解除</button></div>';
+    } ).join( '' )||'<p class="note">まだありません。</p>' );
+    return h;
+  }
+
+  // ----------------------------------------------------------------- colours
+  var PAL = [['#1f5fd0', '青'], ['#0891b2', '水色'], ['#12893b', '緑'], ['#a16207', '黄土'], ['#d0312d', '赤'], ['#c026a3', '桃'], ['#7c3aed', '紫'], ['#6b7280', '灰'], ['#1b1d21', '黒']];
+  var KINDS = { clk: 'クロック', rst: 'リセット', dat: 'データ', sig: '1bit 信号', bus: '種類なしの IF' };
+
+  /** A row of colour buttons. attr: attribute that tells what is coloured. */
+  function swatches( cur, attr, shown ) {
+    var own = cur&&!PAL.some( function ( p ) { return p[0]===cur; } );
+    return '<div class="sw">'+PAL.map( function ( p ) {
+      return '<button class="sc'+( cur===p[0] ? ' cur' : '' )+'" style="background:'+p[0]+'" '+attr+' data-c="'+p[0]+'" title="'+p[1]+'" aria-label="'+p[1]+'"></button>';
+    } ).join( '' )+'<label class="sc any'+( own ? ' cur' : '' )+'" title="ほかの色"><input type="color" '+attr+' value="'+( cur||shown||PAL[0][0] )+'" aria-label="ほかの色"></label>'
+      +( cur ? '<button class="std" '+attr+' data-c="" title="標準の色に戻す" aria-label="標準の色に戻す">×</button>' : '' )+'</div>';
+  }
+
+  function thick( kind ) {
+    return !has( RC.COL, kind )||kind==='bus';
+  }
+
+  function kindColour( kind ) {
+    return S.colK[kind]||RC.COL[kind]||RC.COL.bus;
+  }
+
+  /** Colours change no position: paint the figure that is there again. */
+  function recolour( fn ) {
+    if( drawn!==ticket ) {
+      // a new figure is on its way, let it bring the colours along
+      commit( fn, V.root );
+      return;
+    }
+    remember();
+    fn( S );
+    repaint();
+  }
+
+  /** The same figure with the colours of the state. */
+  function repaint() {
+    V = RC.build( M, S );
+    RC.texts( V, S );
+    if( sel ) {
+      sel.calm = true;
+    }
+    paint();
+    chrome();
+  }
+
+  /** Colour one signal, on all levels it passes. An empty colour removes it. */
+  function dye( hit, col ) {
+    var e = hit.t==='e' ? edgeOf( hit ) : null;
+    var man = manOf( hit );
+    var seeds = RC.signals( M, V, hit );
+    var p = e ? ( V.ports[e.a].kind==='bus' ? V.ports[e.a] : V.ports[e.b] ) : V.ports[hit.id];
+    var name = e&&e.cls!=='bus' ? V.nodes[e.box].name+'.'+Object.keys( e.nets )[0] : V.nodes[p.node].name+'.'+p.name;
+    if( !seeds.length ) {
+      return;
+    }
+    recolour( function ( s ) {
+      var all = M.trace( RC.spread( seeds ) );
+      var k = 1;
+      // the new colour replaces older ones of the same signal
+      Object.keys( s.paint ).forEach( function ( id ) {
+        if( RC.spread( s.paint[id].s ).some( function ( q ) { return has( all, RC.pkey( q[0] )+'|'+q[1] ); } ) ) {
+          delete s.paint[id];
+        }
+      } );
+      if( man ) {
+        s.grp[man].col = col;
+      } else if( col ) {
+        while( has( s.paint, 'c'+k ) ) {
+          k += 1;
+        }
+        s.paint['c'+k] = { col: col, name: name, s: seeds };
+      }
+    } );
+  }
+
+  /** The bundle made by hand that a wire or a port shows. */
+  function manOf( hit ) {
+    var e = hit.t==='e' ? edgeOf( hit ) : null;
+    if( e ) {
+      return e.cls==='bus' ? V.ports[e.a].man||V.ports[e.b].man||'' : '';
+    }
+    return V.ports[hit.id] ? V.ports[hit.id].man||'' : '';
+  }
+
+  /** Own colour of a wire or a port, without the colour of its kind. */
+  function ownColour( hit ) {
+    var p = hit.t==='e' ? edgeOf( hit ) : V.ports[hit.id];
+    var man = manOf( hit );
+    return man ? S.grp[man].col : ( p ? p.tint : '' );
+  }
+
+  /** AMBA first, then other interfaces, then single signals. */
+  function kindList( kinds ) {
+    var last = ['bus', 'clk', 'rst', 'dat', 'sig'];
+    function place( k ) {
+      var hand = RC.HANDS.indexOf( k );
+      return last.indexOf( k )>=0 ? 200+last.indexOf( k ) : ( hand>=0 ? hand : 100 );
+    }
+    return Object.keys( kinds ).sort( function ( a, b ) { return place( a )-place( b )||( a<b ? -1 : 1 ); } );
+  }
+
+  function colourPane() {
+    var kinds = RC.kinds( V );
+    var ids = kindList( kinds );
+    var mans = Object.keys( S.grp ).filter( function ( id ) { return S.grp[id].col; } );
+    var h = '<h3>種類ごと (いま表示中の信号)</h3><p class="note">選んだ色は、その種類の線とポートすべてに付きます。</p>';
+    h += ids.map( function ( k ) {
+      return '<div class="kd"><p><i class="'+( thick( k ) ? 'if' : '' )+'" style="border-color:'+kindColour( k )+'"></i><b>'+esc( KINDS[k]||k )+'</b><span>'+( kinds[k] ? '線 '+kinds[k]+' 本' : '線の表示なし' )+'</span></p>'+swatches( S.colK[k]||'', 'data-ck="'+esc( k )+'"', kindColour( k ) )+'</div>';
+    } ).join( '' );
+    h += '<h3>信号ごと</h3><p class="note">線かポートを右クリック (スマートフォンは長押し) して色を選びます。つながる階層にも同じ色が付きます。</p>';
+    h += mans.map( function ( id ) { return mine( S.grp[id].col, S.grp[id].name, 'まとめた信号', 'data-cg="'+id+'"' ); } ).join( '' );
+    h += Object.keys( S.paint ).map( function ( id ) { return mine( S.paint[id].col, S.paint[id].name, '', 'data-cp="'+id+'"' ); } ).join( '' );
+    if( Object.keys( S.colK ).length+mans.length+Object.keys( S.paint ).length ) {
+      h += '<div class="btns"><button data-cr="1">すべて標準の色に戻す</button></div>';
+    }
+    return h;
+  }
+
+  function mine( col, name, note, attr ) {
+    return '<div class="mine"><i class="if" style="border-color:'+col+'"></i><span>'+esc( name )+( note ? '<small>'+note+'</small>' : '' )+'</span><button '+attr+' aria-label="標準の色に戻す">×</button></div>';
+  }
+
+  function setKind( k, col ) {
+    recolour( function ( s ) {
+      if( col ) {
+        s.colK[k] = col;
+      } else {
+        delete s.colK[k];
+      }
+    } );
+  }
+
+  function legend() {
+    var kinds = RC.kinds( V );
+    var out = [];
+    var seen = {};
+    function add( col, name, wide ) {
+      out.push( '<b'+( wide ? ' class="if"' : '' )+' style="border-color:'+col+'"></b>'+esc( name ) );
+    }
+    add( kindColour( 'clk' ), 'クロック' );
+    add( kindColour( 'dat' ), 'データ' );
+    if( kindColour( 'rst' )===kindColour( 'sig' ) ) {
+      add( kindColour( 'rst' ), 'リセット / 1bit' );
+    } else {
+      add( kindColour( 'rst' ), 'リセット' );
+      add( kindColour( 'sig' ), '1bit' );
+    }
+    add( RC.COL.bus, 'IF', true );
+    kindList( kinds ).forEach( function ( k ) {
+      if( thick( k )&&S.colK[k] ) {
+        add( S.colK[k], KINDS[k]||k, true );
+      }
+    } );
+    // single signals and bundles, as far as they are in the figure
+    Object.keys( V.ports ).forEach( function ( k ) { seen[V.ports[k].tint] = 1; } );
+    [S.grp, S.paint].forEach( function ( list ) {
+      Object.keys( list ).forEach( function ( id ) {
+        if( list[id].col&&has( seen, list[id].col ) ) {
+          add( list[id].col, list[id].name, true );
+        }
+      } );
+    } );
+    $( 'leg' ).innerHTML = out.join( '' )+'<span>ポートの矢印は信号の向き</span>';
+  }
+
+  // ------------------------------------------- wires or names, clock and reset
+  /** Draw a signal as a wire or only write its name. */
+  function setWord( word, mode ) {
+    commit( function ( s ) {
+      var base = word.cls==='clk' ? s.clk : ( word.cls==='rst' ? s.rst : 'line' );
+      if( base===mode ) {
+        delete s.wire[word.k];
+      } else {
+        s.wire[word.k] = mode;
+      }
+    }, whole() ? null : V.root );
+  }
+
+  function flip( k ) {
+    commit( function ( s ) { s[k] = s[k]==='line' ? 'label' : 'line'; }, whole() ? null : V.root );
+  }
+
+  // -------------------------------------------------------------- selection
+  /** Is the selected thing still part of the figure? */
+  function there( hit ) {
+    return hit.t==='n' ? !!V.nodes[hit.id] : ( hit.t==='p' ? !!V.ports[hit.id] : !!edgeOf( hit ) );
+  }
+
+  function edgeOf( hit ) {
+    return V.edges.filter( function ( x ) { return hit.k ? x.a+'>'+x.b===hit.k : x.id===hit.id; } )[0];
+  }
+
+  /** Chosen signals are highlighted, other signals of the two blocks dashed. */
+  function markBond( rs ) {
+    var on = {};
+    var can = {};
+    var state = {};
+    bond.L.list.forEach( function ( q ) {
+      q.nets.forEach( function ( n ) {
+        can[n] = 1;
+        if( bond.on[q.id] ) {
+          on[n] = 1;
+        }
+      } );
+    } );
+    V.edges.forEach( function ( e ) {
+      var nets = Object.keys( e.nets );
+      if( samePair( endsOf( e ) )&&nets.some( function ( n ) { return has( can, n ); } ) ) {
+        state[e.id] = nets.some( function ( n ) { return has( on, n ); } ) ? 'on' : 'can';
+      }
+    } );
+    rs.querySelectorAll( '.ed' ).forEach( function ( n ) {
+      if( state[n.dataset.e] ) {
+        n.classList.add( state[n.dataset.e] );
+      }
+    } );
+    rs.classList.add( 'dim' );
+  }
+
+  function mark() {
+    var rs = $( 'rs' );
+    var on = {};
+    var queue = [];
+    var links = {};
+    var e;
+    if( !rs ) {
+      return;
+    }
+    rs.querySelectorAll( '.on,.can' ).forEach( function ( n ) { n.classList.remove( 'on', 'can' ); } );
+    rs.classList.remove( 'dim' );
+    if( bond.L ) {
+      markBond( rs );
+      return;
+    }
+    // a signal that has just been coloured is shown in its colour
+    if( !sel||sel.calm ) {
+      return;
+    }
+    if( sel.t==='n' ) {
+      rs.querySelectorAll( '.nd' ).forEach( function ( n ) {
+        if( n.dataset.n===sel.id ) {
+          n.classList.add( 'on' );
+        }
+      } );
+      return;
+    }
+    V.edges.forEach( function ( x ) {
+      ( links[x.a] = links[x.a]||[] ).push( x );
+      ( links[x.b] = links[x.b]||[] ).push( x );
+    } );
+    if( sel.t==='e' ) {
+      e = edgeOf( sel );
+      if( e ) {
+        queue.push( e.a );
+      }
+    } else {
+      queue.push( sel.id );
+    }
+    // wires that share a port are one net; expanded boundaries pass it on
+    while( queue.length ) {
+      e = queue.pop();
+      if( has( on, e ) ) {
+        continue;
+      }
+      on[e] = 1;
+      follow( links[e]||[], queue );
+    }
+    function follow( list, q ) {
+      list.forEach( function ( x ) {
+        on[x.id] = 1;
+        q.push( x.a );
+        [x.b].forEach( function ( p ) {
+          if( V.nodes[V.ports[p].node].open||V.ports[p].kind==='bus' ) {
+            q.push( p );
+          } else {
+            on[p] = 1;
+          }
+        } );
+      } );
+    }
+    rs.querySelectorAll( '.ed' ).forEach( function ( n ) {
+      if( on[n.dataset.e] ) {
+        n.classList.add( 'on' );
+      }
+    } );
+    rs.querySelectorAll( '.pt' ).forEach( function ( n ) {
+      if( on[n.dataset.p] ) {
+        n.classList.add( 'on' );
+      }
+    } );
+    rs.classList.add( 'dim' );
+  }
+
+  function keyOf( id ) {
+    var e = edgeOf( { id: id } );
+    return e.a+'>'+e.b;
+  }
+
+  function pick( target ) {
+    var n = target.closest ? target.closest( '[data-tg],[data-p],[data-e],[data-n]' ) : null;
+    if( !n ) {
+      return null;
+    }
+    if( n.dataset.tg ) {
+      return { t: 'g', id: n.dataset.tg };
+    }
+    if( n.dataset.p ) {
+      return { t: 'p', id: n.dataset.p };
+    }
+    if( n.dataset.e ) {
+      return { t: 'e', id: n.dataset.e, k: keyOf( n.dataset.e ) };
+    }
+    return { t: 'n', id: n.dataset.n };
+  }
+
+  /** Clicks on the figure choose signals while the panel for it is open. */
+  function choosing() {
+    return tab==='grp'&&!$( 'side' ).classList.contains( 'off' );
+  }
+
+  function tap( hit, more ) {
+    var n;
+    var signal = hit&&( hit.t==='e'||hit.t==='p' );
+    if( hit&&hit.t==='g' ) {
+      n = V.nodes[hit.id];
+      setLevels( hit.id, n.open ? 0 : 1 );
+      return;
+    }
+    if( choosing() ) {
+      tapBond( hit );
+      return;
+    }
+    if( more&&signal ) {
+      openBond( hit, true );
+      return;
+    }
+    sel = hit;
+    if( hit&&innerWidth>820 ) {
+      tab = 'info';
+    }
+    mark();
+    side();
+  }
+
+  // ------------------------------------------------------------ context menu
+  function menu( hit, x, y ) {
+    var m = $( 'menu' );
+    var items = [];
+    var n;
+    var p;
+    var e;
+    var k;
+    var nets;
+    var isRoot;
+    var box;
+    var man;
+    var word;
+
+    function add( label, fn ) {
+      items.push( { l: label, f: fn } );
+    }
+    function line() {
+      items.push( null );
+    }
+    // what every signal offers, whether it is clicked at a port or at its wire
+    function colours() {
+      var row = document.createElement( 'div' );
+      row.innerHTML = swatches( ownColour( hit ), 'data-sc', '' );
+      row = row.firstChild;
+      row.insertAdjacentHTML( 'afterbegin', '<span>この信号の色</span>' );
+      row.addEventListener( 'click', function ( ev ) {
+        var b = ev.target.closest( 'button' );
+        if( b ) {
+          closeMenu();
+          dye( hit, b.dataset.c );
+        }
+      } );
+      row.addEventListener( 'change', function ( ev ) {
+        closeMenu();
+        dye( hit, ev.target.value );
+      } );
+      m.appendChild( row );
+    }
+    function signalItems( id, sign, mode ) {
+      var clock = sign&&( sign.cls==='clk'||sign.cls==='rst' );
+      if( !clock&&wiresAt( hit ).length ) {
+        add( id ? 'まとめを編集' : '同じ接続の信号をまとめる', function () {
+          if( id ) {
+            editBond( id );
+          } else {
+            openBond( hit );
+          }
+        } );
+      }
+      if( id ) {
+        add( 'まとめを解除', function () { dropBond( id ); } );
+      }
+      if( sign ) {
+        add( mode==='line' ? 'この信号を線で表示' : '線をやめて名前だけ表示', function () { setWord( sign, mode ); } );
+      }
+      line();
+    }
+    closeMenu();
+    if( !hit ) {
+      return;
+    }
+    m = document.createElement( 'div' );
+    m.id = 'menu';
+    m.setAttribute( 'role', 'menu' );
+    // lifting the finger after a long press is no choice in the menu below it
+    m.addEventListener( 'click', function ( ev ) {
+      if( !armed ) {
+        ev.stopPropagation();
+        ev.preventDefault();
+      }
+    }, true );
+    if( hit.t==='g' ) {
+      hit = { t: 'n', id: hit.id };
+    }
+    sel = hit;
+    if( bond.L ) {
+      bond = noBond();
+    }
+    mark();
+    if( hit.t==='n' ) {
+      n = V.nodes[hit.id];
+      m.innerHTML = '<h4>'+esc( n.kind==='inst' ? n.name+' ('+n.mod+')' : n.name||'logic' )+'</h4>';
+      if( n.kind==='inst' ) {
+        isRoot = n.id===V.root;
+        if( n.can ) {
+          box = document.createElement( 'div' );
+          box.className = 'lv';
+          box.innerHTML = '<span>表示階層数</span>'+[1, 2, 3].map( function ( v ) { return '<button data-lv="'+v+'">'+v+'</button>'; } ).join( '' )+'<button data-lv="99">全部</button><input type="number" min="0" max="99" value="1" aria-label="表示階層数"><button data-lv="in">適用</button>';
+          box.addEventListener( 'click', function ( ev ) {
+            var v = ev.target.dataset.lv;
+            if( !v ) {
+              return;
+            }
+            v = v==='in' ? Number( box.querySelector( 'input' ).value ) : Number( v );
+            closeMenu();
+            setLevels( n.id, Math.max( 0, v||0 ) );
+          } );
+          m.appendChild( box );
+          if( n.open&&!isRoot ) {
+            add( '閉じる (箱だけにする)', function () { setLevels( n.id, 0 ); } );
+          }
+          add( 'この範囲の個別指定を解除', function () { clearBelow( n.id ); } );
+        }
+        if( !isRoot ) {
+          add( 'ここを最上位にして表示', function () { setRoot( n.path ); } );
+        } else if( n.path.length>1 ) {
+          add( '1 つ上の階層へ', function () { setRoot( n.path.slice( 0, -1 ) ); } );
+        }
+        line();
+        if( !isRoot&&!M.mod( n.mid ).bb ) {
+          add( S.bbI[n.id] ? 'blackbox を解除 (このインスタンス)' : 'blackbox にする (このインスタンス)', function () { commit( toggle( 'bbI', n.id ), n.id ); } );
+          add( S.bbM[n.mod] ? 'blackbox を解除 (全 '+n.mod+')' : 'blackbox にする (全 '+n.mod+')', function () { commit( toggle( 'bbM', n.mod ), n.id ); } );
+          line();
+        }
+        add( S.hName[n.mod+':*'] ? 'ポート名を表示' : 'ポート名をすべて隠す', function () { commit( toggle( 'hName', n.mod+':*' ), n.id ); } );
+        add( S.hWidth[n.mod+':*'] ? 'ビット幅を表示' : 'ビット幅をすべて隠す', function () { commit( toggle( 'hWidth', n.mod+':*' ), n.id ); } );
+        if( n.open&&M.mod( n.mid ).regs.length ) {
+          line();
+          add( 'このモジュールの FF をすべて表示', function () { regAll( n.mid, true ); } );
+          add( 'このモジュールの FF をすべて隠す', function () { regAll( n.mid, false ); } );
+        }
+      }
+      if( n.kind==='reg' ) {
+        add( 'この FF を隠す', function () { commit( function ( s ) { setReg( s, n.mod+':'+n.name, false ); }, n.parent ); } );
+      }
+      if( n.kind==='cloud' ) {
+        add( '含まれる FF を表示', function () {
+          commit( function ( s ) {
+            n.regs.forEach( function ( i ) { setReg( s, n.mod+':'+M.mod( n.mid ).regs[i].n, true ); } );
+          }, n.parent );
+        } );
+        add( '組合せ論理を表示', function () { commit( function ( s ) { s.comb = true; }, n.parent ); } );
+      }
+    }
+    if( hit.t==='p' ) {
+      p = V.ports[hit.id];
+      n = V.nodes[p.node];
+      k = n.mod+':'+p.key;
+      m.innerHTML = '<h4>'+esc( n.mod+'.'+p.name+p.range )+'</h4>';
+      colours();
+      signalItems( p.man, p.word, 'line' );
+      add( S.hName[k] ? 'ポート名を表示' : 'ポート名を隠す', function () { commit( toggle( 'hName', k ), n.id ); } );
+      add( S.hWidth[k] ? ( p.kind==='bus' ? '種別を表示' : 'ビット幅を表示' ) : ( p.kind==='bus' ? '種別を隠す' : 'ビット幅を隠す' ), function () { commit( toggle( 'hWidth', k ), n.id ); } );
+      if( p.members&&!p.man ) {
+        add( 'まとめ表示をやめて '+p.members.length+' 本に展開', function () { commit( toggle( 'unb', k ), n.id ); } );
+      } else if( M.groups( n.mid ).map[p.key] ) {
+        k = n.mod+':'+M.groups( n.mid ).map[p.key];
+        if( S.unb[k] ) {
+          add( 'インタフェースにまとめる', function () { commit( toggle( 'unb', k ), n.id ); } );
+        }
+      }
+    }
+    if( hit.t==='e' ) {
+      e = edgeOf( hit );
+      nets = Object.keys( e.nets );
+      man = manOf( hit );
+      word = nets.length===1&&e.cls!=='bus' ? { k: e.mod+':'+nets[0], cls: e.cls } : null;
+      p = V.ports[V.ports[e.a].kind==='bus' ? e.a : e.b];
+      m.innerHTML = '<h4>'+esc( e.cls==='bus' ? p.name+p.range+' ('+nets.length+' 本)' : ( nets.length===1 ? nets[0]+RC.bits( e.nets[nets[0]] ) : nets.length+' 本の信号' ) )+'</h4>';
+      colours();
+      signalItems( man, word, 'label' );
+      if( nets.length===1&&e.cls!=='bus' ) {
+        k = e.mod+':'+nets[0];
+        add( S.hNet[k] ? '信号名を表示' : '信号名を隠す', function () { commit( toggle( 'hNet', k ), e.box ); } );
+        add( S.hNetW[k] ? 'ビット幅を表示' : 'ビット幅を隠す', function () { commit( toggle( 'hNetW', k ), e.box ); } );
+      }
+      add( 'この線を隠す', function () {
+        sel = null;
+        commit( function ( s ) { nets.forEach( function ( q ) { s.hEdge[e.mod+':'+q] = 1; } ); }, e.box );
+      } );
+    }
+    items.forEach( function ( it ) {
+      var b;
+      if( !it ) {
+        m.appendChild( document.createElement( 'hr' ) );
+        return;
+      }
+      b = document.createElement( 'button' );
+      b.textContent = it.l;
+      b.setAttribute( 'role', 'menuitem' );
+      b.onclick = function () {
+        closeMenu();
+        it.f();
+      };
+      m.appendChild( b );
+    } );
+    document.body.appendChild( m );
+    m.style.left = Math.max( 4, Math.min( x, innerWidth-m.offsetWidth-6 ) )+'px';
+    m.style.top = Math.max( 4, Math.min( y, innerHeight-m.offsetHeight-6 ) )+'px';
+    side();
+  }
+
+  function closeMenu() {
+    var m = $( 'menu' );
+    if( m ) {
+      m.remove();
+    }
+  }
+
+  function regAll( mid, on ) {
+    var mod = M.mod( mid );
+    commit( function ( s ) {
+      mod.regs.forEach( function ( r ) { setReg( s, mod.name+':'+r.n, on ); } );
+    } );
+  }
+
+  // --------------------------------------------------------------- side panel
+  function where( loc ) {
+    return esc( D.files[loc[0]]+':'+loc[1] );
+  }
+
+  function table( head, rows ) {
+    return '<table><tr>'+head.map( function ( h ) { return '<th>'+h+'</th>'; } ).join( '' )+'</tr>'+rows.map( function ( r ) {
+      return '<tr>'+r.map( function ( c ) { return '<td'+( String( c ).length<7 ? ' class="s"' : '' )+'>'+esc( c )+'</td>'; } ).join( '' )+'</tr>';
+    } ).join( '' )+'</table>';
+  }
+
+  function dirName( d ) {
+    return { i: 'in', o: 'out', io: 'inout', u: '不明' }[d];
+  }
+
+  function connText( c ) {
+    if( !c||c.nc ) {
+      return '(未接続)';
+    }
+    if( c.k ) {
+      return c.k;
+    }
+    if( c.x ) {
+      return c.x;
+    }
+    return c.p.slice().reverse().map( function ( s ) {
+      return s[2]+( s[1]>1||s[3]>0 ? RC.bits( [s[3], s[3]+s[1]] ) : '' );
+    } ).join( ', ' );
+  }
+
+  function infoPane() {
+    var h = '';
+    var n;
+    var p;
+    var e;
+    var mod;
+    var inst;
+    var r;
+    if( !sel ) {
+      return '<p class="note">ブロック、ポート、線を選ぶと詳細を表示します。右クリック (スマートフォンは長押し) すると、ブロックはその部分だけの表示階層数や blackbox を、線とポートは色やまとめを指定できます。</p><p class="note">ポートの矢印は信号の向きです。箱に向いていれば入力、外に向いていれば出力です。</p>';
+    }
+    if( sel.t==='n' ) {
+      n = V.nodes[sel.id];
+      if( !n ) {
+        return '';
+      }
+      mod = M.mod( n.mid );
+      if( n.kind==='inst' ) {
+        inst = M.at( n.path ).inst;
+        h = '<h3>'+esc( n.name )+'</h3><p>module <code>'+esc( n.mod )+'</code>'+( n.unk ? ' (ソースなし。方向は接続からの推定)' : '' )+'<br><code>'+esc( n.path.join( '.' ) )+'</code></p>';
+        h += '<p class="note">定義 '+where( mod.loc )+( inst ? '<br>インスタンス '+where( inst.loc ) : '' )+'<br>子モジュール '+mod.insts.length+' / FF '+mod.regs.length+' / 組合せ '+mod.comb.length+'</p>';
+        if( mod.par.length ) {
+          h += '<h3>パラメータ</h3>'+table( ['名前', '値'], mod.par );
+        }
+        h += '<h3>ポート ('+mod.ports.length+')</h3>'+table( ['名前', '方向', '幅', '接続'], mod.ports.map( function ( q ) {
+          return [q.n, q['if'] ? 'interface' : dirName( q.d ), q['if'] ? q['if']+( q.mp ? '.'+q.mp : '' ) : q.w, inst ? connText( inst.c[q.n] ) : '-'];
+        } ) );
+      } else if( n.kind==='reg' ) {
+        r = n.reg;
+        h = '<h3>FF '+esc( r.n )+'</h3>'+table( ['項目', '値'], [
+          ['幅', r.w], ['クロック', r.ck[0]+( r.ce==='p' ? ' (立上り)' : ' (立下り)' )]
+         ,['リセット', r.rs ? r.rs[0]+( r.re==='n' ? ' (非同期, Low 有効)' : ' (非同期, High 有効)' ) : '非同期リセットなし']
+         ,['入力信号', r['in'].map( function ( q ) { return q[0]; } ).filter( uniq ).join( ', ' )||'-']
+        ] )+'<p class="note">'+where( r.loc )+'</p>';
+      } else if( n.kind==='comb' ) {
+        h = '<h3>組合せ論理</h3><p><code>'+esc( n.comb.tx )+'</code></p>'+table( ['入力', '出力'], [[n.comb['in'].map( function ( q ) { return q[0]; } ).filter( uniq ).join( ', ' ), n.comb.out.map( function ( q ) { return q[0]; } ).filter( uniq ).join( ', ' )]] )+'<p class="note">'+where( n.comb.loc )+'</p>';
+      } else {
+        h = '<h3>隠している論理</h3><p class="note">互いにつながる FF と組合せ論理を 1 つにまとめた記号です。</p>'+table( ['FF', '幅'], n.regs.map( function ( i ) { return [mod.regs[i].n, mod.regs[i].w]; } ) )+table( ['組合せ論理'], n.combs.map( function ( i ) { return [mod.comb[i].tx]; } ) );
+      }
+      return h;
+    }
+    if( sel.t==='p' ) {
+      p = V.ports[sel.id];
+      if( !p ) {
+        return '';
+      }
+      n = V.nodes[p.node];
+      inst = M.at( n.path ).inst;
+      h = '<h3>'+esc( p.name )+'</h3><p><code>'+esc( n.path.join( '.' ) )+'</code></p>';
+      if( p.members ) {
+        return h+'<p>'+esc( p.proto||'種類の指定なし' )+' / '+( p.d==='o' ? 'initiator 側' : 'target 側' )+' / '+p.members.length+' 信号'+( p.man ? ' / 手動でまとめた信号' : '' )+'</p>'+table( ['信号', '方向', '幅', '接続'], p.members.map( function ( q ) { return [q.n, dirName( q.d ), q.w, inst ? connText( inst.c[q.n] ) : '-']; } ) )+signalBox();
+      }
+      h += table( ['項目', '値'], [['方向', p.src['if'] ? 'interface' : dirName( p.d )+( p.guess ? ' (推定)' : '' )], ['幅', p.w], ['型', p.src.t||p.src['if']||'logic'], ['接続', inst ? connText( inst.c[p.name] ) : '-']] );
+      if( p.src.mem ) {
+        h += '<h3>modport</h3>'+table( ['信号', '方向', '幅'], p.src.mem.map( function ( q ) { return [q[0], dirName( q[1] ), q[2]]; } ) );
+      }
+      return h+signalBox();
+    }
+    e = edgeOf( sel );
+    if( !e ) {
+      return '';
+    }
+    return '<h3>接続</h3>'+table( ['端点', 'ポート'], [e.a, e.b].map( function ( q ) {
+      n = V.nodes[V.ports[q].node];
+      return [n.kind==='inst' ? n.path.join( '.' ) : ( n.name||'logic' ), V.ports[q].name||( n.kind==='reg' ? 'D / Q' : '-' )];
+    } ) )+'<h3>信号 ('+Object.keys( e.nets ).length+')</h3>'+table( ['名前', 'ビット'], Object.keys( e.nets ).map( function ( q ) { return [q, RC.bits( e.nets[q] )]; } ) )+signalBox();
+  }
+
+  /** Colour and bundling, reachable without the context menu. */
+  function signalBox() {
+    var man = manOf( sel );
+    var more = man ? '<button data-be="'+man+'">まとめを編集</button><button data-bx="'+man+'">まとめを解除</button>' : ( wiresAt( sel ).length ? '<button data-bo="1">同じ接続の信号をまとめる</button>' : '' );
+    return '<h3>この信号の色</h3>'+swatches( ownColour( sel ), 'data-sc', '' )+( more ? '<div class="btns">'+more+'</div>' : '' );
+  }
+
+  function uniq( v, i, a ) {
+    return a.indexOf( v )===i;
+  }
+
+  function shownMods() {
+    var seen = {};
+    var out = [];
+    V.order.forEach( function ( id ) {
+      var n = V.nodes[id];
+      var name = n.kind==='inst'&&n.open ? n.mod : '';
+      var fresh = name&&!has( seen, name )&&M.mod( n.mid ).regs.length;
+      if( fresh ) {
+        seen[name] = 1;
+        out.push( M.mod( n.mid ) );
+      }
+    } );
+    return out;
+  }
+
+  function match( text, t ) {
+    var re = null;
+    if( !t ) {
+      return true;
+    }
+    re = new RegExp( t.replace( /[.+^${}()|[\]\\]/g, '\\$&' ).replace( /\*/g, '.*' ).replace( /\?/g, '.' ), 'i' );
+    return re.test( text );
+  }
+
+  function ffPane() {
+    var h = '<div class="f"><span>指定のない FF</span><select data-k="reg"><option value="none">隠す</option><option value="all">表示する</option></select></div>';
+    h += '<div class="f"><input type="text" id="fft" placeholder="絞り込み (例: *state*, addr_?)" value="'+esc( ffText )+'" style="flex:1"></div><div class="btns"><button data-ff="1">一致した FF を表示</button><button data-ff="0">一致した FF を隠す</button><button data-ff="x">個別指定を解除</button></div>';
+    h += '<p class="note">いま開いているモジュールの FF です。指定は同じモジュールの全インスタンスに効きます。</p>';
+    shownMods().forEach( function ( mod ) {
+      var list = mod.regs.filter( function ( r ) { return match( mod.name+'.'+r.n, ffText ); } );
+      if( list.length ) {
+        h += '<h3>'+esc( mod.name )+'</h3>'+list.map( function ( r ) {
+          return '<label class="c"><input type="checkbox" data-r="'+esc( mod.name+':'+r.n )+'"'+( RC.regShown( S, mod, r ) ? ' checked' : '' )+'>'+esc( r.n+( r.w>1 ? '['+( r.w-1 )+':0]' : '' ) )+'</label>';
+        } ).join( '' );
+      }
+    } );
+    return h;
+  }
+
+  function viewPane() {
+    var h = '<h3>まとめ方</h3>'+chk( 'bundle', 'AMBA などを信号名から自動でまとめる' )+chk( 'comb', '組合せ論理を個別に表示' )+chk( 'cloud', '隠した FF / 論理を記号で残す' );
+    h += '<h3>文字</h3>'+chk( 'name', 'ポート名' )+chk( 'width', 'ビット幅 / IF 種別' )+chk( 'net', '信号名' )+chk( 'nc', '未接続ポート' );
+    h += '<h3>配線</h3>'+opt( 'clk', 'クロック', [['line', '線'], ['label', '名前だけ'], ['hide', '隠す']] )+opt( 'rst', 'リセット', [['line', '線'], ['label', '名前だけ'], ['hide', '隠す']] )+opt( 'fan', '分岐の多い信号', [[0, 'すべて線'], [4, '4 以上は名前だけ'], [8, '8 以上は名前だけ'], [16, '16 以上は名前だけ']] )+opt( 'strict', 'ポートの左右', [['', '線がまっすぐになる側'], ['io', '入力は左、出力は右']] )+opt( 'gap', '間隔', [[0, '狭い'], [1, '標準'], [2, '広い']] );
+    h += '<h3>個別指定</h3>';
+    [['ex', '表示階層数'], ['bbI', 'blackbox (インスタンス)'], ['bbM', 'blackbox (モジュール)'], ['unb', 'まとめ解除'], ['hName', 'ポート名を隠す'], ['hWidth', 'ビット幅を隠す'], ['hNet', '信号名を隠す'], ['hNetW', '信号の幅を隠す'], ['hEdge', '線を隠す'], ['wire', '信号の表示']].forEach( function ( t ) {
+      Object.keys( S[t[0]] ).forEach( function ( k ) {
+        var more = t[0]==='ex' ? ' '+S.ex[k] : ( t[0]==='wire' ? ( S.wire[k]==='line' ? ': 線' : ': 名前だけ' ) : '' );
+        h += '<div class="c"><button data-del="'+t[0]+'" data-key="'+esc( k )+'" aria-label="解除">×</button><span>'+t[1]+more+'<br>'+esc( plainKey( k ) )+'</span></div>';
+      } );
+    } );
+    if( h.slice( -5 )==='</h3>' ) {
+      h += '<p class="note">右クリックで付けた指定がここに並び、個別に解除できます。</p>';
+    }
+    h += '<h3>保存</h3><div class="btns"><button data-x="svg">SVG</button><button data-x="drawio">draw.io</button><button data-x="view">表示設定を保存</button><button data-x="load">表示設定を読込</button></div>';
+    return h;
+  }
+
+  /** Bundles made by hand have a number inside, the user knows their name. */
+  function plainKey( k ) {
+    return k.replace( /\{#(g\d+)[\d.]*\}/, function ( t, id ) { return S.grp[id] ? S.grp[id].name : t; } );
+  }
+
+  function chk( k, label ) {
+    return '<label class="f"><input type="checkbox" data-k="'+k+'"'+( S[k] ? ' checked' : '' )+'><span>'+label+'</span></label>';
+  }
+
+  function opt( k, label, list ) {
+    return '<div class="f"><span>'+label+'</span><select data-k="'+k+'">'+list.map( function ( o ) {
+      var cur = k==='gap' ? S.lay.gap : S[k];
+      return '<option value="'+o[0]+'"'+( String( cur )===String( o[0] ) ? ' selected' : '' )+'>'+o[1]+'</option>';
+    } ).join( '' )+'</select></div>';
+  }
+
+  function dataPane() {
+    var m = D.meta;
+    var log = m.log;
+    var h = '<h3>読み込んだ設計</h3>'+table( ['項目', '値'], [['トップ', D.tops.map( function ( t ) { return t[0]; } ).join( ', ' )], ['モジュールインスタンス', m.instances], ['固有モジュール', Object.keys( D.mods ).length], ['ファイル', D.files.length], ['解析エラー', m.diag.err], ['階層参照 (未描画)', m.xmr], ['作成', m.tool+' / slang '+m.slang]] );
+    if( m.unknown.length ) {
+      h += '<h3>ソースなし (blackbox)</h3><p><code>'+esc( m.unknown.join( ', ' ) )+'</code></p>';
+    }
+    if( m.missing.length ) {
+      h += '<h3>読めなかったファイル</h3><p><code>'+esc( m.missing.join( ', ' ) )+'</code></p>';
+    }
+    if( m.diag.msgs.length ) {
+      h += '<h3>解析メッセージ</h3>'+table( ['内容'], m.diag.msgs.map( function ( x ) { return [x]; } ) );
+    }
+    if( log ) {
+      h += '<h3>xrun ログ</h3>'+table( ['項目', '値'], [['ファイル', log.path], ['ツール', log.tool||'-'], ['トップ', log.tops.join( ', ' )], ['警告 / エラー', log.warn+' / '+log.err], ['Modules (ログ)', log.summary.Modules ? log.summary.Modules[0] : '-'], ['Modules (本ツール、ソースなしを除く)', m.resolved], ['照合', log.summary.Modules ? ( log.summary.Modules[0]===m.resolved ? '一致' : '不一致' ) : '-']] );
+      if( log.msgs.length ) {
+        h += '<h3>ログの警告</h3>'+table( ['内容'], log.msgs.map( function ( x ) { return [x]; } ) );
+      }
+    }
+    return h;
+  }
+
+  function side() {
+    var tabs = [['info', '詳細'], ['grp', 'まとめ'], ['col', '色'], ['ff', 'FF'], ['view', '表示'], ['data', '設計']];
+    var top = $( 'pane' ).scrollTop;
+    var same = $( 'pane' ).dataset.t===tab;
+    $( 'tabs' ).innerHTML = tabs.map( function ( t ) { return '<button role="tab" data-t="'+t[0]+'" class="'+( t[0]===tab ? 'sel' : '' )+'" aria-selected="'+( t[0]===tab )+'">'+t[1]+'</button>'; } ).join( '' );
+    // on a phone these two leave the upper half of the figure visible
+    $( 'side' ).classList.toggle( 'sheet', tab==='grp'||tab==='col' );
+    $( 'pane' ).innerHTML = { info: infoPane, grp: bondPane, col: colourPane, ff: ffPane, view: viewPane, data: dataPane }[tab]();
+    $( 'pane' ).dataset.t = tab;
+    if( tab==='ff' ) {
+      $( 'pane' ).querySelector( '[data-k=reg]' ).value = S.reg;
+    }
+    $( 'pane' ).scrollTop = same ? top : 0;
+  }
+
+  // -------------------------------------------------------------------- tree
+  function tree() {
+    function row( path, mid, inst ) {
+      var mod = M.mod( mid );
+      var key = path.join( '/' );
+      var kids = mod.insts;
+      var open = has( openT, key ) ? openT[key] : path.length<2;
+      var cur = key===S.root.join( '/' ) ? ' cur' : '';
+      return '<li><div class="row"><button class="tw" data-o="'+esc( key )+'" aria-label="開閉">'+( kids.length ? ( open ? '▾' : '▸' ) : '' )+'</button><button class="nm'+cur+'" data-g="'+esc( key )+'" title="最上位として表示">'+esc( inst )+' <i>'+esc( mod.name===inst ? '' : mod.name )+'</i></button></div>'
+       +( open&&kids.length ? '<ul>'+kids.map( function ( i ) { return row( path.concat( [i.n] ), i.m, i.n ); } ).join( '' )+'</ul>' : '' )+'</li>';
+    }
+    $( 'tree' ).innerHTML = '<ul>'+D.tops.map( function ( t ) { return row( [t[0]], t[1], t[0] ); } ).join( '' )+'</ul>';
+  }
+
+  function chrome() {
+    $( 'depth' ).value = has( S.ex, S.root.join( '/' ) ) ? S.ex[S.root.join( '/' )] : S.depth;
+    $( 'bUndo' ).disabled = !undo.length;
+    $( 'bRedo' ).disabled = !redo.length;
+    $( 'bClk' ).setAttribute( 'aria-pressed', String( S.clk==='line' ) );
+    $( 'bRst' ).setAttribute( 'aria-pressed', String( S.rst==='line' ) );
+    legend();
+    $( 'crumb' ).innerHTML = S.root.map( function ( n, i ) { return '<button data-c="'+i+'">'+esc( n )+'</button>'; } ).join( ' / ' );
+    tree();
+    side();
+  }
+
+  // ------------------------------------------------------------------ search
+  function listInsts() {
+    var out = [];
+    ( function walk( path, mid ) {
+      if( out.length>50000 ) {
+        return;
+      }
+      out.push( { path: path, mid: mid } );
+      M.mod( mid ).insts.forEach( function ( i ) { walk( path.concat( [i.n] ), i.m ); } );
+    }( [D.tops[0][0]], D.tops[0][1] ) );
+    return out;
+  }
+
+  function search( text ) {
+    var box = $( 'hits' );
+    var res = [];
+    var r = $( 'q' ).getBoundingClientRect();
+    if( box ) {
+      box.remove();
+    }
+    if( text.length<2 ) {
+      return;
+    }
+    insts.some( function ( it ) {
+      var mod = M.mod( it.mid );
+      var name = it.path[it.path.length-1];
+      if( match( name, text )||match( mod.name, text ) ) {
+        res.push( { p: it.path, l: it.path.join( '.' ), s: mod.name } );
+      }
+      mod.regs.forEach( function ( q ) {
+        if( match( q.n, text ) ) {
+          res.push( { p: it.path, r: q.n, l: it.path.join( '.' )+'.'+q.n, s: 'FF' } );
+        }
+      } );
+      mod.ports.forEach( function ( q ) {
+        if( match( q.n, text ) ) {
+          res.push( { p: it.path, o: q.n, l: it.path.join( '.' )+'.'+q.n, s: 'port' } );
+        }
+      } );
+      return res.length>150;
+    } );
+    box = document.createElement( 'div' );
+    box.id = 'hits';
+    box.innerHTML = res.length ? res.slice( 0, 150 ).map( function ( h, i ) { return '<button data-h="'+i+'">'+esc( h.l )+' <i>'+esc( h.s )+'</i></button>'; } ).join( '' ) : '<button disabled>見つかりません</button>';
+    box.style.left = Math.max( 4, Math.min( r.left, innerWidth-320 ) )+'px';
+    box.style.top = r.bottom+4+'px';
+    box.style.position = 'fixed';
+    box.onclick = function ( ev ) {
+      var b = ev.target.closest( '[data-h]' );
+      if( b ) {
+        box.remove();
+        reveal( res[Number( b.dataset.h )] );
+      }
+    };
+    document.body.appendChild( box );
+  }
+
+  function reveal( h ) {
+    var id = h.p.join( '/' );
+    commit( function ( s ) {
+      var i;
+      var k;
+      var need;
+      var inside = s.root.every( function ( n, j ) { return h.p[j]===n; } );
+      if( !inside ) {
+        s.root = [h.p[0]];
+      }
+      for( i=s.root.length; i<h.p.length; i++ ) {
+        k = h.p.slice( 0, i+1 ).join( '/' );
+        need = ( i<h.p.length-1||h.r )&&!( s.ex[k]>0 );
+        if( need ) {
+          s.ex[k] = 1;
+        }
+      }
+      if( h.r ) {
+        setReg( s, M.mod( M.at( h.p ).mid ).name+':'+h.r, true );
+      }
+    }, null, false ).then( function () {
+      var hit = V.order.filter( function ( q ) { return h.r ? V.nodes[q].parent===id&&V.nodes[q].kind==='reg'&&V.nodes[q].name===h.r : q===id; } )[0];
+      var port;
+      if( !hit ) {
+        toast( 'blackbox の内側にあるため表示できません' );
+        return;
+      }
+      sel = { t: 'n', id: hit };
+      if( h.o ) {
+        port = V.nodes[hit].ports.filter( function ( q ) {
+          var o = V.ports[q];
+          return o.name===h.o||( o.members||[] ).some( function ( x ) { return x.n===h.o; } );
+        } )[0];
+        if( port ) {
+          sel = { t: 'p', id: port };
+        }
+      }
+      tab = 'info';
+      mark();
+      centre( hit );
+      side();
+    } );
+  }
+
+  // -------------------------------------------------------------------- misc
+  function toast( t ) {
+    // over the path line, so that no part of the figure is covered
+    $( 'msg' ).style.top = $( 'where' ).getBoundingClientRect().top+2+'px';
+    $( 'msg' ).textContent = t;
+    $( 'msg' ).classList.add( 'show' );
+    clearTimeout( timer );
+    timer = setTimeout( function () { $( 'msg' ).classList.remove( 'show' ); }, 3600 );
+  }
+
+  /** Paper of the saved figure: only a figure with a frame has one. */
+  function page() {
+    var f = S.fit;
+    if( !f ) {
+      return null;
+    }
+    return { mm: f.id==='a-land'||f.id==='a-port' ? [f.w, f.h] : null };
+  }
+
+  function save( name, text, type ) {
+    var a = document.createElement( 'a' );
+    a.href = URL.createObjectURL( new Blob( [text], { type: type } ) );
+    a.download = name;
+    a.click();
+    setTimeout( function () { URL.revokeObjectURL( a.href ); }, 4000 );
+  }
+
+  function readFile( f ) {
+    f.text().then( function ( t ) {
+      var o = JSON.parse( t );
+      if( o.fmt==='rtlsch-1' ) {
+        start( o );
+      } else if( o.fmt==='rtlsch-view-1'&&D ) {
+        if( !M.at( o.state.root ) ) {
+          toast( 'この設計に無い階層の設定です' );
+          return;
+        }
+        commit( function () { S = revive( o.state ); } );
+      } else {
+        toast( 'rtlsch の JSON ではありません' );
+      }
+    } ).catch( function ( err ) { toast( '読めませんでした: '+err.message ); } );
+  }
+
+  /** A saved view. Arrangements of older versions are only a start, because
+      they were chosen before the wires were made straight. */
+  function revive( saved ) {
+    var s = Object.assign( RC.defaults( D ), saved );
+    if( s.fit&&!has( saved, 'flow' ) ) {
+      s.fit.sig = '';
+    }
+    return s;
+  }
+
+  /** Initial view: the standard one, or the one stored with the design. */
+  function first() {
+    var s = revive( D.view||{} );
+    return M.at( s.root ) ? s : RC.defaults( D );
+  }
+
+  function start( design ) {
+    D = design;
+    M = new RC.Model( D );
+    S = first();
+    undo = [];
+    redo = [];
+    sel = null;
+    G = null;
+    others = null;
+    bond = noBond();
+    insts = listInsts();
+    $( 'drop' ).classList.add( 'off' );
+    redraw( null, true );
+  }
+
+  function showTab( name ) {
+    panel( function () {
+      tab = name;
+      bond = noBond();
+      if( name==='grp'||name==='col' ) {
+        // a highlighted signal would hide the colours and the choice
+        sel = null;
+      }
+      $( 'side' ).classList.remove( 'off' );
+      side();
+      mark();
+    } );
+  }
+
+  function hidePanel() {
+    panel( function () { $( 'side' ).classList.add( 'off' ); } );
+  }
+
+  /** A colour was chosen in the panel. */
+  function colourClick( el, col ) {
+    var d = el.dataset;
+    if( has( d, 'ck' ) ) {
+      setKind( d.ck, col );
+    } else if( has( d, 'sc' ) ) {
+      dye( sel, col );
+    } else if( has( d, 'bc' ) ) {
+      bond.col = col;
+      side();
+    }
+  }
+
+  function bondClick( b ) {
+    var d = b.dataset;
+    var pair;
+    if( d.bp ) {
+      pair = RC.pairs( V )[Number( d.bp )];
+      setPair( pair, pair.nets, true );
+    } else if( d.be ) {
+      editBond( d.be );
+      return;
+    } else if( d.bx ) {
+      dropBond( d.bx );
+      return;
+    } else if( d.bo ) {
+      openBond( sel );
+      return;
+    } else if( d.cg ) {
+      recolour( function ( s ) { s.grp[d.cg].col = ''; } );
+      return;
+    } else if( d.cp ) {
+      recolour( function ( s ) { delete s.paint[d.cp]; } );
+      return;
+    } else if( d.cr ) {
+      recolour( function ( s ) {
+        s.colK = {};
+        s.paint = {};
+        Object.keys( s.grp ).forEach( function ( id ) { s.grp[id].col = ''; } );
+      } );
+      return;
+    } else if( d.bd==='ok' ) {
+      endBond();
+      return;
+    } else if( d.bd==='cancel' ) {
+      bond = noBond();
+    } else if( d.bd==='swap' ) {
+      bond.from = bond.from==='a' ? 'b' : 'a';
+      bond.mine.from = true;
+    } else if( d.bd ) {
+      rowsShown().forEach( function ( q ) { pickRow( q.id, d.bd==='all' ); } );
+      propose();
+    } else {
+      return;
+    }
+    side();
+    mark();
+  }
+
+  function wire() {
+    var cv = $( 'cv' );
+    var pts = {};
+    var base = null;
+    var moved = false;
+    var hold = 0;
+    var held = false;
+
+    function local( ev ) {
+      var r = cv.getBoundingClientRect();
+      return { x: ev.clientX-r.left, y: ev.clientY-r.top };
+    }
+    function snap() {
+      var k = Object.keys( pts );
+      var a = pts[k[0]];
+      var b = pts[k[1]];
+      base = { x: cam.x, y: cam.y, k: cam.k, a: a, d: b ? Math.hypot( a.x-b.x, a.y-b.y ) : 0, mx: b ? ( a.x+b.x )/2 : a.x, my: b ? ( a.y+b.y )/2 : a.y };
+    }
+    cv.addEventListener( 'pointerdown', function ( ev ) {
+      var target = ev.target;
+      closeMenu();
+      if( ev.button!==0 ) {
+        return;
+      }
+      if( drawing.on ) {
+        if( !drawing.a ) {
+          drawing.a = local( ev );
+          drawing.id = ev.pointerId;
+        }
+        return;
+      }
+      pts[ev.pointerId] = local( ev );
+      moved = Object.keys( pts ).length>1;
+      held = false;
+      snap();
+      clearTimeout( hold );
+      if( ev.pointerType!=='mouse' ) {
+        hold = setTimeout( function () {
+          if( !moved ) {
+            held = true;
+            armed = false;
+            menu( pick( target ), ev.clientX, ev.clientY );
+          }
+        }, 480 );
+      }
+    } );
+    addEventListener( 'pointermove', function ( ev ) {
+      var k;
+      var p;
+      var q;
+      var d;
+      if( drawing.a&&drawing.id===ev.pointerId ) {
+        showArea( local( ev ) );
+        return;
+      }
+      if( !pts[ev.pointerId] ) {
+        return;
+      }
+      p = local( ev );
+      if( !moved&&Math.hypot( p.x-base.a.x, p.y-base.a.y )<5 ) {
+        return;
+      }
+      moved = true;
+      clearTimeout( hold );
+      cv.classList.add( 'drag' );
+      pts[ev.pointerId] = p;
+      k = Object.keys( pts );
+      if( k.length>1 ) {
+        q = pts[k[1]];
+        p = pts[k[0]];
+        d = Math.hypot( p.x-q.x, p.y-q.y )/( base.d||1 );
+        cam.k = Math.max( 0.02, Math.min( 6, base.k*d ) );
+        cam.x = ( p.x+q.x )/2-( base.mx-base.x )*cam.k/base.k;
+        cam.y = ( p.y+q.y )/2-( base.my-base.y )*cam.k/base.k;
+      } else {
+        cam.x = base.x+p.x-base.a.x;
+        cam.y = base.y+p.y-base.a.y;
+      }
+      move();
+    } );
+    function up( ev ) {
+      var had = pts[ev.pointerId];
+      var click;
+      if( drawing.a&&drawing.id===ev.pointerId ) {
+        endArea( ev.type==='pointerup' ? local( ev ) : null );
+        return;
+      }
+      delete pts[ev.pointerId];
+      clearTimeout( hold );
+      cv.classList.remove( 'drag' );
+      if( Object.keys( pts ).length ) {
+        snap();
+        return;
+      }
+      click = had&&!moved&&!held&&ev.type==='pointerup';
+      if( click ) {
+        tap( pick( ev.target ), ev.shiftKey||ev.ctrlKey||ev.metaKey );
+      }
+    }
+    addEventListener( 'pointerup', up );
+    addEventListener( 'pointercancel', up );
+    cv.addEventListener( 'contextmenu', function ( ev ) {
+      ev.preventDefault();
+      if( !held ) {
+        menu( pick( ev.target ), ev.clientX, ev.clientY );
+      }
+    } );
+    cv.addEventListener( 'wheel', function ( ev ) {
+      var p = local( ev );
+      ev.preventDefault();
+      zoom( Math.exp( -ev.deltaY*( ev.ctrlKey ? 0.01 : 0.0016 ) ), p.x, p.y );
+    }, { passive: false } );
+    cv.addEventListener( 'dblclick', function ( ev ) {
+      var h = pick( ev.target );
+      var n = h&&h.t==='n' ? V.nodes[h.id] : null;
+      var can = n&&n.can&&n.id!==V.root;
+      if( can ) {
+        setLevels( n.id, n.open ? 0 : 1 );
+      }
+    } );
+    addEventListener( 'pointerdown', function ( ev ) {
+      armed = true;
+      if( !ev.target.closest( '#menu' ) ) {
+        closeMenu();
+      }
+      if( !ev.target.closest( '#hits,#q' )&&$( 'hits' ) ) {
+        $( 'hits' ).remove();
+      }
+      if( !ev.target.closest( '#pop,#bTidy' ) ) {
+        closeFrameBox();
+      }
+    }, true );
+    addEventListener( 'keydown', function ( ev ) {
+      var typing = /INPUT|SELECT|TEXTAREA/.test( ev.target.tagName );
+      var ctl = ev.ctrlKey||ev.metaKey;
+      if( ev.key==='Escape' ) {
+        closeMenu();
+        closeFrameBox();
+        endArea( null );
+        sel = null;
+        if( bond.L ) {
+          bond = noBond();
+          side();
+        }
+        mark();
+      }
+      if( typing||!D ) {
+        return;
+      }
+      if( ctl&&ev.key.toLowerCase()==='z' ) {
+        ev.preventDefault();
+        if( ev.shiftKey ) {
+          step( redo, undo );
+        } else {
+          step( undo, redo );
+        }
+      } else if( ctl&&ev.key.toLowerCase()==='y' ) {
+        ev.preventDefault();
+        step( redo, undo );
+      } else if( ev.key==='f' ) {
+        fitAll();
+      }
+    } );
+    function depth( v ) {
+      commit( function ( s ) {
+        // the overall level replaces levels given to single blocks
+        s.depth = Math.max( 1, Math.min( 99, v||1 ) );
+        s.ex = {};
+      } );
+    }
+    $( 'bLess' ).onclick = function () { depth( Number( $( 'depth' ).value )-1 ); };
+    $( 'bMore' ).onclick = function () { depth( Number( $( 'depth' ).value )+1 ); };
+    $( 'depth' ).onchange = function () { depth( Number( $( 'depth' ).value ) ); };
+    $( 'bUndo' ).onclick = function () { step( undo, redo ); };
+    $( 'bRedo' ).onclick = function () { step( redo, undo ); };
+    $( 'bInit' ).onclick = function () {
+      sel = null;
+      // bundles and colours are knowledge about the design, not a way to look at it
+      commit( function () { S = Object.assign( first(), { grp: S.grp, colK: S.colK, paint: S.paint } ); } );
+      if( Object.keys( S.grp ).length+Object.keys( S.colK ).length+Object.keys( S.paint ).length ) {
+        toast( '手動のまとめと色は残しています' );
+      }
+    };
+    $( 'bTidy' ).onclick = function () {
+      if( $( 'pop' ).classList.contains( 'off' ) ) {
+        frameBox();
+      } else {
+        closeFrameBox();
+      }
+    };
+    $( 'pop' ).addEventListener( 'click', function ( ev ) {
+      var b = ev.target.closest( '[data-fr]' );
+      if( b ) {
+        frameClick( b.dataset.fr );
+      }
+    } );
+    $( 'pop' ).addEventListener( 'keydown', function ( ev ) {
+      if( ev.key==='Enter'&&ev.target.tagName==='INPUT' ) {
+        frameClick( 'free' );
+      }
+    } );
+    $( 'bFit' ).onclick = fitAll;
+    $( 'bGrp' ).onclick = function () { openBond( null ); };
+    $( 'bCol' ).onclick = function () { showTab( 'col' ); };
+    $( 'bClk' ).onclick = function () { flip( 'clk' ); };
+    $( 'bRst' ).onclick = function () { flip( 'rst' ); };
+    $( 'bTree' ).onclick = function () {
+      $( 'tree' ).classList.toggle( 'off' );
+    };
+    $( 'bSide' ).onclick = function () {
+      if( $( 'side' ).classList.contains( 'off' ) ) {
+        showTab( tab );
+      } else {
+        hidePanel();
+        bond = noBond();
+        side();
+        mark();
+      }
+    };
+    $( 'bOpen' ).onclick = function () { $( 'file' ).click(); };
+    $( 'file' ).onchange = function () {
+      if( this.files[0] ) {
+        readFile( this.files[0] );
+      }
+      this.value = '';
+    };
+    addEventListener( 'dragover', function ( ev ) { ev.preventDefault(); } );
+    addEventListener( 'drop', function ( ev ) {
+      ev.preventDefault();
+      if( ev.dataTransfer.files[0] ) {
+        readFile( ev.dataTransfer.files[0] );
+      }
+    } );
+    $( 'q' ).oninput = function () { search( this.value.trim() ); };
+    $( 'crumb' ).onclick = function ( ev ) {
+      var b = ev.target.closest( '[data-c]' );
+      if( b ) {
+        setRoot( S.root.slice( 0, Number( b.dataset.c )+1 ) );
+      }
+    };
+    $( 'tree' ).onclick = function ( ev ) {
+      var b = ev.target.closest( '[data-o],[data-g]' );
+      var k;
+      if( !b ) {
+        return;
+      }
+      k = b.dataset.o;
+      if( k ) {
+        openT[k] = !( has( openT, k ) ? openT[k] : k.indexOf( '/' )<0 );
+        tree();
+        return;
+      }
+      if( innerWidth<=820 ) {
+        $( 'tree' ).classList.add( 'off' );
+      }
+      setRoot( b.dataset.g.split( '/' ) );
+    };
+    $( 'tabs' ).onclick = function ( ev ) {
+      if( ev.target.dataset.t ) {
+        showTab( ev.target.dataset.t );
+      }
+    };
+    $( 'pane' ).addEventListener( 'input', function ( ev ) {
+      var pos;
+      if( ev.target.id==='fft' ) {
+        ffText = ev.target.value;
+        pos = ev.target.selectionStart;
+        side();
+        $( 'fft' ).focus();
+        $( 'fft' ).setSelectionRange( pos, pos );
+      } else if( ev.target.id==='bfind' ) {
+        bond.find = ev.target.value;
+        pos = ev.target.selectionStart;
+        side();
+        $( 'bfind' ).focus();
+        $( 'bfind' ).setSelectionRange( pos, pos );
+      } else if( ev.target.id==='bname' ) {
+        bond.name = ev.target.value;
+        bond.mine.name = true;
+      } else if( ev.target.id==='bown' ) {
+        bond.own = ev.target.value;
+      }
+    } );
+    $( 'pane' ).addEventListener( 'change', function ( ev ) {
+      var t = ev.target;
+      var k = t.dataset.k;
+      if( t.type==='color' ) {
+        colourClick( t, t.value );
+      } else if( t.id==='bproto' ) {
+        bond.proto = t.value;
+        bond.mine.proto = true;
+        side();
+      } else if( t.id==='bfar' ) {
+        bond.far = t.checked;
+        side();
+      } else if( t.dataset.bs ) {
+        pickRow( t.dataset.bs, t.checked );
+        propose();
+        side();
+        mark();
+      } else if( t.dataset.r ) {
+        commit( function ( s ) { setReg( s, t.dataset.r, t.checked ); }, V.root );
+      } else if( k==='gap' ) {
+        commit( function ( s ) {
+          s.lay = { gap: Number( t.value ) };
+        } );
+      } else if( k ) {
+        commit( function ( s ) { s[k] = t.type==='checkbox' ? t.checked : ( k==='fan' ? Number( t.value ) : t.value ); } );
+      }
+    } );
+    $( 'pane' ).addEventListener( 'click', function ( ev ) {
+      var t = ev.target;
+      var b = t.closest( 'button' );
+      if( b&&has( b.dataset, 'c' ) ) {
+        colourClick( b, b.dataset.c );
+      } else if( b ) {
+        bondClick( b );
+      }
+      if( t.dataset.ff ) {
+        commit( function ( s ) {
+          if( t.dataset.ff==='x' ) {
+            s.regSel = {};
+            return;
+          }
+          shownMods().forEach( function ( mod ) {
+            mod.regs.forEach( function ( r ) {
+              if( match( mod.name+'.'+r.n, ffText ) ) {
+                setReg( s, mod.name+':'+r.n, t.dataset.ff==='1' );
+              }
+            } );
+          } );
+        } );
+      }
+      if( t.dataset.del ) {
+        commit( function ( s ) { delete s[t.dataset.del][t.dataset.key]; } );
+      }
+      if( t.dataset.x==='svg' ) {
+        save( V.nodes[V.root].mod+'.svg', RC.svgFile( V, G, page() ), 'image/svg+xml' );
+      } else if( t.dataset.x==='drawio' ) {
+        save( V.nodes[V.root].mod+'.drawio', RC.drawio( V, G, V.nodes[V.root].mod, page() ), 'application/xml' );
+      } else if( t.dataset.x==='view' ) {
+        save( V.nodes[V.root].mod+'_view.json', JSON.stringify( { fmt: 'rtlsch-view-1', state: S }, null, 1 ), 'application/json' );
+      } else if( t.dataset.x==='load' ) {
+        $( 'file' ).click();
+      }
+    } );
+  }
+
+  function init() {
+    var st = document.createElement( 'style' );
+    var data = JSON.parse( $( 'design' ).textContent );
+    st.textContent = RC.CSS;
+    document.head.insertBefore( st, document.head.firstChild );
+    if( innerWidth<=1100 ) {
+      $( 'side' ).classList.add( 'off' );
+      $( 'tree' ).classList.add( 'off' );
+    }
+    wire();
+    // read-only access for automated tests
+    window.rtlsch = { get: function () { return { S: S, V: V, G: G, D: D, M: M, cam: cam, idle: drawn===ticket }; } };
+    if( data ) {
+      start( data );
+    } else {
+      $( 'drop' ).classList.remove( 'off' );
+    }
+  }
+
+  init();
+}() );
