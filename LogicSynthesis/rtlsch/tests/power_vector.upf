@@ -1,0 +1,23 @@
+# Power intent of power_vector.sv: the control signals are bits of vectors
+upf_version 2.1
+foreach p {VDD VSS} {
+  create_supply_port $p
+  create_supply_net $p
+  connect_supply_net $p -ports $p
+}
+create_supply_set SS_TOP -function {power VDD} -function {ground VSS}
+create_power_domain PD_TOP -elements {.}
+associate_supply_set SS_TOP -handle PD_TOP.primary
+# the machine of domain i drives bit i of pwr, which becomes another bit on the
+# way; the net sw_en of the top counts from 1
+set enable {sw_en[2] u_pmu/sw_en[2] u_pmu/sw_en[0]}
+for {set i 0} {$i<3} {incr i} {
+  create_supply_net VDD_$i
+  create_supply_set SS_$i -function "power VDD_$i" -function {ground VSS}
+  create_power_domain PD_$i -elements "gen_unit\[$i\].u_unit"
+  associate_supply_set SS_$i -handle PD_$i.primary
+  create_power_switch SW_$i -domain PD_TOP -input_supply_port {in VDD} -output_supply_port "out VDD_$i" -control_port "en [lindex $enable $i]" -on_state {on in {en}} -off_state {off {!en}}
+}
+set_isolation ISO_0 -domain PD_0 -applies_to outputs -clamp_value 0 -isolation_supply_set SS_TOP -isolation_signal u_pmu/iso_en_n[0] -isolation_sense low -location parent
+set_isolation ISO_1 -domain PD_1 -applies_to outputs -clamp_value 0 -isolation_supply_set SS_TOP -isolation_signal {gen_unit[1].u_unit/iso_n} -isolation_sense low -location parent
+set_isolation ISO_2 -domain PD_2 -applies_to outputs -clamp_value 0 -isolation_supply_set SS_TOP -isolation_signal {u_pmu/u_dom_ctl/iso[3]} -isolation_sense high -location parent

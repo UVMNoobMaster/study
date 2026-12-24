@@ -118,10 +118,13 @@ function stuck( p, y ) {
   return true;
   function pushed( q ) {
     var tight = y[q[1]]-y[q[0]]===q[2];
-    if( tight&&step>0&&group[q[0]] ) {
+    var down;
+    var up = tight&&step>0&&group[q[0]];
+    if( up ) {
       group[q[1]] = 1;
     }
-    if( tight&&step<0&&group[q[1]] ) {
+    down = tight&&step<0&&group[q[1]];
+    if( down ) {
       group[q[0]] = 1;
     }
   }

@@ -1,7 +1,9 @@
 // soc_top : sample SoC for rtlsch
 module soc_top (
   input  logic             clk_ref
+ ,input  logic             clk_aon
  ,input  logic             rst_ext_n
+ ,input  logic             test_mode
  ,input  logic [1:0]       eth_rx_axis_tvalid
  ,output logic [1:0]       eth_rx_axis_tready
  ,input  logic [1:0][31:0] eth_rx_axis_tdata
@@ -20,9 +22,28 @@ module soc_top (
   logic clk_sys;
   logic clk_per;
   logic rst_sys_n;
+  logic rst_aon_n;
+  logic rst_cpu_n;
+  logic rst_img_n;
+  logic rst_req_cpu_n;
+  logic rst_req_img_n;
   logic irq_per;
   logic pcie_link_up;
   logic pcie_err;
+  logic cpu_qreqn;
+  logic cpu_qacceptn;
+  logic cpu_qdeny;
+  logic cpu_qactive;
+  logic img_qreqn;
+  logic img_qacceptn;
+  logic img_qdeny;
+  logic img_qactive;
+  logic pwr_on_cpu;
+  logic pwr_on_img;
+  logic isolate_cpu_ss;
+  logic isolate_img_ss;
+  logic save_img_ss;
+  logic restore_img_ss;
   logic        cpu_awvalid;
   logic        cpu_awready;
   logic [31:0] cpu_awaddr;
@@ -108,17 +129,52 @@ module soc_top (
   logic [1:0]       pci_tlast;
 
   clk_rst_gen u_clk_rst_gen (
-    .clk_ref  (clk_ref)
-   ,.rst_ext_n(rst_ext_n)
-   ,.clk_sys  (clk_sys)
-   ,.clk_per  (clk_per)
-   ,.rst_sys_n(rst_sys_n)
+    .clk_ref      (clk_ref)
+   ,.clk_aon      (clk_aon)
+   ,.rst_ext_n    (rst_ext_n)
+   ,.test_mode    (test_mode)
+   ,.rst_req_cpu_n(rst_req_cpu_n)
+   ,.rst_req_img_n(rst_req_img_n)
+   ,.clk_sys      (clk_sys)
+   ,.clk_per      (clk_per)
+   ,.rst_sys_n    (rst_sys_n)
+   ,.rst_aon_n    (rst_aon_n)
+   ,.rst_cpu_n    (rst_cpu_n)
+   ,.rst_img_n    (rst_img_n)
+  );
+
+  // the outputs without a load are used by the UPF (sample/upf)
+  pmu u_pmu (
+    .clk           (clk_aon)
+   ,.rst_n         (rst_aon_n)
+   ,.wake_cpu      ({pcie_err, pcie_link_up, irq_per})
+   ,.wake_img      (eth_rx_axis_tvalid)
+   ,.cpu_qreqn     (cpu_qreqn)
+   ,.cpu_qacceptn  (cpu_qacceptn)
+   ,.cpu_qdeny     (cpu_qdeny)
+   ,.cpu_qactive   (cpu_qactive)
+   ,.img_qreqn     (img_qreqn)
+   ,.img_qacceptn  (img_qacceptn)
+   ,.img_qdeny     (img_qdeny)
+   ,.img_qactive   (img_qactive)
+   ,.pwr_on_cpu    (pwr_on_cpu)
+   ,.pwr_on_img    (pwr_on_img)
+   ,.isolate_cpu_ss(isolate_cpu_ss)
+   ,.isolate_img_ss(isolate_img_ss)
+   ,.save_img_ss   (save_img_ss)
+   ,.restore_img_ss(restore_img_ss)
+   ,.rst_req_cpu_n (rst_req_cpu_n)
+   ,.rst_req_img_n (rst_req_img_n)
   );
 
   cpu_ss u_cpu_ss (
     .clk          (clk_sys)
-   ,.rst_n        (rst_sys_n)
+   ,.rst_n        (rst_cpu_n)
    ,.irq          ({1'b0, pcie_err, pcie_link_up, irq_per})
+   ,.qreqn        (cpu_qreqn)
+   ,.qacceptn     (cpu_qacceptn)
+   ,.qdeny        (cpu_qdeny)
+   ,.qactive      (cpu_qactive)
    ,.m_axi_awvalid(cpu_awvalid)
    ,.m_axi_awready(cpu_awready)
    ,.m_axi_awaddr (cpu_awaddr)
@@ -285,7 +341,11 @@ module soc_top (
    ,.NUM_LANE(2)
   ) u_img_ss (
     .clk           (clk_sys)
-   ,.rst_n         (rst_sys_n)
+   ,.rst_n         (rst_img_n)
+   ,.qreqn         (img_qreqn)
+   ,.qacceptn      (img_qacceptn)
+   ,.qdeny         (img_qdeny)
+   ,.qactive       (img_qactive)
    ,.s_apb_psel    (img_psel)
    ,.s_apb_penable (img_penable)
    ,.s_apb_pwrite  (img_pwrite)

@@ -1,11 +1,12 @@
 // writes the figures and the port table in doc/ and the stored view in sample/
-// usage: node tools/make_doc.js design.json
+// usage: node tools/make_doc.js
+'use strict';
+
 var fs = require( 'fs' );
 var path = require( 'path' );
-var RC = global.RC = require( '../src/core.js' );
-var RL = require( '../src/layout.js' );
-var D = JSON.parse( fs.readFileSync( process.argv[2], 'utf8' ) );
-var M = new RC.Model( D );
+var load = require( '../tests/load.js' );
+var D = load.sample();
+var M = load.model( D );
 var doc = path.join( __dirname, '..', 'doc' );
 var root = M.at( RC.defaults( D ).root ).mid;
 var out = '# soc_top 端子表\n\nrtlsch の抽出結果から作成。信号仕様は、信号名から分かったものと、手動でまとめたもの (`dma_*` など) です。\n';
@@ -27,7 +28,7 @@ function table( mid, title ) {
     var isRst = mod.rst.indexOf( p.n )>=0;
     var g = M.groups( mid ).map[p.n];
     var spec = isClk ? 'クロック' : ( isRst ? 'リセット' : ( g ? M.groups( mid ).grp[g].proto : ( p.w>1 ? 'データ' : '制御' ) ) );
-    var pol = isClk ? '立上り' : ( /_n$/.test( p.n ) ? 'Low 有効' : ( p.w>1 ? '-' : 'High 有効' ) );
+    var pol = isClk ? '立上り' : ( /(_n|qreqn|qacceptn)$/.test( p.n ) ? 'Low 有効' : ( p.w>1 ? '-' : 'High 有効' ) );
     if( spec==='Serial lanes' ) {
       pol = '差動';
     }
@@ -58,6 +59,9 @@ figure( 'soc_top', { grp: dma }, 16, 9 );
 figure( 'soc_top_clk_rst', { grp: dma, clk: 'line', rst: 'line', colK: { 'AXI-Stream': '#0891b2', APB: '#a16207' } }, 16, 9 );
 figure( 'soc_top_A4_portrait', { grp: dma }, 210, 297, { mm: [210, 297] } );
 figure( 'soc_top_depth2_16x9', { grp: dma, depth: 2 }, 16, 9 );
+figure( 'soc_top_upf', { grp: dma, upf: true }, 16, 9 );
+figure( 'soc_top_supply', { grp: dma, upf: true, sup: 'only', pw: { t: 'row', tab: 0, row: 2 } }, 16, 9 );
+figure( 'soc_top_sdc', { grp: dma, sdc: true }, 16, 9 );
 fs.writeFileSync( path.join( doc, '..', 'sample', 'soc_top_view.json' ), JSON.stringify( { fmt: 'rtlsch-view-1', state: Object.assign( RC.defaults( D ), { grp: dma, colK: { 'AXI-Stream': '#0891b2', APB: '#a16207' } } ) }, null, 1 ) );
 M.use( { grp: dma } );
 table( root, 'soc_top' );

@@ -4,6 +4,8 @@ import os
 import shutil
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# every script only uses those before it when the page is loaded
+SCRIPTS = ("core", "level", "layout", "tcl", "find", "upf", "sdc", "weave", "link", "text", "panes", "ui")
 
 
 def read(*parts):
@@ -16,7 +18,7 @@ def script(text):
 
 
 def main():
-  body = "".join(script(read("src", name)) for name in ("core.js", "level.js", "layout.js", "ui.js"))
+  body = "".join(script(read("src", name+".js")) for name in SCRIPTS)
   page = read("src", "viewer.html").replace("<!--SCRIPTS-->", body)
   os.makedirs(os.path.join(ROOT, "dist"), exist_ok=True)
   with open(os.path.join(ROOT, "dist", "rtlsch_viewer.html"), "w", encoding="utf-8") as fh:

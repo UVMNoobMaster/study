@@ -7,7 +7,9 @@ rtlsch の抽出結果から作成。信号仕様は、信号名から分かっ�
 | 信号名 | 入出力 | 信号仕様 | ビット幅 | 極性 |
 |---|---|---|---|---|
 | clk_ref | 入力 | クロック | 1 | 立上り |
+| clk_aon | 入力 | クロック | 1 | 立上り |
 | rst_ext_n | 入力 | リセット | 1 | Low 有効 |
+| test_mode | 入力 | 制御 | 1 | High 有効 |
 | eth_rx_axis_tvalid | 入力 | AXI-Stream | 2 | - |
 | eth_rx_axis_tready | 出力 | AXI-Stream | 2 | - |
 | eth_rx_axis_tdata | 入力 | AXI-Stream | 64 | - |
@@ -27,10 +29,42 @@ rtlsch の抽出結果から作成。信号仕様は、信号名から分かっ�
 | 信号名 | 入出力 | 信号仕様 | ビット幅 | 極性 |
 |---|---|---|---|---|
 | clk_ref | 入力 | クロック | 1 | 立上り |
+| clk_aon | 入力 | クロック | 1 | 立上り |
 | rst_ext_n | 入力 | リセット | 1 | Low 有効 |
+| test_mode | 入力 | 制御 | 1 | High 有効 |
+| rst_req_cpu_n | 入力 | リセット | 1 | Low 有効 |
+| rst_req_img_n | 入力 | リセット | 1 | Low 有効 |
 | clk_sys | 出力 | クロック | 1 | 立上り |
 | clk_per | 出力 | クロック | 1 | 立上り |
 | rst_sys_n | 出力 | リセット | 1 | Low 有効 |
+| rst_aon_n | 出力 | リセット | 1 | Low 有効 |
+| rst_cpu_n | 出力 | リセット | 1 | Low 有効 |
+| rst_img_n | 出力 | リセット | 1 | Low 有効 |
+
+## u_pmu (pmu)
+
+| 信号名 | 入出力 | 信号仕様 | ビット幅 | 極性 |
+|---|---|---|---|---|
+| clk | 入力 | クロック | 1 | 立上り |
+| rst_n | 入力 | リセット | 1 | Low 有効 |
+| wake_cpu | 入力 | データ | 3 | - |
+| wake_img | 入力 | データ | 2 | - |
+| cpu_qreqn | 出力 | Q-Channel | 1 | Low 有効 |
+| cpu_qacceptn | 入力 | Q-Channel | 1 | Low 有効 |
+| cpu_qdeny | 入力 | Q-Channel | 1 | High 有効 |
+| cpu_qactive | 入力 | Q-Channel | 1 | High 有効 |
+| img_qreqn | 出力 | Q-Channel | 1 | Low 有効 |
+| img_qacceptn | 入力 | Q-Channel | 1 | Low 有効 |
+| img_qdeny | 入力 | Q-Channel | 1 | High 有効 |
+| img_qactive | 入力 | Q-Channel | 1 | High 有効 |
+| pwr_on_cpu | 出力 | 制御 | 1 | High 有効 |
+| pwr_on_img | 出力 | 制御 | 1 | High 有効 |
+| isolate_cpu_ss | 出力 | 制御 | 1 | High 有効 |
+| isolate_img_ss | 出力 | 制御 | 1 | High 有効 |
+| save_img_ss | 出力 | 制御 | 1 | High 有効 |
+| restore_img_ss | 出力 | 制御 | 1 | High 有効 |
+| rst_req_cpu_n | 出力 | リセット | 1 | Low 有効 |
+| rst_req_img_n | 出力 | リセット | 1 | Low 有効 |
 
 ## u_cpu_ss (cpu_ss)
 
@@ -39,6 +73,10 @@ rtlsch の抽出結果から作成。信号仕様は、信号名から分かっ�
 | clk | 入力 | クロック | 1 | 立上り |
 | rst_n | 入力 | リセット | 1 | Low 有効 |
 | irq | 入力 | データ | 4 | - |
+| qreqn | 入力 | Q-Channel | 1 | Low 有効 |
+| qacceptn | 出力 | Q-Channel | 1 | Low 有効 |
+| qdeny | 出力 | Q-Channel | 1 | High 有効 |
+| qactive | 出力 | Q-Channel | 1 | High 有効 |
 | m_axi_awvalid | 出力 | AXI | 1 | High 有効 |
 | m_axi_awready | 入力 | AXI | 1 | High 有効 |
 | m_axi_awaddr | 出力 | AXI | 32 | - |
@@ -209,6 +247,10 @@ rtlsch の抽出結果から作成。信号仕様は、信号名から分かっ�
 |---|---|---|---|---|
 | clk | 入力 | クロック | 1 | 立上り |
 | rst_n | 入力 | リセット | 1 | Low 有効 |
+| qreqn | 入力 | Q-Channel | 1 | Low 有効 |
+| qacceptn | 出力 | Q-Channel | 1 | Low 有効 |
+| qdeny | 出力 | Q-Channel | 1 | High 有効 |
+| qactive | 出力 | Q-Channel | 1 | High 有効 |
 | s_apb_psel | 入力 | APB | 1 | High 有効 |
 | s_apb_penable | 入力 | APB | 1 | High 有効 |
 | s_apb_pwrite | 入力 | APB | 1 | High 有効 |

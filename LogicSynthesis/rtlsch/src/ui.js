@@ -27,6 +27,14 @@
   var drawing = { on: false, a: null }; // the user draws a frame
   var bond = noBond();                  // signals that are being bundled
   var armed = true;                     // the menu may be used
+  var kept = {};                        // arrangements of earlier views
+  var DOCS = ['rtl', 'upf', 'sdc'];
+  var docs = {};                        // text tabs that have something to show
+  var seen = { rtl: false, upf: false, sdc: false };
+  var front = '';                       // text tab in front
+  var pile = false;                     // text tabs one above the other
+  var spot = null;                      // block of the last selection
+  var size = { panel: 340, code: 0, part: 0.58 };
 
   // ---------------------------------------------------------------- layout
   function redraw( keep, fit ) {
@@ -36,7 +44,7 @@
     var busy = setTimeout( function () { $( 'busy' ).classList.remove( 'off' ); }, 150 );
     var old = G;
     var was = { x: cam.x, y: cam.y, k: cam.k };
-    var spot = aim;
+    var into = aim;
     var job = arrange( view, my ).catch( function ( err ) {
       if( err.message==='stale' ) {
         throw err;
@@ -53,7 +61,7 @@
     if( known ) {
       before = { x: old.n[keep].x*cam.k+cam.x, y: old.n[keep].y*cam.k+cam.y };
       // a framed figure that is seen as a whole stays where it is
-      spot = spot||( S.fit&&V&&S.fit.sig ? whole() : null );
+      into = into||( S.fit&&V&&S.fit.sig ? whole() : null );
     }
     return job.then( function ( g ) {
       clearTimeout( busy );
@@ -69,8 +77,8 @@
         sel = null;
       }
       paint();
-      if( spot ) {
-        place( spot );
+      if( into ) {
+        place( into );
       } else if( before&&G.n[keep] ) {
         cam.x = before.x-G.n[keep].x*cam.k;
         cam.y = before.y-G.n[keep].y*cam.k;
@@ -92,12 +100,22 @@
     } );
   }
 
+  function small() {
+    return innerWidth<=820;
+  }
+
+  function hidden( id ) {
+    return $( id ).classList.contains( 'off' );
+  }
+
   /** Size of the canvas that no sheet covers (a phone shows the panel below). */
   function room() {
     var r = $( 'cv' ).getBoundingClientRect();
-    var p = $( 'side' );
-    var sheet = innerWidth<=820&&p.classList.contains( 'sheet' )&&!p.classList.contains( 'off' );
-    return { w: r.width, h: sheet ? Math.max( 80, p.getBoundingClientRect().top-r.top ) : r.height };
+    var sheet = null;
+    if( small() ) {
+      sheet = !hidden( 'code' ) ? $( 'code' ) : ( $( 'side' ).classList.contains( 'sheet' )&&!hidden( 'side' ) ? $( 'side' ) : null );
+    }
+    return { w: r.width, h: sheet ? Math.max( 80, sheet.getBoundingClientRect().top-r.top ) : r.height };
   }
 
   /** Screen area of the figure, if all of it is visible. */
@@ -109,11 +127,16 @@
     return inX&&inY ? a : null;
   }
 
-  /** Change the panel. A figure that was seen as a whole stays so on a phone. */
+  /** Change the panels. A figure that was seen as a whole stays so. */
   function panel( fn ) {
-    var all = G&&innerWidth<=820&&whole();
+    var all = G&&whole();
+    var was = room();
+    var now;
+    var changed;
     fn();
-    if( all ) {
+    now = room();
+    changed = all&&( was.w!==now.w||was.h!==now.h );
+    if( changed ) {
       fitAll();
     }
   }
@@ -184,6 +207,7 @@
     var s = JSON.parse( text );
     s.colK = 0;
     s.paint = 0;
+    s.pw = 0;
     Object.keys( s.grp ).forEach( function ( id ) { s.grp[id].col = ''; } );
     return JSON.stringify( s );
   }
@@ -197,7 +221,7 @@
     to.push( before );
     S = JSON.parse( from.pop() );
     if( drawn===ticket&&shape( before )===shape( JSON.stringify( S ) ) ) {
-      repaint();
+      repaint( true );
       return;
     }
     redraw( null, true );
@@ -308,11 +332,35 @@
     return s.fit ? s.fit.w/s.fit.h : 0;
   }
 
+  /** Number for the contents of a view: the same blocks and the same wires. */
+  function print( view ) {
+    var a = 5381;
+    var b = 52711;
+    function eat( t ) {
+      var i;
+      for( i=0; i<t.length; i++ ) {
+        a = ( a*33^t.charCodeAt( i ) )>>>0;
+        b = ( b*31+t.charCodeAt( i ) )>>>0;
+      }
+    }
+    view.order.forEach( eat );
+    view.edges.forEach( function ( e ) { eat( e.a+'>'+e.b ); } );
+    return a.toString( 36 )+b.toString( 36 );
+  }
+
   function arrange( view, my ) {
     var f = seat( S );
     var ratio = ratioOf( S );
     var sig = outline( view )+'|'+S.lay.gap+S.strict;
+    var key = print( view )+'|'+ratio+'|'+S.lay.gap+S.strict;
     if( f.map&&f.sig===sig ) {
+      return Promise.resolve( RL.draw( view, S, ratio, f.map ) );
+    }
+    // back to a view that was there before, such as the one without UPF
+    if( f.sig&&has( kept, key ) ) {
+      f.map = kept[key];
+      f.sig = sig;
+      f.alt = 0;
       return Promise.resolve( RL.draw( view, S, ratio, f.map ) );
     }
     // opening or closing a block should not shuffle the rest of the figure
@@ -337,6 +385,10 @@
       f.map = list[k];
       f.sig = sig;
       f.alt = k;
+      if( Object.keys( kept ).length>40 ) {
+        kept = {};
+      }
+      kept[key] = f.map;
       return g;
     } );
   }
@@ -527,6 +579,11 @@
     return n&&n.kind==='inst' ? n.name : 'logic';
   }
 
+  /** Is a block open to its contents? One that only shows cells is not. */
+  function isOpen( n ) {
+    return !!n.open&&!n.semi;
+  }
+
   function noBond() {
     return { L: null, on: {}, name: '', proto: 'AXI', own: '', col: '', from: 'a', far: true, edit: '', find: '', mine: {} };
   }
@@ -608,12 +665,12 @@
 
   /** The two ends of a wire as a pair of blocks. */
   function endsOf( e ) {
-    return { box: e.box, a: V.ports[e.a].node, b: V.ports[e.b].node };
+    return RC.ends( V, e );
   }
 
   function samePair( q ) {
     var L = bond.L;
-    var fits = L&&( ( q.a===L.a&&q.b===L.b )||( q.a===L.b&&q.b===L.a ) );
+    var fits = L&&q&&( ( q.a===L.a&&q.b===L.b )||( q.a===L.b&&q.b===L.a ) );
     return !!fits&&q.box===L.box;
   }
 
@@ -621,7 +678,7 @@
   function wiresAt( hit ) {
     return V.edges.filter( function ( e ) {
       var at = hit.t==='e' ? e.id===hit.id : e.a===hit.id||e.b===hit.id;
-      return at&&e.cls!=='clk'&&e.cls!=='rst';
+      return at&&e.cls!=='clk'&&e.cls!=='rst'&&!e.upf&&!!endsOf( e );
     } );
   }
 
@@ -860,7 +917,7 @@
 
   // ----------------------------------------------------------------- colours
   var PAL = [['#1f5fd0', '青'], ['#0891b2', '水色'], ['#12893b', '緑'], ['#a16207', '黄土'], ['#d0312d', '赤'], ['#c026a3', '桃'], ['#7c3aed', '紫'], ['#6b7280', '灰'], ['#1b1d21', '黒']];
-  var KINDS = { clk: 'クロック', rst: 'リセット', dat: 'データ', sig: '1bit 信号', bus: '種類なしの IF' };
+  var KINDS = { clk: 'クロック', rst: 'リセット', dat: 'データ', sig: '1bit 信号', bus: '種類なしの IF', ctl: 'UPF の制御信号', pwr: '電源', gnd: 'グランド' };
 
   /** A row of colour buttons. attr: attribute that tells what is coloured. */
   function swatches( cur, attr, shown ) {
@@ -888,18 +945,39 @@
     }
     remember();
     fn( S );
-    repaint();
+    repaint( true );
   }
 
-  /** The same figure with the colours of the state. */
-  function repaint() {
+  /** The same figure with the colours of the state. calm: a coloured signal
+      is shown in its colour, not as a selection */
+  function repaint( calm ) {
     V = RC.build( M, S );
     RC.texts( V, S );
-    if( sel ) {
+    if( sel&&calm ) {
       sel.calm = true;
     }
     paint();
     chrome();
+  }
+
+  /** Choose a power state. It changes colours, but no position. */
+  function setPower( pw ) {
+    if( JSON.stringify( S.pw )===JSON.stringify( pw ) ) {
+      return;
+    }
+    // the whole figure shows the state, so nothing stays highlighted
+    sel = null;
+    if( drawn!==ticket||!S.upf ) {
+      commit( function ( s ) {
+        s.pw = pw;
+        s.upf = true;
+      }, whole() ? null : V.root );
+      return;
+    }
+    remember();
+    S.pw = pw;
+    repaint( false );
+    trail( 'first' );
   }
 
   /** Colour one signal, on all levels it passes. An empty colour removes it. */
@@ -950,7 +1028,7 @@
 
   /** AMBA first, then other interfaces, then single signals. */
   function kindList( kinds ) {
-    var last = ['bus', 'clk', 'rst', 'dat', 'sig'];
+    var last = ['bus', 'clk', 'rst', 'dat', 'sig', 'ctl', 'pwr', 'gnd'];
     function place( k ) {
       var hand = RC.HANDS.indexOf( k );
       return last.indexOf( k )>=0 ? 200+last.indexOf( k ) : ( hand>=0 ? hand : 100 );
@@ -996,18 +1074,21 @@
     function add( col, name, wide ) {
       out.push( '<b'+( wide ? ' class="if"' : '' )+' style="border-color:'+col+'"></b>'+esc( name ) );
     }
-    add( kindColour( 'clk' ), 'クロック' );
-    add( kindColour( 'dat' ), 'データ' );
-    if( kindColour( 'rst' )===kindColour( 'sig' ) ) {
-      add( kindColour( 'rst' ), 'リセット / 1bit' );
-    } else {
-      add( kindColour( 'rst' ), 'リセット' );
-      add( kindColour( 'sig' ), '1bit' );
+    if( S.sup!=='only'||!S.upf ) {
+      add( kindColour( 'clk' ), 'クロック' );
+      add( kindColour( 'dat' ), 'データ' );
+      if( kindColour( 'rst' )===kindColour( 'sig' ) ) {
+        add( kindColour( 'rst' ), 'リセット / 1bit' );
+      } else {
+        add( kindColour( 'rst' ), 'リセット' );
+        add( kindColour( 'sig' ), '1bit' );
+      }
+      add( RC.COL.bus, 'IF', true );
     }
-    add( RC.COL.bus, 'IF', true );
     kindList( kinds ).forEach( function ( k ) {
-      if( thick( k )&&S.colK[k] ) {
-        add( S.colK[k], KINDS[k]||k, true );
+      var listed = ( thick( k )&&S.colK[k] )||k==='pwr'||k==='ctl';
+      if( listed ) {
+        add( kindColour( k ), KINDS[k]||k, k!=='ctl' );
       }
     } );
     // single signals and bundles, as far as they are in the figure
@@ -1019,6 +1100,12 @@
         }
       } );
     } );
+    if( V.edges.some( function ( e ) { return e.cut; } ) ) {
+      out.push( '<b class="cut"></b>タイミングを確認しない線' );
+    }
+    if( V.pw ) {
+      out.push( '<b class="dead"></b>電源 OFF' );
+    }
     $( 'leg' ).innerHTML = out.join( '' )+'<span>ポートの矢印は信号の向き</span>';
   }
 
@@ -1042,6 +1129,9 @@
   // -------------------------------------------------------------- selection
   /** Is the selected thing still part of the figure? */
   function there( hit ) {
+    if( hit.t==='s'||hit.t==='w' ) {
+      return true;
+    }
     return hit.t==='n' ? !!V.nodes[hit.id] : ( hit.t==='p' ? !!V.ports[hit.id] : !!edgeOf( hit ) );
   }
 
@@ -1079,9 +1169,11 @@
   function mark() {
     var rs = $( 'rs' );
     var on = {};
+    var blocks = {};
     var queue = [];
     var links = {};
     var e;
+    var drawn;
     if( !rs ) {
       return;
     }
@@ -1095,12 +1187,30 @@
     if( !sel||sel.calm ) {
       return;
     }
+    if( sel.t==='s'||sel.t==='w' ) {
+      e = targets();
+      if( RK.count( e ) ) {
+        put( e.e, e.p, e.n );
+      }
+      return;
+    }
     if( sel.t==='n' ) {
-      rs.querySelectorAll( '.nd' ).forEach( function ( n ) {
-        if( n.dataset.n===sel.id ) {
-          n.classList.add( 'on' );
-        }
-      } );
+      blocks[sel.id] = 1;
+      e = V.nodes[sel.id];
+      drawn = e.kind==='iso'||e.kind==='psw'||e.kind==='ret';
+      if( drawn ) {
+        // a cell is shown with its wires: the signal, the control, the supply
+        V.edges.forEach( function ( x ) {
+          if( V.ports[x.a].node===sel.id||V.ports[x.b].node===sel.id ) {
+            on[x.id] = 1;
+            on[x.a] = 1;
+            on[x.b] = 1;
+          }
+        } );
+        put( on, on, blocks );
+      } else {
+        put( {}, {}, blocks, true );
+      }
       return;
     }
     V.edges.forEach( function ( x ) {
@@ -1123,13 +1233,30 @@
       }
       on[e] = 1;
       follow( links[e]||[], queue );
+      through( e ).forEach( function ( p ) { queue.push( p ); } );
+    }
+    /** A net goes on behind a cell, and a supply behind its switch. */
+    function through( pid ) {
+      var p = V.ports[pid];
+      var n = V.nodes[p.node];
+      var cell = n.kind==='iso'&&( p.key==='n'||p.key==='f' );
+      if( cell ) {
+        blocks[n.id] = 1;
+        return [n.id+'|'+( p.key==='n' ? 'f' : 'n' )];
+      }
+      if( n.kind==='psw'&&/^in:/.test( p.key ) ) {
+        blocks[n.id] = 1;
+        return n.ports.filter( function ( q ) { return /^out:/.test( V.ports[q].key ); } );
+      }
+      return [];
     }
     function follow( list, q ) {
       list.forEach( function ( x ) {
         on[x.id] = 1;
         q.push( x.a );
         [x.b].forEach( function ( p ) {
-          if( V.nodes[V.ports[p].node].open||V.ports[p].kind==='bus' ) {
+          var goes = V.nodes[V.ports[p].node].open||V.ports[p].kind==='bus'||/^(iso|psw)$/.test( V.nodes[V.ports[p].node].kind );
+          if( goes ) {
             q.push( p );
           } else {
             on[p] = 1;
@@ -1137,17 +1264,18 @@
         } );
       } );
     }
-    rs.querySelectorAll( '.ed' ).forEach( function ( n ) {
-      if( on[n.dataset.e] ) {
-        n.classList.add( 'on' );
-      }
-    } );
-    rs.querySelectorAll( '.pt' ).forEach( function ( n ) {
-      if( on[n.dataset.p] ) {
-        n.classList.add( 'on' );
-      }
-    } );
-    rs.classList.add( 'dim' );
+    put( on, on, blocks );
+    /** Highlight wires, ports and blocks. bright: leave the others as they are */
+    function put( edges, ports, nodes, bright ) {
+      [['.ed', 'e', edges], ['.pt', 'p', ports], ['.nd', 'n', nodes]].forEach( function ( q ) {
+        rs.querySelectorAll( q[0] ).forEach( function ( n ) {
+          if( has( q[2], n.dataset[q[1]] ) ) {
+            n.classList.add( 'on' );
+          }
+        } );
+      } );
+      rs.classList.toggle( 'dim', !bright );
+    }
   }
 
   function keyOf( id ) {
@@ -1182,7 +1310,7 @@
     var signal = hit&&( hit.t==='e'||hit.t==='p' );
     if( hit&&hit.t==='g' ) {
       n = V.nodes[hit.id];
-      setLevels( hit.id, n.open ? 0 : 1 );
+      setLevels( hit.id, isOpen( n ) ? 0 : 1 );
       return;
     }
     if( choosing() ) {
@@ -1193,12 +1321,535 @@
       openBond( hit, true );
       return;
     }
+    select( hit );
+  }
+
+  /** Select something in the figure, and find it in the texts. */
+  function select( hit ) {
     sel = hit;
-    if( hit&&innerWidth>820 ) {
+    if( hit&&!small() ) {
       tab = 'info';
+    }
+    spot = hit ? pathOf( hit ) : null;
+    mark();
+    side();
+    trail( 'first' );
+  }
+
+  /** The block to which a part of the figure belongs. */
+  function pathOf( hit ) {
+    var n;
+    if( hit.t==='e' ) {
+      n = V.nodes[edgeOf( hit ).box];
+    } else {
+      n = V.nodes[hit.t==='p' ? V.ports[hit.id].node : hit.id];
+    }
+    while( n&&n.kind!=='inst' ) {
+      n = V.nodes[n.parent];
+    }
+    return n ? n.path : null;
+  }
+
+  // ------------------------------------------------ texts of RTL, UPF and SDC
+  var NAME = { rtl: 'RTL', upf: 'UPF', sdc: 'SDC' };
+  var GONE = {
+    rtl: 'RTL の記述は入っていません (--no-source で作成した図です)'
+   ,upf: 'UPF がありません。作成時に --upf で指定するか、.upf ファイルをこの画面にドロップしてください'
+   ,sdc: 'SDC がありません。作成時に --sdc で指定するか、.sdc ファイルをこの画面にドロップしてください'
+  };
+
+  function model( k ) {
+    return k==='upf' ? M.U : M.C;
+  }
+
+  /** Read UPF and SDC of the design and make the text tabs. */
+  function attach() {
+    function read( k, Kind ) {
+      if( !D[k]||!D[k].length ) {
+        return null;
+      }
+      try {
+        return new Kind( M, D[k] );
+      } catch( err ) {
+        toast( NAME[k]+' を解釈できませんでした: '+err.message );
+        return null;
+      }
+    }
+    M.U = read( 'upf', RU.Power );
+    M.C = read( 'sdc', RS.Times );
+    docs = {};
+    if( D.src ) {
+      docs.rtl = new RX.Viewer( { name: NAME.rtl, sv: true, files: D.files.map( function ( n, i ) { return { n: n, t: D.src[i] }; } ), pick: pickCode, tell: function () { return sel&&sel.t==='w' ? '<p>'+esc( targets().say||'' )+'</p>'+farText() : ''; } } );
+    }
+    ['upf', 'sdc'].forEach( function ( k ) {
+      var T = model( k );
+      if( T ) {
+        docs[k] = new RX.Viewer( {
+          name: NAME[k], words: T.words, files: T.files
+         ,pick: function ( f, l ) { pickText( k, f, l ); }
+         ,move: function ( d ) { return walk( k, d ); }
+         ,tell: function ( h ) { return tell( k, h ); }
+        } );
+      }
+    } );
+    DOCS.forEach( function ( k ) { seen[k] = seen[k]&&!!docs[k]; } );
+    $( 'cbox' ).innerHTML = '';
+    codeBox();
+  }
+
+  /** Tabs of the texts and the ones that are visible. */
+  function codeBox() {
+    var list = DOCS.filter( function ( k ) { return seen[k]; } );
+    var box = $( 'cbox' );
+    if( list.indexOf( front )<0 ) {
+      front = list[0]||'';
+    }
+    $( 'code' ).classList.toggle( 'off', !list.length );
+    $( 'ctabs' ).innerHTML = list.map( function ( k ) {
+      var n = docs[k].found ? 0 : docs[k].hits.length;
+      return '<button role="tab" data-d="'+k+'" class="'+( k===front||pile ? 'sel' : '' )+'" aria-selected="'+( k===front||pile )+'">'+NAME[k]+( sel ? '<span class="bd'+( n ? '' : ' z' )+'" title="選択中の対象についての記述の数">'+n+'</span>' : '' )+'</button>';
+    } ).join( '' )+( list.length>1 ? '<button class="ct" data-pile="1" aria-pressed="'+pile+'" title="開いている記述を上下に並べる">並べる</button>' : '' )+'<button class="ct" data-shut="1" title="記述を閉じる" aria-label="記述を閉じる">×</button>';
+    DOCS.forEach( function ( k ) {
+      var on = seen[k]&&( pile||k===front );
+      var el = docs[k] ? docs[k].el : null;
+      if( !el ) {
+        return;
+      }
+      if( on&&el.parentNode!==box ) {
+        // the order of the tabs is also that of the texts
+        box.insertBefore( el, DOCS.slice( DOCS.indexOf( k )+1 ).map( function ( q ) { return docs[q]&&docs[q].el.parentNode===box ? docs[q].el : null; } ).filter( Boolean )[0]||null );
+      } else if( !on&&el.parentNode===box ) {
+        box.removeChild( el );
+      }
+    } );
+    DOCS.forEach( function ( k ) {
+      var b = $( 'bar' ).querySelector( '[data-doc='+k+']' );
+      b.setAttribute( 'aria-pressed', String( seen[k] ) );
+      b.classList.toggle( 'none', !docs[k] );
+      b.title = docs[k] ? NAME[k]+' の記述を右側に表示する' : GONE[k];
+    } );
+    columns();
+    list.forEach( function ( k ) { docs[k].wake(); } );
+  }
+
+  /** Width of the right column and share of the texts in it. */
+  function columns() {
+    var code = !hidden( 'code' );
+    var side = !hidden( 'side' );
+    var w = code ? size.code||Math.round( Math.max( 420, Math.min( 640, innerWidth*0.36 ) ) ) : size.panel;
+    $( 'right' ).classList.toggle( 'off', !code&&!side );
+    $( 'gripy' ).classList.toggle( 'off', !( code&&side ) );
+    $( 'code' ).classList.toggle( 'solo', !side );
+    $( 'right' ).style.width = Math.max( 240, Math.min( w, innerWidth-300 ) )+'px';
+    $( 'code' ).style.flexBasis = side ? 100*size.part+'%' : 'auto';
+    $( 'bSide' ).setAttribute( 'aria-pressed', String( side ) );
+  }
+
+  function showDoc( k, on ) {
+    if( !docs[k] ) {
+      toast( GONE[k] );
+      return;
+    }
+    panel( function () {
+      var narrow;
+      seen[k] = on;
+      if( on ) {
+        front = k;
+        if( small() ) {
+          // a phone has room for one of the two
+          $( 'side' ).classList.add( 'off' );
+        }
+      }
+      codeBox();
+      narrow = on&&!small()&&$( 'cv' ).clientWidth<640;
+      if( narrow ) {
+        $( 'tree' ).classList.add( 'off' );
+      }
+    } );
+    trail( 'first' );
+  }
+
+  /** What a statement or a place in the RTL is about, in the present figure. */
+  function targets() {
+    if( sel.view!==V ) {
+      sel.view = V;
+      sel.on = sel.t==='s' ? RK.onto( V, M, S, sel.src, sel.ids ) : RK.word( V, M, sel.f, sel.l, sel.w, sel.near, insts );
+    }
+    return sel.on;
+  }
+
+  /** Statements for the selection: { strong: [ids], weak: [ids] } */
+  function facts( k ) {
+    var T = model( k );
+    var out = { strong: [], weak: [] };
+    if( !sel||!T ) {
+      return out;
+    }
+    if( sel.fv!==V ) {
+      sel.fv = V;
+      sel.fact = {};
+    }
+    if( !sel.fact[k] ) {
+      if( sel.t==='s' ) {
+        out = sel.src===k ? { strong: sel.ids, weak: [] } : { strong: [], weak: RK.about( V, M, S, k, targets() ) };
+      } else {
+        out = sel.t==='w' ? { strong: RK.about( V, M, S, k, targets() ), weak: [] } : RK.from( V, M, S, k, sel );
+      }
+      sel.fact[k] = out;
+    }
+    return sel.fact[k];
+  }
+
+  function linesFor( k ) {
+    var r;
+    if( k==='rtl' ) {
+      if( sel.t==='w' ) {
+        return [{ f: sel.f, a: sel.l, b: sel.l, s: true }];
+      }
+      return sel.t==='s' ? RK.codeOf( M, sel.src, sel.ids ) : RK.code( V, M, sel );
+    }
+    r = facts( k );
+    function at( strong ) {
+      return function ( i ) {
+        var st = model( k ).stmts[i];
+        return { f: st.f, a: st.a, b: st.b, s: strong };
+      };
+    }
+    return r.strong.map( at( true ) ).concat( r.weak.map( at( false ) ) );
+  }
+
+  /** Mark the lines that belong to the selection in the open texts.
+      go: 'first' to scroll there, 'stay' to leave the texts where they are */
+  function trail( go ) {
+    DOCS.forEach( function ( k ) {
+      if( seen[k] ) {
+        docs[k].mark( sel&&sel.t!=='g' ? linesFor( k ) : stateLine( k ), go );
+      }
+    } );
+    codeBox();
+  }
+
+  /** Without a selection: the statement of the chosen power state. */
+  function stateLine( k ) {
+    var tab = k==='upf'&&S.upf&&S.pw&&S.pw.t==='row' ? M.U.tabs[S.pw.tab] : null;
+    var st = tab&&tab.rows[S.pw.row] ? M.U.stmts[tab.rows[S.pw.row].st] : null;
+    return st ? [{ f: st.f, a: st.a, b: st.b, s: true }] : [];
+  }
+
+  /** Explanation of the marked statement, below its text. */
+  function tell( k, h ) {
+    var T = model( k );
+    var own = sel&&sel.t==='s'&&sel.src===k;
+    var said = {};
+    var list;
+    var out;
+    if( docs[k].found ) {
+      return '';
+    }
+    if( !h ) {
+      return '<p class="note">'+( sel ? '選んだ対象についての記述はありません。' : '行を選ぶと、図の該当箇所を強調します。図を選ぶと、ここの該当行を強調します。' )+'</p>';
+    }
+    list = T.stmts.filter( function ( st ) {
+      var fits = st.f===h.f&&st.a===h.a&&st.b===h.b&&st.say&&!said[st.say];
+      said[st.say] = 1;
+      return fits;
+    } );
+    out = list.slice( 0, 3 ).map( function ( st ) {
+      return '<p>'+esc( st.say )+'</p>'+( st.more ? '<p class="note">'+esc( st.more )+'</p>' : '' )+st.bad.map( function ( b ) { return '<p class="bad">'+esc( b )+'</p>'; } ).join( '' );
+    } ).join( '' )+( list.length>3 ? '<p class="note">この行から、ほか '+( list.length-3 )+' 件</p>' : '' );
+    if( own&&!S[k] ) {
+      out += '<p><button data-on="'+k+'">'+NAME[k]+' を図に反映する</button></p>';
+    }
+    return out+( own ? farText() : '' );
+  }
+
+  /** Things the selection is about that the figure does not show. */
+  function farText() {
+    var t = targets();
+    var names = t.far.map( function ( q ) { return q.p.slice( q.p.length>1 ? 1 : 0 ).concat( q.o.n ? [q.o.n] : [] ).join( '/' ); } ).filter( uniq );
+    if( !names.length ) {
+      return RK.count( t ) ? '' : '<p class="note">いまの図に、該当する箇所はありません。</p>';
+    }
+    return '<p>図に出ていない対象: <code>'+esc( names.slice( 0, 6 ).join( ', ' ) )+'</code>'+( names.length>6 ? ' ほか '+( names.length-6 )+' 個' : '' )+' <button data-far="1">開いて表示</button></p>';
+  }
+
+  /** Open the levels in which these things lie. */
+  function unfold() {
+    var far = targets().far;
+    var need = {};
+    var list;
+    far.forEach( function ( q ) {
+      var p = q.open ? q.p : q.p.slice( 0, -1 );
+      need[p.join( '/' )] = p;
+    } );
+    list = Object.keys( need ).map( function ( k ) { return need[k]; } );
+    if( list.length>12 ) {
+      toast( '対象が多いため、'+list.length+' ブロックのうち 12 を開きます' );
+      list = list.slice( 0, 12 );
+    }
+    commit( function ( s ) {
+      var inside = list.every( function ( p ) { return s.root.every( function ( n, j ) { return p[j]===n; } ); } );
+      if( !inside ) {
+        s.root = [D.tops[0][0]];
+      }
+      list.forEach( function ( p ) {
+        var i;
+        var k;
+        for( i=s.root.length; i<p.length; i++ ) {
+          k = p.slice( 0, i+1 ).join( '/' );
+          if( !( s.ex[k]>0 ) ) {
+            s.ex[k] = 1;
+          }
+        }
+      } );
+      far.forEach( function ( q ) {
+        if( q.o.t==='reg'&&M.at( q.p ) ) {
+          setReg( s, M.mod( M.at( q.p ).mid ).name+':'+q.o.n, true );
+        }
+      } );
+    }, null, true ).then( function () {
+      var lost = sel&&targets().far.length&&list.length<12;
+      if( lost ) {
+        toast( 'blackbox の内側など、開けない対象が残っています' );
+      }
+      seek();
+    } );
+  }
+
+  /** A line of UPF or SDC was chosen. */
+  function pickText( k, f, l ) {
+    var T = model( k );
+    var ids;
+    function at( q ) {
+      return q.f===f&&q.a<=l&&l<=q.b;
+    }
+    ids = T.stmts.filter( at );
+    if( !ids.length ) {
+      // the head of a loop or a procedure stands for all that it does
+      ids = T.stmts.filter( function ( st ) { return st.at.some( at ); } );
+    }
+    if( !ids.length ) {
+      toast( 'この行に、図と対応する記述はありません' );
+      return;
+    }
+    choose( k, ids.map( function ( st ) { return st.id; } ) );
+  }
+
+  /** Highlight what statements are about. */
+  function choose( k, ids ) {
+    bond = noBond();
+    sel = { t: 's', src: k, ids: ids };
+    mark();
+    side();
+    trail( 'first' );
+    seek();
+  }
+
+  /** A word in the RTL was chosen. */
+  function pickCode( f, l, w ) {
+    bond = noBond();
+    sel = { t: 'w', f: f, l: l, w: w, near: spot };
+    if( !targets().say ) {
+      toast( 'この行に、図と対応する記述はありません' );
+      sel = null;
     }
     mark();
     side();
+    trail( 'first' );
+    if( sel ) {
+      seek();
+    }
+  }
+
+  /** The next or the previous statement of a file, with the arrow keys. */
+  function walk( k, d ) {
+    var v = docs[k];
+    var cur = v.hits[v.at];
+    var had = {};
+    var rows;
+    var i;
+    if( !cur ) {
+      return false;
+    }
+    rows = model( k ).stmts.filter( function ( st ) {
+      var fresh = st.f===cur.f&&!had[st.a];
+      had[st.a] = 1;
+      return fresh;
+    } ).sort( function ( a, b ) { return a.a-b.a; } );
+    i = rows.map( function ( st ) { return st.a; } ).indexOf( cur.a )+d;
+    if( rows[i] ) {
+      pickText( k, rows[i].f, rows[i].a );
+    }
+    return true;
+  }
+
+  /** Move the figure when nothing of the selection is on the screen. */
+  function seek() {
+    var t = targets();
+    var r = room();
+    var all = [];
+    var box;
+    var seenAny;
+    Object.keys( t.n ).forEach( function ( id ) { all.push( G.n[id] ); } );
+    Object.keys( t.p ).forEach( function ( id ) { all.push( G.p[id] ); } );
+    Object.keys( t.e ).forEach( function ( id ) {
+      ( G.e[id] ? G.e[id].pts : [] ).forEach( function ( pts ) {
+        pts.forEach( function ( q ) { all.push( { x: q[0], y: q[1], w: 1, h: 1 } ); } );
+      } );
+    } );
+    all = all.filter( Boolean );
+    if( !all.length ) {
+      return;
+    }
+    beacon( all );
+    seenAny = all.some( function ( g ) {
+      var x = cam.x+( g.x+g.w/2 )*cam.k;
+      var y = cam.y+( g.y+g.h/2 )*cam.k;
+      return x>10&&x<r.w-10&&y>10&&y<r.h-10;
+    } );
+    if( seenAny ) {
+      return;
+    }
+    box = all.reduce( function ( b, g ) {
+      return { x: Math.min( b.x, g.x ), y: Math.min( b.y, g.y ), x1: Math.max( b.x1, g.x+g.w ), y1: Math.max( b.y1, g.y+g.h ) };
+    }, { x: 1e9, y: 1e9, x1: -1e9, y1: -1e9 } );
+    cam.k = Math.min( cam.k, ( r.w-60 )/( box.x1-box.x ), ( r.h-60 )/( box.y1-box.y ) );
+    cam.x = r.w/2-( box.x+box.x1 )/2*cam.k;
+    cam.y = r.h/2-( box.y+box.y1 )/2*cam.k;
+    move();
+  }
+
+  /** Rings that lead the eye to a few small things. */
+  function beacon( all ) {
+    var few = all.filter( function ( g ) { return g.w>1&&Math.max( g.w, g.h )*cam.k<40; } );
+    var old = $( 'vp' ).querySelector( '.beacon' );
+    var g;
+    if( old ) {
+      old.remove();
+    }
+    if( !few.length||few.length>8 ) {
+      return;
+    }
+    g = document.createElementNS( 'http://www.w3.org/2000/svg', 'g' );
+    g.setAttribute( 'class', 'beacon' );
+    g.innerHTML = few.map( function ( q ) {
+      return '<circle cx="'+( q.x+q.w/2 )+'" cy="'+( q.y+q.h/2 )+'" r="'+( 10/cam.k+Math.max( q.w, q.h )/2 )+'" stroke-width="'+2.5/cam.k+'"/>';
+    } ).join( '' );
+    $( 'vp' ).appendChild( g );
+    setTimeout( function () { g.remove(); }, 1500 );
+  }
+
+  /** Show UPF or SDC in the figure, or leave it out. */
+  function reflect( k, on ) {
+    var follow;
+    if( on&&!model( k ) ) {
+      toast( GONE[k] );
+      return;
+    }
+    follow = on&&!small()&&!hidden( 'side' )&&tab!=='info';
+    if( follow ) {
+      tab = k;
+    }
+    commit( function ( s ) { s[k] = on; }, whole() ? null : V.root );
+  }
+
+  /** An option of the bar for UPF and SDC. */
+  function setOption( d, el ) {
+    var v;
+    if( d.op==='pw' ) {
+      v = el.value.split( ':' );
+      setPower( v[0]==='row' ? { t: 'row', tab: Number( v[1] ), row: Number( v[2] ) } : ( v[0]==='fsm' ? { t: 'fsm', at: {} } : null ) );
+    } else if( d.op==='at' ) {
+      stateOf( d.m, Number( el.value ) );
+    } else {
+      commit( function ( s ) {
+        if( d.op==='sup' ) {
+          s.sup = d.v;
+        } else if( d.op==='upc' ) {
+          s.upc = el.checked ? 'line' : 'label';
+        } else if( d.op==='gnd' ) {
+          s.gnd = el.checked;
+        } else if( d.op==='sdk' ) {
+          s.sdk = Object.assign( {}, s.sdk );
+          s.sdk[d.v] = el.checked;
+        }
+      }, whole() ? null : V.root );
+    }
+  }
+
+  /** Put a state machine of the RTL into a state. */
+  function stateOf( id, i ) {
+    var at = Object.assign( {}, S.pw&&S.pw.t==='fsm' ? S.pw.at : {} );
+    at[id] = i;
+    setPower( { t: 'fsm', at: at } );
+  }
+
+  /** A row of a state table was chosen; the present one is taken back. */
+  function rowClick( text ) {
+    var v = text.split( ':' );
+    var i = text.lastIndexOf( ':' );
+    var pw = null;
+    if( v[0]==='row' ) {
+      pw = { t: 'row', tab: Number( v[1] ), row: Number( v[2] ) };
+      setPower( JSON.stringify( S.pw )===JSON.stringify( pw )&&S.upf ? null : pw );
+    } else if( v[0]==='at' ) {
+      stateOf( text.slice( 3, i ), Number( text.slice( i+1 ) ) );
+    } else {
+      setPower( null );
+    }
+  }
+
+  /** The bar below the tool bar. A list that is in use keeps the focus. */
+  function options() {
+    var box = $( 'opts' );
+    var html = RP.bar( M, S );
+    var a = document.activeElement;
+    var at = a&&box.contains( a ) ? '[data-op="'+a.dataset.op+'"]'+( a.dataset.m ? '[data-m="'+a.dataset.m+'"]' : '' )+( a.dataset.v ? '[data-v="'+a.dataset.v+'"]' : '' ) : '';
+    var el;
+    $( 'bUpf' ).setAttribute( 'aria-pressed', String( !!( S.upf&&M.U ) ) );
+    $( 'bSdc' ).setAttribute( 'aria-pressed', String( !!( S.sdc&&M.C ) ) );
+    $( 'bUpf' ).classList.toggle( 'none', !M.U );
+    $( 'bSdc' ).classList.toggle( 'none', !M.C );
+    $( 'bUpf' ).title = M.U ? '電源ドメイン、アイソレーション、リテンション、電源の供給を図に示す' : GONE.upf;
+    $( 'bSdc' ).title = M.C ? 'クロック、入出力遅延、タイミング例外を図に示す' : GONE.sdc;
+    if( box.innerHTML_!==html ) {
+      box.innerHTML_ = html;
+      box.innerHTML = html;
+      box.classList.toggle( 'off', !html );
+      el = at ? box.querySelector( at ) : null;
+      if( el ) {
+        el.focus();
+      }
+    }
+  }
+
+  /** Buttons that the panel and the texts have in common. */
+  function linkClick( b ) {
+    var d = b.dataset;
+    var v;
+    if( has( d, 'st' ) ) {
+      v = d.st.split( ':' );
+      choose( v[0], v[1].split( ',' ).map( Number ) );
+    } else if( has( d, 'pw' ) ) {
+      rowClick( d.pw );
+    } else if( d.on ) {
+      reflect( d.on, true );
+    } else if( d.far ) {
+      unfold();
+    } else if( d.ln ) {
+      v = d.ln.split( ':' );
+      if( !seen[v[0]] ) {
+        showDoc( v[0], true );
+      }
+      front = v[0];
+      if( docs[v[0]] ) {
+        docs[v[0]].mark( [{ f: Number( v[1] ), a: Number( v[2] ), b: Number( v[2] ), s: true }], 'first' );
+      }
+      codeBox();
+    } else {
+      return false;
+    }
+    return true;
   }
 
   // ------------------------------------------------------------ context menu
@@ -1281,6 +1932,8 @@
       bond = noBond();
     }
     mark();
+    spot = pathOf( hit );
+    trail( 'first' );
     if( hit.t==='n' ) {
       n = V.nodes[hit.id];
       m.innerHTML = '<h4>'+esc( n.kind==='inst' ? n.name+' ('+n.mod+')' : n.name||'logic' )+'</h4>';
@@ -1300,7 +1953,7 @@
             setLevels( n.id, Math.max( 0, v||0 ) );
           } );
           m.appendChild( box );
-          if( n.open&&!isRoot ) {
+          if( isOpen( n )&&!isRoot ) {
             add( '閉じる (箱だけにする)', function () { setLevels( n.id, 0 ); } );
           }
           add( 'この範囲の個別指定を解除', function () { clearBelow( n.id ); } );
@@ -1318,7 +1971,7 @@
         }
         add( S.hName[n.mod+':*'] ? 'ポート名を表示' : 'ポート名をすべて隠す', function () { commit( toggle( 'hName', n.mod+':*' ), n.id ); } );
         add( S.hWidth[n.mod+':*'] ? 'ビット幅を表示' : 'ビット幅をすべて隠す', function () { commit( toggle( 'hWidth', n.mod+':*' ), n.id ); } );
-        if( n.open&&M.mod( n.mid ).regs.length ) {
+        if( isOpen( n )&&M.mod( n.mid ).regs.length ) {
           line();
           add( 'このモジュールの FF をすべて表示', function () { regAll( n.mid, true ); } );
           add( 'このモジュールの FF をすべて隠す', function () { regAll( n.mid, false ); } );
@@ -1336,7 +1989,10 @@
         add( '組合せ論理を表示', function () { commit( function ( s ) { s.comb = true; }, n.parent ); } );
       }
     }
-    if( hit.t==='p' ) {
+    if( hit.t==='p'&&V.ports[hit.id].upf ) {
+      p = V.ports[hit.id];
+      m.innerHTML = '<h4>'+esc( ( p.upf==='pwr' ? '電源 ' : 'UPF の制御信号 ' )+p.name )+'</h4>';
+    } else if( hit.t==='p' ) {
       p = V.ports[hit.id];
       n = V.nodes[p.node];
       k = n.mod+':'+p.key;
@@ -1354,7 +2010,10 @@
         }
       }
     }
-    if( hit.t==='e' ) {
+    if( hit.t==='e'&&edgeOf( hit ).upf ) {
+      e = edgeOf( hit );
+      m.innerHTML = '<h4>'+esc( ( e.upf==='pwr' ? '電源 ' : 'UPF の制御信号 ' )+Object.keys( e.nets )[0] )+'</h4>';
+    } else if( hit.t==='e' ) {
       e = edgeOf( hit );
       nets = Object.keys( e.nets );
       man = manOf( hit );
@@ -1373,10 +2032,20 @@
         commit( function ( s ) { nets.forEach( function ( q ) { s.hEdge[e.mod+':'+q] = 1; } ); }, e.box );
       } );
     }
-    items.forEach( function ( it ) {
+    if( items.length&&items[items.length-1] ) {
+      line();
+    }
+    DOCS.forEach( function ( q ) {
+      if( docs[q]&&linesFor( q ).length ) {
+        add( NAME[q]+' の記述を表示', function () { showDoc( q, true ); } );
+      }
+    } );
+    items.forEach( function ( it, i ) {
       var b;
       if( !it ) {
-        m.appendChild( document.createElement( 'hr' ) );
+        if( i&&i<items.length-1 ) {
+          m.appendChild( document.createElement( 'hr' ) );
+        }
         return;
       }
       b = document.createElement( 'button' );
@@ -1410,7 +2079,8 @@
 
   // --------------------------------------------------------------- side panel
   function where( loc ) {
-    return esc( D.files[loc[0]]+':'+loc[1] );
+    var text = esc( D.files[loc[0]]+':'+loc[1] );
+    return docs.rtl ? '<button class="lk" data-ln="rtl:'+loc[0]+':'+loc[1]+'">'+text+'</button>' : text;
   }
 
   function table( head, rows ) {
@@ -1446,19 +2116,31 @@
     var mod;
     var inst;
     var r;
+    var cell;
     if( !sel ) {
-      return '<p class="note">ブロック、ポート、線を選ぶと詳細を表示します。右クリック (スマートフォンは長押し) すると、ブロックはその部分だけの表示階層数や blackbox を、線とポートは色やまとめを指定できます。</p><p class="note">ポートの矢印は信号の向きです。箱に向いていれば入力、外に向いていれば出力です。</p>';
+      return '<p class="note">ブロック、ポート、線を選ぶと詳細を表示します。右クリック (スマートフォンは長押し) すると、ブロックはその部分だけの表示階層数や blackbox を、線とポートは色やまとめを指定できます。</p><p class="note">ポートの矢印は信号の向きです。箱に向いていれば入力、外に向いていれば出力です。</p>'
+        +( M.U||M.C ? '<p class="note">上の「図に反映」で UPF と SDC を図に重ね、「記述」で RTL / UPF / SDC の本文を右側に出します。図と本文は、どちらを選んでも相手側の該当箇所を強調します。</p>' : '' );
+    }
+    if( sel.t==='s' ) {
+      return '<h3>'+NAME[sel.src]+' の記述</h3>'+RP.chosen( M, sel.src, sel.ids )+farText()+( seen[sel.src] ? '' : '<div class="btns"><button data-doc="'+sel.src+'">記述を表示</button></div>' );
+    }
+    if( sel.t==='w' ) {
+      return '<h3>RTL の記述</h3><p>'+where( [sel.f, sel.l] )+'</p><p>'+esc( targets().say||'' )+'</p>'+farText()+stated();
     }
     if( sel.t==='n' ) {
       n = V.nodes[sel.id];
       if( !n ) {
         return '';
       }
+      cell = n.kind==='iso'||n.kind==='psw'||n.kind==='ret';
+      if( cell ) {
+        return RP.cell( M, V, n )+stated();
+      }
       mod = M.mod( n.mid );
       if( n.kind==='inst' ) {
         inst = M.at( n.path ).inst;
         h = '<h3>'+esc( n.name )+'</h3><p>module <code>'+esc( n.mod )+'</code>'+( n.unk ? ' (ソースなし。方向は接続からの推定)' : '' )+'<br><code>'+esc( n.path.join( '.' ) )+'</code></p>';
-        h += '<p class="note">定義 '+where( mod.loc )+( inst ? '<br>インスタンス '+where( inst.loc ) : '' )+'<br>子モジュール '+mod.insts.length+' / FF '+mod.regs.length+' / 組合せ '+mod.comb.length+'</p>';
+        h += '<p class="note">'+( n.unk ? '' : '定義 '+where( mod.loc )+'<br>' )+( inst ? 'インスタンス '+where( inst.loc )+'<br>' : '' )+'子モジュール '+mod.insts.length+' / FF '+mod.regs.length+' / 組合せ '+mod.comb.length+'</p>'+RP.brief( M, V, n )+stated();
         if( mod.par.length ) {
           h += '<h3>パラメータ</h3>'+table( ['名前', '値'], mod.par );
         }
@@ -1471,11 +2153,11 @@
           ['幅', r.w], ['クロック', r.ck[0]+( r.ce==='p' ? ' (立上り)' : ' (立下り)' )]
          ,['リセット', r.rs ? r.rs[0]+( r.re==='n' ? ' (非同期, Low 有効)' : ' (非同期, High 有効)' ) : '非同期リセットなし']
          ,['入力信号', r['in'].map( function ( q ) { return q[0]; } ).filter( uniq ).join( ', ' )||'-']
-        ] )+'<p class="note">'+where( r.loc )+'</p>';
+        ] )+'<p class="note">'+where( r.loc )+'</p>'+( n.ret ? RP.cell( M, V, n ) : '' )+stated();
       } else if( n.kind==='comb' ) {
         h = '<h3>組合せ論理</h3><p><code>'+esc( n.comb.tx )+'</code></p>'+table( ['入力', '出力'], [[n.comb['in'].map( function ( q ) { return q[0]; } ).filter( uniq ).join( ', ' ), n.comb.out.map( function ( q ) { return q[0]; } ).filter( uniq ).join( ', ' )]] )+'<p class="note">'+where( n.comb.loc )+'</p>';
       } else {
-        h = '<h3>隠している論理</h3><p class="note">互いにつながる FF と組合せ論理を 1 つにまとめた記号です。</p>'+table( ['FF', '幅'], n.regs.map( function ( i ) { return [mod.regs[i].n, mod.regs[i].w]; } ) )+table( ['組合せ論理'], n.combs.map( function ( i ) { return [mod.comb[i].tx]; } ) );
+        h = ( n.ret ? RP.cell( M, V, n ) : '' )+'<h3>隠している論理</h3><p class="note">互いにつながる FF と組合せ論理を 1 つにまとめた記号です。</p>'+table( ['FF', '幅'], n.regs.map( function ( i ) { return [mod.regs[i].n, mod.regs[i].w]; } ) )+table( ['組合せ論理'], n.combs.map( function ( i ) { return [mod.comb[i].tx]; } ) );
       }
       return h;
     }
@@ -1484,26 +2166,41 @@
       if( !p ) {
         return '';
       }
+      if( p.upf ) {
+        return ( p.upf==='pwr' ? RP.supply( M, V, p.rail ) : RP.control( M, V, p.sig ) )+stated();
+      }
       n = V.nodes[p.node];
       inst = M.at( n.path ).inst;
       h = '<h3>'+esc( p.name )+'</h3><p><code>'+esc( n.path.join( '.' ) )+'</code></p>';
       if( p.members ) {
-        return h+'<p>'+esc( p.proto||'種類の指定なし' )+' / '+( p.d==='o' ? 'initiator 側' : 'target 側' )+' / '+p.members.length+' 信号'+( p.man ? ' / 手動でまとめた信号' : '' )+'</p>'+table( ['信号', '方向', '幅', '接続'], p.members.map( function ( q ) { return [q.n, dirName( q.d ), q.w, inst ? connText( inst.c[q.n] ) : '-']; } ) )+signalBox();
+        return h+'<p>'+esc( p.proto||'種類の指定なし' )+' / '+( p.d==='o' ? 'initiator 側' : 'target 側' )+' / '+p.members.length+' 信号'+( p.man ? ' / 手動でまとめた信号' : '' )+'</p>'+table( ['信号', '方向', '幅', '接続'], p.members.map( function ( q ) { return [q.n, dirName( q.d ), q.w, inst ? connText( inst.c[q.n] ) : '-']; } ) )+signalBox()+stated();
       }
       h += table( ['項目', '値'], [['方向', p.src['if'] ? 'interface' : dirName( p.d )+( p.guess ? ' (推定)' : '' )], ['幅', p.w], ['型', p.src.t||p.src['if']||'logic'], ['接続', inst ? connText( inst.c[p.name] ) : '-']] );
       if( p.src.mem ) {
         h += '<h3>modport</h3>'+table( ['信号', '方向', '幅'], p.src.mem.map( function ( q ) { return [q[0], dirName( q[1] ), q[2]]; } ) );
       }
-      return h+signalBox();
+      return h+signalBox()+stated();
     }
     e = edgeOf( sel );
     if( !e ) {
       return '';
     }
+    if( e.upf ) {
+      return ( e.upf==='pwr' ? RP.supply( M, V, e.rail ) : RP.control( M, V, e.sig ) )+stated();
+    }
     return '<h3>接続</h3>'+table( ['端点', 'ポート'], [e.a, e.b].map( function ( q ) {
       n = V.nodes[V.ports[q].node];
-      return [n.kind==='inst' ? n.path.join( '.' ) : ( n.name||'logic' ), V.ports[q].name||( n.kind==='reg' ? 'D / Q' : '-' )];
-    } ) )+'<h3>信号 ('+Object.keys( e.nets ).length+')</h3>'+table( ['名前', 'ビット'], Object.keys( e.nets ).map( function ( q ) { return [q, RC.bits( e.nets[q] )]; } ) )+signalBox();
+      return [n.kind==='inst' ? n.path.join( '.' ) : ( n.kind==='iso' ? RC.cellText( n )+' ('+n.name+')' : n.name||'logic' ), V.ports[q].name||( n.kind==='reg' ? 'D / Q' : '-' )];
+    } ) )+'<h3>信号 ('+Object.keys( e.nets ).length+')</h3>'+table( ['名前', 'ビット'], Object.keys( e.nets ).map( function ( q ) { return [q, RC.bits( e.nets[q] )]; } ) )+signalBox()+stated();
+  }
+
+  /** What UPF and SDC say about the selection. */
+  function stated() {
+    return ['upf', 'sdc'].map( function ( k ) {
+      var r = facts( k );
+      var ids = r.strong.concat( r.weak );
+      return ids.length ? '<h3>'+NAME[k]+' の記述 ('+ids.length+')</h3>'+RP.list( M, k, ids, 6 ) : '';
+    } ).join( '' );
   }
 
   /** Colour and bundling, reachable without the context menu. */
@@ -1522,7 +2219,7 @@
     var out = [];
     V.order.forEach( function ( id ) {
       var n = V.nodes[id];
-      var name = n.kind==='inst'&&n.open ? n.mod : '';
+      var name = n.kind==='inst'&&isOpen( n ) ? n.mod : '';
       var fresh = name&&!has( seen, name )&&M.mod( n.mid ).regs.length;
       if( fresh ) {
         seen[name] = 1;
@@ -1594,6 +2291,10 @@
     var m = D.meta;
     var log = m.log;
     var h = '<h3>読み込んだ設計</h3>'+table( ['項目', '値'], [['トップ', D.tops.map( function ( t ) { return t[0]; } ).join( ', ' )], ['モジュールインスタンス', m.instances], ['固有モジュール', Object.keys( D.mods ).length], ['ファイル', D.files.length], ['解析エラー', m.diag.err], ['階層参照 (未描画)', m.xmr], ['作成', m.tool+' / slang '+m.slang]] );
+    h += '<h3>UPF / SDC</h3>'+table( ['項目', '値'], ['upf', 'sdc'].map( function ( k ) {
+      var T = model( k );
+      return [NAME[k], T ? T.files.map( function ( f ) { return f.n; } ).join( ', ' )+' ('+T.stmts.length+' 文'+( T.warns.length ? '、確認事項 '+T.warns.length+' 件' : '' )+')' : 'なし'];
+    } ) )+'<div class="btns"><button data-x="load">UPF / SDC を読み込む</button></div>';
     if( m.unknown.length ) {
       h += '<h3>ソースなし (blackbox)</h3><p><code>'+esc( m.unknown.join( ', ' ) )+'</code></p>';
     }
@@ -1613,13 +2314,21 @@
   }
 
   function side() {
-    var tabs = [['info', '詳細'], ['grp', 'まとめ'], ['col', '色'], ['ff', 'FF'], ['view', '表示'], ['data', '設計']];
+    var tabs = [['info', '詳細'], ['upf', '電源'], ['sdc', '制約'], ['grp', 'まとめ'], ['col', '色'], ['ff', 'FF'], ['view', '表示'], ['data', '設計']].filter( function ( t ) {
+      return ( t[0]!=='upf'||M.U )&&( t[0]!=='sdc'||M.C );
+    } );
     var top = $( 'pane' ).scrollTop;
     var same = $( 'pane' ).dataset.t===tab;
+    if( !tabs.some( function ( t ) { return t[0]===tab; } ) ) {
+      tab = 'info';
+    }
     $( 'tabs' ).innerHTML = tabs.map( function ( t ) { return '<button role="tab" data-t="'+t[0]+'" class="'+( t[0]===tab ? 'sel' : '' )+'" aria-selected="'+( t[0]===tab )+'">'+t[1]+'</button>'; } ).join( '' );
     // on a phone these two leave the upper half of the figure visible
-    $( 'side' ).classList.toggle( 'sheet', tab==='grp'||tab==='col' );
-    $( 'pane' ).innerHTML = { info: infoPane, grp: bondPane, col: colourPane, ff: ffPane, view: viewPane, data: dataPane }[tab]();
+    $( 'side' ).classList.toggle( 'sheet', tab==='grp'||tab==='col'||tab==='upf'||tab==='sdc' );
+    $( 'pane' ).innerHTML = { info: infoPane, grp: bondPane, col: colourPane, ff: ffPane, view: viewPane, data: dataPane, upf: function () { return RP.power( M, S ); }, sdc: function () { return RP.timing( M, S ); } }[tab]();
+    if( sel&&sel.t==='s' ) {
+      $( 'pane' ).querySelectorAll( '[data-st]' ).forEach( function ( b ) { b.classList.toggle( 'cur', b.dataset.st===sel.src+':'+sel.ids.join( ',' ) ); } );
+    }
     $( 'pane' ).dataset.t = tab;
     if( tab==='ff' ) {
       $( 'pane' ).querySelector( '[data-k=reg]' ).value = S.reg;
@@ -1647,10 +2356,12 @@
     $( 'bRedo' ).disabled = !redo.length;
     $( 'bClk' ).setAttribute( 'aria-pressed', String( S.clk==='line' ) );
     $( 'bRst' ).setAttribute( 'aria-pressed', String( S.rst==='line' ) );
+    options();
     legend();
     $( 'crumb' ).innerHTML = S.root.map( function ( n, i ) { return '<button data-c="'+i+'">'+esc( n )+'</button>'; } ).join( ' / ' );
     tree();
     side();
+    trail( 'stay' );
   }
 
   // ------------------------------------------------------------------ search
@@ -1748,9 +2459,11 @@
         }
       }
       tab = 'info';
+      spot = pathOf( sel );
       mark();
       centre( hit );
       side();
+      trail( 'first' );
     } );
   }
 
@@ -1781,21 +2494,71 @@
     setTimeout( function () { URL.revokeObjectURL( a.href ); }, 4000 );
   }
 
-  function readFile( f ) {
-    f.text().then( function ( t ) {
-      var o = JSON.parse( t );
-      if( o.fmt==='rtlsch-1' ) {
-        start( o );
-      } else if( o.fmt==='rtlsch-view-1'&&D ) {
-        if( !M.at( o.state.root ) ) {
-          toast( 'この設計に無い階層の設定です' );
+  /** Kind of a dropped file: by its name, else by the commands in it. */
+  function kindOfFile( f ) {
+    if( /\.(upf|sdc)$/i.test( f.n ) ) {
+      return /\.upf$/i.test( f.n ) ? 'upf' : 'sdc';
+    }
+    return /\b(create_power_domain|create_supply_net|create_supply_port|upf_version)\b/.test( f.t ) ? 'upf' : ( /\b(create_clock|create_generated_clock|set_false_path|set_input_delay|set_output_delay)\b/.test( f.t ) ? 'sdc' : '' );
+  }
+
+  /** Files that were chosen or dropped: a design, a view, UPF or SDC. */
+  function readFiles( list ) {
+    Promise.all( Array.prototype.map.call( list, function ( f ) {
+      return f.text().then( function ( t ) { return { n: f.name, t: t.replace( /\r/g, '' ) }; } );
+    } ) ).then( function ( files ) {
+      var json = files.filter( function ( f ) { return /^\s*\{\s*"/.test( f.t ); } )[0];
+      if( json||!D ) {
+        readJson( ( json||files[0] ).t );
+        return;
+      }
+      ['upf', 'sdc'].forEach( function ( k ) {
+        var own = files.filter( function ( f ) { return kindOfFile( f )===k; } );
+        if( !own.length ) {
           return;
         }
-        commit( function () { S = revive( o.state ); } );
-      } else {
-        toast( 'rtlsch の JSON ではありません' );
+        // a file that another one reads is no start of its own
+        own.forEach( function ( f ) {
+          var name = f.n.replace( /[.*+?^${}()|[\]\\]/g, '\\$&' );
+          if( own.some( function ( q ) { return q!==f&&new RegExp( '(load_upf|source|read_sdc|read_upf)[^\\n]*'+name ).test( q.t ); } ) ) {
+            f.by = 1;
+          }
+        } );
+        D[k] = own;
+        D.late = D.late||{};
+        D.late[k] = true;
+      } );
+      if( !files.some( kindOfFile ) ) {
+        toast( 'UPF / SDC の記述が見つかりません: '+files.map( function ( f ) { return f.n; } ).join( ', ' ) );
+        return;
       }
+      sel = null;
+      attach();
+      ['upf', 'sdc'].forEach( function ( k ) {
+        var got = files.some( function ( f ) { return kindOfFile( f )===k; } )&&model( k );
+        if( got ) {
+          reflect( k, true );
+          showDoc( k, true );
+          toast( NAME[k]+' を読み込みました ('+got.stmts.length+' 文'+( got.warns.length ? '、確認事項 '+got.warns.length+' 件' : '' )+')' );
+        }
+      } );
     } ).catch( function ( err ) { toast( '読めませんでした: '+err.message ); } );
+  }
+
+  /** A design or a saved view. */
+  function readJson( t ) {
+    var o = JSON.parse( t );
+    if( o.fmt==='rtlsch-1' ) {
+      start( o );
+    } else if( o.fmt==='rtlsch-view-1'&&D ) {
+      if( !M.at( o.state.root ) ) {
+        toast( 'この設計に無い階層の設定です' );
+        return;
+      }
+      commit( function () { S = revive( o.state ); } );
+    } else {
+      toast( 'rtlsch の JSON ではありません' );
+    }
   }
 
   /** A saved view. Arrangements of older versions are only a start, because
@@ -1821,10 +2584,14 @@
     undo = [];
     redo = [];
     sel = null;
+    spot = null;
     G = null;
+    V = null;
     others = null;
+    kept = {};
     bond = noBond();
     insts = listInsts();
+    attach();
     $( 'drop' ).classList.add( 'off' );
     redraw( null, true );
   }
@@ -1838,13 +2605,21 @@
         sel = null;
       }
       $( 'side' ).classList.remove( 'off' );
+      if( small() ) {
+        DOCS.forEach( function ( k ) { seen[k] = false; } );
+      }
       side();
+      codeBox();
       mark();
     } );
+    trail( 'stay' );
   }
 
   function hidePanel() {
-    panel( function () { $( 'side' ).classList.add( 'off' ); } );
+    panel( function () {
+      $( 'side' ).classList.add( 'off' );
+      columns();
+    } );
   }
 
   /** A colour was chosen in the panel. */
@@ -2023,7 +2798,7 @@
       var n = h&&h.t==='n' ? V.nodes[h.id] : null;
       var can = n&&n.can&&n.id!==V.root;
       if( can ) {
-        setLevels( n.id, n.open ? 0 : 1 );
+        setLevels( n.id, isOpen( n ) ? 0 : 1 );
       }
     } );
     addEventListener( 'pointerdown', function ( ev ) {
@@ -2046,11 +2821,12 @@
         closeFrameBox();
         endArea( null );
         sel = null;
-        if( bond.L ) {
+        if( D ) {
           bond = noBond();
           side();
+          mark();
+          trail( 'stay' );
         }
-        mark();
       }
       if( typing||!D ) {
         return;
@@ -2110,6 +2886,82 @@
     $( 'bFit' ).onclick = fitAll;
     $( 'bGrp' ).onclick = function () { openBond( null ); };
     $( 'bCol' ).onclick = function () { showTab( 'col' ); };
+    $( 'bUpf' ).onclick = function () { reflect( 'upf', !( S.upf&&M.U ) ); };
+    $( 'bSdc' ).onclick = function () { reflect( 'sdc', !( S.sdc&&M.C ) ); };
+    $( 'bar' ).addEventListener( 'click', function ( ev ) {
+      var b = ev.target.closest( '[data-doc]' );
+      if( b ) {
+        showDoc( b.dataset.doc, !seen[b.dataset.doc] );
+      }
+    } );
+    $( 'opts' ).addEventListener( 'click', function ( ev ) {
+      var b = ev.target.closest( 'button[data-op]' );
+      if( b ) {
+        setOption( b.dataset, b );
+      }
+    } );
+    $( 'opts' ).addEventListener( 'change', function ( ev ) {
+      if( ev.target.dataset.op ) {
+        setOption( ev.target.dataset, ev.target );
+      }
+    } );
+    $( 'ctabs' ).addEventListener( 'click', function ( ev ) {
+      var b = ev.target.closest( 'button' );
+      if( !b ) {
+        return;
+      }
+      if( b.dataset.d ) {
+        front = b.dataset.d;
+        codeBox();
+      } else if( b.dataset.pile ) {
+        pile = !pile;
+        codeBox();
+      } else {
+        panel( function () {
+          DOCS.forEach( function ( k ) { seen[k] = false; } );
+          codeBox();
+        } );
+      }
+    } );
+    $( 'cbox' ).addEventListener( 'click', function ( ev ) {
+      var b = ev.target.closest( '.txi button' );
+      if( b ) {
+        linkClick( b );
+      }
+    } );
+    grip( 'gripx', function ( ev, from ) {
+      var w = Math.max( 240, Math.min( innerWidth-300, from.w+from.x-ev.clientX ) );
+      size[hidden( 'code' ) ? 'panel' : 'code'] = w;
+    } );
+    grip( 'gripy', function ( ev ) {
+      var r = $( 'right' ).getBoundingClientRect();
+      size.part = Math.max( 0.15, Math.min( 0.85, ( ev.clientY-r.top )/r.height ) );
+    } );
+    addEventListener( 'resize', function () {
+      if( D ) {
+        codeBox();
+      }
+    } );
+    /** A border that is moved with the pointer. */
+    function grip( id, fn ) {
+      var el = $( id );
+      var from = null;
+      el.addEventListener( 'pointerdown', function ( ev ) {
+        from = { x: ev.clientX, w: $( 'right' ).offsetWidth };
+        el.setPointerCapture( ev.pointerId );
+        ev.preventDefault();
+      } );
+      el.addEventListener( 'pointermove', function ( ev ) {
+        if( from ) {
+          panel( function () {
+            fn( ev, from );
+            columns();
+          } );
+          codeBox();
+        }
+      } );
+      ['pointerup', 'pointercancel'].forEach( function ( t ) { el.addEventListener( t, function () { from = null; } ); } );
+    }
     $( 'bClk' ).onclick = function () { flip( 'clk' ); };
     $( 'bRst' ).onclick = function () { flip( 'rst' ); };
     $( 'bTree' ).onclick = function () {
@@ -2127,16 +2979,16 @@
     };
     $( 'bOpen' ).onclick = function () { $( 'file' ).click(); };
     $( 'file' ).onchange = function () {
-      if( this.files[0] ) {
-        readFile( this.files[0] );
+      if( this.files.length ) {
+        readFiles( this.files );
       }
       this.value = '';
     };
     addEventListener( 'dragover', function ( ev ) { ev.preventDefault(); } );
     addEventListener( 'drop', function ( ev ) {
       ev.preventDefault();
-      if( ev.dataTransfer.files[0] ) {
-        readFile( ev.dataTransfer.files[0] );
+      if( ev.dataTransfer.files.length ) {
+        readFiles( ev.dataTransfer.files );
       }
     } );
     $( 'q' ).oninput = function () { search( this.value.trim() ); };
@@ -2219,6 +3071,18 @@
     $( 'pane' ).addEventListener( 'click', function ( ev ) {
       var t = ev.target;
       var b = t.closest( 'button' );
+      var row = t.closest( 'tr[data-pw]' );
+      if( row ) {
+        rowClick( row.dataset.pw );
+        return;
+      }
+      if( b&&b.dataset.doc ) {
+        showDoc( b.dataset.doc, true );
+        return;
+      }
+      if( b&&linkClick( b ) ) {
+        return;
+      }
       if( b&&has( b.dataset, 'c' ) ) {
         colourClick( b, b.dataset.c );
       } else if( b ) {
@@ -2265,7 +3129,7 @@
     }
     wire();
     // read-only access for automated tests
-    window.rtlsch = { get: function () { return { S: S, V: V, G: G, D: D, M: M, cam: cam, idle: drawn===ticket }; } };
+    window.rtlsch = { get: function () { return { S: S, V: V, G: G, D: D, M: M, cam: cam, sel: sel, docs: docs, idle: drawn===ticket }; } };
     if( data ) {
       start( data );
     } else {

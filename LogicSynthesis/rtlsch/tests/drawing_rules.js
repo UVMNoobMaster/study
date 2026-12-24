@@ -173,7 +173,7 @@ module.exports = function check( V, G, strict ) {
     V.nodes[id].ports.forEach( function ( p ) {
       var q = G.p[p];
       var t = V.ports[p].text;
-      var w = t.length*TEXT;
+      var w = RC.cols( t )*TEXT;
       if( t ) {
         ( texts[id] = texts[id]||[] ).push( { t: t, x: q.side==='W' ? q.x+q.w+3 : q.x-3-w, y: q.y+q.h/2-11, w: w, h: 8 } );
       }

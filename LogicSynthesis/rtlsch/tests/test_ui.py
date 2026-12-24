@@ -78,9 +78,12 @@ with sync_playwright() as p:
   every = marks()
   ok(len(every)>40 and all((q["to"]==1)==((q["d"]=="i")==(q["side"]=="W")) for q in every), "arrows show inputs and outputs on both sides")
   ok(all((q["d"]=="i")==(q["side"]=="W") for q in every if q["node"]=="soc_top"), "top module: inputs left, outputs right")
-  # straight wires: 31 of the 33 at best, because three interrupts share a port
+  # straight wires: all but the branches of the three interrupts and of rx_axis
   free = straight()
-  ok(free==31, "31 of 33 wires are straight: "+str(free))
+  ok(free==33, "33 of 40 wires are straight: "+str(free))
+  forks = page.evaluate("""()=>{const r=rtlsch.get();const n={};r.V.edges.forEach(e=>[e.a,e.b].forEach(p=>{n[p]=(n[p]||0)+1}));
+    return r.V.edges.filter(e=>r.G.e[e.id].pts.some(p=>p.length>2)&&n[e.a]<2&&n[e.b]<2).map(e=>e.a+'>'+e.b)}""")
+  ok(forks==[], "every wire without a branch is straight "+str(forks))
   # the sides can be fixed, at the price of bends
   page.locator("#tabs [data-t=view]").click()
   page.locator("#pane [data-k=strict]").select_option("io")
@@ -96,7 +99,7 @@ with sync_playwright() as p:
   ok(len(axi)==1 and len(axi[0]["n"])==21, "21 AXI signals drawn as one wire")
   # hierarchy depth
   base = nodes()
-  ok(len(base)==9, "depth 1 shows top and 8 blocks")
+  ok(len(base)==10, "depth 1 shows top and 9 blocks")
   page.locator("#bMore").click()
   settle()
   ok(len(nodes())>len(base) and noc+"/u_axi_demux" in nodes(), "depth 2")
@@ -169,7 +172,8 @@ with sync_playwright() as p:
   ok(nodes("reg")==[], "register hidden from the menu")
   page.locator("#pane [data-k=reg]").select_option("all")
   settle()
-  ok(len(nodes("reg"))==2+2*1+2*3, "all registers shown")
+  want = page.evaluate("""()=>{const r=rtlsch.get();return r.V.order.map(i=>r.V.nodes[i]).filter(n=>n.kind==='inst'&&n.open).reduce((s,n)=>s+r.M.mod(n.mid).regs.length,0)}""")
+  ok(len(nodes("reg"))==want and want==2+2*1+2*3+3, "all registers shown: "+str(want))
   page.locator("#bInit").click()
   settle()
   # names and widths of single ports and signals
@@ -225,7 +229,7 @@ with sync_playwright() as p:
 
   before = inventory()
   flat = figure()
-  ok(before["drawn"]==len(before["wires"])==33, "33 wires at the start")
+  ok(before["drawn"]==len(before["wires"])==40, "40 wires at the start")
   sizes = {"16:9": 16/9, "4:3": 4/3, "1:1": 1.0, "a-land": 297/210, "a-port": 210/297}
   for name, ratio in sizes.items():
     frame(name)
@@ -235,7 +239,7 @@ with sync_playwright() as p:
     ok(inventory()==before, name+": every block, port, wire and text is still there")
     ok(before["off"]==0 and inventory()["off"]==0, name+": nothing is invisible")
     ok(bigger>1.02, name+": texts larger in the same frame, factor "+str(round(bigger, 2)))
-    ok(straight()>=(29 if ratio>1 else 27), name+": wires stay straight, "+str(straight())+" of 33")
+    ok(straight()>=(31 if ratio>1 else 28), name+": wires stay straight, "+str(straight())+" of 40")
     print("  %-7s ratio %.3f, texts %.1f times larger" % (name, now["r"], bigger))
   frame("win")
   spot = onscreen()
@@ -500,7 +504,7 @@ with sync_playwright() as p:
   still = figure()
   page.locator("#bCol").click()
   listed = [q.split("\n")[0] for q in page.locator("#pane .kd p").all_inner_texts()]
-  ok(listed==["AXI", "AXI-Stream", "APB", "GPIO", "Serial lanes", "UART", "クロック", "リセット", "データ", "1bit 信号"], "the kinds on display, AMBA first "+str(listed))
+  ok(listed==["AXI", "AXI-Stream", "APB", "Q-Channel", "GPIO", "Serial lanes", "UART", "クロック", "リセット", "データ", "1bit 信号"], "the kinds on display, AMBA first "+str(listed))
   page.locator('#pane [data-ck="AXI"][data-c="#c026a3"]').click()
   page.locator('#pane [data-ck="APB"][data-c="#a16207"]').click()
   shown = page.evaluate("()=>{const r=rtlsch.get();const o={};r.V.edges.forEach(e=>{(o[e.type]=o[e.type]||new Set()).add(document.querySelector('[data-e=\"'+e.id+'\"] .w').getAttribute('stroke'))});return Object.fromEntries(Object.entries(o).map(([k,v])=>[k,[...v]]))}")
@@ -538,13 +542,13 @@ with sync_playwright() as p:
   ok(count("clk")==0 and page.locator("#bClk").get_attribute("aria-pressed")=="false", "no clock wires at the start")
   page.locator("#bClk").click()
   settle()
-  ok(count("clk")==8 and count("rst")==0 and page.locator("#bClk").get_attribute("aria-pressed")=="true", "clock wires on")
+  ok(count("clk")==10 and count("rst")==0 and page.locator("#bClk").get_attribute("aria-pressed")=="true", "clock wires on")
   page.locator("#bRst").click()
   settle()
-  ok(count("clk")==8 and count("rst")==8, "reset wires on")
+  ok(count("clk")==10 and count("rst")==11, "reset wires on")
   page.locator("#bClk").click()
   settle()
-  ok(count("clk")==0 and count("rst")==8 and any(q["t"]=="clk = clk_sys" for q in ports(noc)), "clock wires off again, the names are back")
+  ok(count("clk")==0 and count("rst")==11 and any(q["t"]=="clk = clk_sys" for q in ports(noc)), "clock wires off again, the names are back")
   page.locator("#bRst").click()
   settle()
   rclick("data-p", "soc_top/u_periph_ss|clk")

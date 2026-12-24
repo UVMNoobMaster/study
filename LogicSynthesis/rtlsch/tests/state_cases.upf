@@ -1,0 +1,13 @@
+# Power intent of the module shared_ctl in state_cases.sv
+upf_version 2.1
+create_power_domain PD_TOP -elements {.}
+foreach p {VDD VSS} {
+  create_supply_port $p
+  create_supply_net $p
+  connect_supply_net $p -ports $p
+}
+create_supply_net VDD_SHARED
+create_supply_set SS_TOP -function {power VDD} -function {ground VSS}
+associate_supply_set SS_TOP -handle PD_TOP.primary
+create_power_switch SW_SHARED -domain PD_TOP -input_supply_port {in VDD} -output_supply_port {out VDD_SHARED} -control_port {en pwr_shared} -on_state {on in {en}} -off_state {off {!en}}
+set_isolation ISO_SHARED -domain PD_TOP -applies_to outputs -clamp_value 0 -isolation_supply_set SS_TOP -isolation_signal both_off -isolation_sense high -location parent

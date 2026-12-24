@@ -1,0 +1,48 @@
+# img_ss.upf : power intent of the image subsystem, delivered with its RTL
+upf_version 2.1
+
+# VDD is switched outside, VDD_RET always stays on
+create_supply_port VDD
+create_supply_port VDD_RET
+create_supply_port VSS
+create_supply_net VDD
+create_supply_net VDD_RET
+create_supply_net VSS
+connect_supply_net VDD     -ports VDD
+connect_supply_net VDD_RET -ports VDD_RET
+connect_supply_net VSS     -ports VSS
+
+create_supply_set SS_IMG -function {power VDD}     -function {ground VSS}
+create_supply_set SS_RET -function {power VDD_RET} -function {ground VSS}
+
+create_power_domain PD_IMG -elements {.} -supply {primary SS_IMG}
+
+# control signals, they come from the PMU
+create_logic_port isolate_img_ss -direction in
+create_logic_port save_img_ss    -direction in
+create_logic_port restore_img_ss -direction in
+
+# outputs are held at 0 while the domain is off
+set_isolation ISO_IMG -domain PD_IMG \
+  -applies_to outputs \
+  -clamp_value 0 \
+  -isolation_supply_set SS_RET \
+  -isolation_signal isolate_img_ss \
+  -isolation_sense high \
+  -location self
+
+# the APB must not hang: it always sees ready
+set_isolation ISO_IMG_RDY -domain PD_IMG \
+  -elements {s_apb_pready} \
+  -clamp_value 1 \
+  -isolation_supply_set SS_RET \
+  -isolation_signal isolate_img_ss \
+  -isolation_sense high \
+  -location self
+
+# the settings of the CSR block survive the power-off
+set_retention RET_IMG -domain PD_IMG \
+  -elements {u_img_csr} \
+  -retention_supply_set SS_RET \
+  -save_signal    {save_img_ss posedge} \
+  -restore_signal {restore_img_ss posedge}

@@ -11,8 +11,12 @@ rtl/img_csr.sv
 rtl/img_scale.sv
 rtl/img_ss.sv
 rtl/legacy_dma.sv
+rtl/lpi_dev.sv
 rtl/noc_ss.sv
 rtl/periph_ss.sv
+rtl/pmu.sv
+rtl/pmu_dom.sv
+rtl/rst_sync.sv
 rtl/soc_top.sv
 rtl/sync_fifo.sv
 rtl/uart_tx.sv

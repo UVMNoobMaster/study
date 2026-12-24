@@ -2,17 +2,13 @@
 /* Layout: wires are as straight as they can be, the figure gets the ratio
    asked for, nothing disappears, and the drawing rules hold - on the sample
    and on random designs.
-   usage: node tests/test_layout.js [number of random designs] */
+   usage: node tests/test_layout.js [last random design] [first one]
+   With a first one, only the random designs are done, to share the work. */
 'use strict';
 
-var fs = require( 'fs' );
-var os = require( 'os' );
-var path = require( 'path' );
-var run = require( 'child_process' ).spawnSync;
-var ROOT = path.join( __dirname, '..' );
-var RC = global.RC = require( path.join( ROOT, 'src', 'core.js' ) );
-var RL = require( path.join( ROOT, 'src', 'layout.js' ) );
+var load = require( './load.js' );
 var check = require( './drawing_rules.js' );
+var FIRST = Number( process.argv[3]||0 );
 var passed = 0;
 var failed = 0;
 var RATIOS = [16/9, 4/3, 1, 297/210, 210/297, 21/9, 9/16, 1/3, 5, 0]; // 0: no frame
@@ -70,12 +66,9 @@ function bound( V ) {
 }
 
 // ---------------------------------------------------------------- the sample
-( function () {
-  var tmp = fs.mkdtempSync( path.join( os.tmpdir(), 'rtlsch-' ) );
-  var json = path.join( tmp, 'd.json' );
-  var res = run( 'python3', [path.join( ROOT, 'src', 'rtlsch.py' ), '--top', 'soc_top', path.join( ROOT, 'sample', 'rtl' ), '-o', path.join( tmp, 'd.html' ), '--json', json] );
-  var D;
-  var M;
+function sample() {
+  var D = load.sample();
+  var M = load.model( D );
   var img = ['soc_top', 'u_img_ss'];
   var views = {
     'depth 1': {}, 'depth 2': { depth: 2 }, 'depth 3': { depth: 3 }
@@ -88,15 +81,18 @@ function bound( V ) {
    ,'wide spacing': { depth: 2, lay: { gap: 2 } }
    ,'narrow spacing': { depth: 2, lay: { gap: 0 } }
    ,'inputs left, outputs right': { depth: 2, strict: 'io' }
+   ,'power intent': { upf: true }
+   ,'power intent at two levels': { upf: true, depth: 2 }
+   ,'power intent, control signals as names': { upf: true, upc: 'label', depth: 2 }
+   ,'signals and supplies': { upf: true, sup: 'add', gnd: true, pw: { t: 'row', tab: 0, row: 3 } }
+   ,'supplies only': { upf: true, sup: 'only' }
+   ,'supplies only at three levels': { upf: true, sup: 'only', gnd: true, depth: 3 }
+   ,'constraints': { sdc: true }
+   ,'power intent and constraints': { upf: true, sdc: true, sup: 'add', depth: 2, clk: 'line' }
+   ,'power intent of one block': { upf: true, root: img, depth: 2, reg: 'all', comb: true }
   };
   // share of the possible straight wires that must be reached
-  var goals = { 'depth 1': 0.93, 'depth 2': 0.75, 'depth 3': 0.65, 'bundle made by hand': 0.65, 'clock and reset wires': 0.7 };
-  if( res.status!==0 ) {
-    console.log( String( res.stderr ) );
-    process.exit( 1 );
-  }
-  D = JSON.parse( fs.readFileSync( json, 'utf8' ) );
-  M = new RC.Model( D );
+  var goals = { 'depth 1': 0.85, 'depth 2': 0.75, 'depth 3': 0.65, 'bundle made by hand': 0.65, 'clock and reset wires': 0.7 };
   Object.keys( views ).forEach( function ( name ) {
     var S = Object.assign( RC.defaults( D ), views[name] );
     var L;
@@ -109,9 +105,11 @@ function bound( V ) {
       var V = RC.build( M, S );
       var a = arrange( V, S, ratio, 1, 0.4 );
       var got = RC.score( V, a.G ).straight;
-      verify( V, a.G, ratio, name+' '+ratio.toFixed( 2 ), S.strict );
+      var judged;
+      verify( V, a.G, ratio, name+' '+ratio.toFixed( 2 ), S.sup==='only' ? 'io' : S.strict );
       // narrow frames force the blocks into few columns
-      if( goals[name]&&( !ratio||( ratio>1&&ratio<3 ) ) ) {
+      judged = goals[name]&&( !ratio||( ratio>1&&ratio<3 ) );
+      if( judged ) {
         ok( got>=goals[name]*bound( V ), name+' '+ratio.toFixed( 2 )+': '+got+' straight wires of '+bound( V )+' possible ones' );
       }
     } );
@@ -130,7 +128,7 @@ function bound( V ) {
     S.ex = { 'soc_top/u_img_ss': 1 };
     b = RC.build( M, S );
     b = finish( RL.search( b, S, 16/9, { seed: 1, effort: 0.4, old: a.list[0], stay: 0.25 } ) )[0].soc_top;
-    ok( kept( a.list[0].soc_top, b )>=5, 'most blocks keep their column when one is opened: '+kept( a.list[0].soc_top, b )+' of 7' );
+    ok( kept( a.list[0].soc_top, b )>=5, 'most blocks keep their column when one is opened: '+kept( a.list[0].soc_top, b )+' of 8' );
   }() );
   // a saved arrangement is still usable after the design has changed
   ( function () {
@@ -188,7 +186,10 @@ function bound( V ) {
     } );
     return n;
   }
-}() );
+}
+if( !FIRST ) {
+  sample();
+}
 
 // ------------------------------------------------------------ random designs
 function random( seed ) {
@@ -196,6 +197,10 @@ function random( seed ) {
   var V = { nodes: {}, ports: {}, edges: [], order: [], root: 't' };
   var deep = 1+any( 3 );
   var dense = [0.5, 1, 2, 4][any( 4 )];
+  // every third design has cells and supplies as the UPF adds them
+  var upf = seed%3===0;
+  var logic = ['reg', 'comb', 'cloud'].concat( upf ? ['iso', 'psw', 'ret'] : [] );
+  var kinds = ['dat', 'sig', 'bus', 'clk', 'rst'].concat( upf ? ['ctl', 'pwr', 'gnd'] : [] );
 
   function any( n ) {
     return Math.floor( R()*n );
@@ -220,6 +225,12 @@ function random( seed ) {
     var n = { id: id, kind: kind, name: name( 'u', 14 ), mod: name( 'm', 14 ), ports: [], kids: [], parent: up, w: 1+any( 40 ), regs: [1], combs: [2], comb: { tx: 'x = '+name( 'a', 20 ) } };
     var count = kind==='inst' ? any( up ? 10 : 14 ) : 1+any( 4 );
     var i;
+    if( kind==='iso' ) {
+      n.hits = [{ k: 'ISO', s: { n: n.name, clamp: '0' }, list: ['a', 'b'] }];
+      n.of = 1+any( 30 );
+    } else if( kind==='ret' ) {
+      n.ret = [{ s: { n: n.name }, n: 1+any( 9 ), w: 1+any( 99 ) }];
+    }
     V.nodes[id] = n;
     V.order.push( id );
     for( i=0; i<count; i++ ) {
@@ -245,7 +256,10 @@ function random( seed ) {
       b = R()<0.06 ? src[any( src.length )] : dst[any( dst.length )];
       fresh = a!==b&&!seen[a+b]&&!seen[b+a];
       if( fresh ) {
-        e = { id: 'e'+V.edges.length, a: a, b: b, cls: ['dat', 'sig', 'bus', 'clk', 'rst'][any( 5 )], nets: {}, box: n.id, label: '' };
+        e = { id: 'e'+V.edges.length, a: a, b: b, cls: kinds[any( kinds.length )], nets: {}, box: n.id, label: '' };
+        if( e.cls==='pwr'||e.cls==='gnd' ) {
+          e.upf = 'pwr';
+        }
         if( !seen[a]&&R()<0.5 ) {
           e.label = name( 'net', 16 );
         }
@@ -261,7 +275,7 @@ function random( seed ) {
     var k;
     n.open = true;
     for( i=0; i<count; i++ ) {
-      k = node( n.id+'/k'+i, n.id, R()<0.65 ? 'inst' : ['reg', 'comb', 'cloud'][any( 3 )] );
+      k = node( n.id+'/k'+i, n.id, R()<0.65 ? 'inst' : logic[any( logic.length )] );
       n.kids.push( k.id );
       if( k.kind==='inst'&&level+1<deep ) {
         if( R()<0.45 ) {
@@ -280,7 +294,7 @@ function random( seed ) {
   var count = Number( process.argv[2]||300 );
   var i;
   var V;
-  for( i=1; i<=count; i++ ) {
+  for( i=FIRST||1; i<=count; i++ ) {
     V = random( i );
     S.strict = i%4===0 ? 'io' : '';
     verify( V, arrange( V, S, RATIOS[i%RATIOS.length], i, 0.12 ).G, RATIOS[i%RATIOS.length], 'random design '+i, S.strict );

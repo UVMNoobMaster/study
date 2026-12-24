@@ -5,6 +5,10 @@ module img_ss #(
 ) (
   input  logic                           clk
  ,input  logic                           rst_n
+ ,input  logic                           qreqn
+ ,output logic                           qacceptn
+ ,output logic                           qdeny
+ ,output logic                           qactive
  ,input  logic                           s_apb_psel
  ,input  logic                           s_apb_penable
  ,input  logic                           s_apb_pwrite
@@ -27,6 +31,19 @@ module img_ss #(
   logic        scale_en;
   logic [11:0] col_start;
   logic [11:0] col_end;
+  logic        lane_stop;
+
+  lpi_dev u_lpi_dev (
+    .clk     (clk)
+   ,.rst_n   (rst_n)
+   ,.busy    ((|tx_axis_tvalid)|s_apb_psel)
+   ,.work    (|rx_axis_tvalid)
+   ,.qreqn   (qreqn)
+   ,.qacceptn(qacceptn)
+   ,.qdeny   (qdeny)
+   ,.qactive (qactive)
+   ,.stop    (lane_stop)
+  );
 
   img_csr u_img_csr (
     .clk      (clk)
@@ -50,10 +67,10 @@ module img_ss #(
     axis_if #(.DW(DW)) crop_if (.clk(clk), .rst_n(rst_n));
     axis_if #(.DW(DW)) scale_if (.clk(clk), .rst_n(rst_n));
 
-    assign rx_if.tvalid = rx_axis_tvalid[i];
+    assign rx_if.tvalid = rx_axis_tvalid[i]&!lane_stop;
     assign rx_if.tdata = rx_axis_tdata[i];
     assign rx_if.tlast = rx_axis_tlast[i];
-    assign rx_axis_tready[i] = rx_if.tready;
+    assign rx_axis_tready[i] = rx_if.tready&!lane_stop;
 
     img_crop #(
       .DW(DW)

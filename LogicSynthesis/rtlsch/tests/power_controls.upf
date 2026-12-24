@@ -1,0 +1,3 @@
+# Names one control signal of power_cases.sv, so that rtlsch.py follows the
+# state machine behind it. The power intent of the tests is in test_power.js.
+set_isolation_control iso_b -domain PD_B -isolation_signal u_ctl/iso_b

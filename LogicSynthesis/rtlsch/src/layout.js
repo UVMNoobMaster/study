@@ -41,6 +41,7 @@ var RL = ( function () {
   var SLACK = 2;   // number of steps after which a bent wire has half of it
   var NEAR = 6;    // blocks of one column that are connected
   var GROW = 4;    // a block does not grow without a reason
+  var STIFF = 150; // the symbols of the UPF keep their size
   var HIGH = 8;    // nor does the whole figure
   // The search counts its work instead of looking at the clock, so that the
   // result is the same everywhere. The unit is about 1 us on a desktop PC.
@@ -89,7 +90,7 @@ var RL = ( function () {
       var p = V.ports[pid];
       var o = {
         id: pid, k: P.pins.length, item: item, inp: p.d==='i', nets: [], wired: false, ref: 0
-       ,lab: 0, tw: p.text ? p.text.length*CH+6 : 0, mark: p.kind!=='pin'
+       ,lab: 0, tw: p.text ? RC.room( p )*CH+6 : 0, mark: p.kind!=='pin'
       };
       P.of[pid] = o.k;
       P.pins.push( o );
@@ -104,10 +105,12 @@ var RL = ( function () {
     P.first = RC.title( node ).length>1 ? HEAD+U : HEAD;
     node.kids.forEach( function ( kid, i ) {
       var n = V.nodes[kid];
-      var it = { id: kid, k: i, open: !!n.open, small: n.kind!=='inst', reg: n.kind==='reg', tw: titleWidth( n ), pins: [], vars: null };
+      var it = { id: kid, k: i, open: !!n.open, small: n.kind!=='inst', reg: n.kind==='reg', tw: titleWidth( n ), th: 11*RC.title( n ).length+10, pins: [], vars: null };
       it.like = n.kind==='inst' ? n.mod+'|'+n.name.replace( /\d+/g, '#' ) : '';
-      // a flip-flop is drawn with D on the left and Q on the right
-      it.free = !S.strict&&!it.reg;
+      it.cell = n.kind==='iso'||n.kind==='psw'||n.kind==='ret';
+      // a flip-flop is drawn with D on the left and Q on the right, and
+      // supplies run from the terminals on the left to the blocks
+      it.free = !S.strict&&!it.reg&&S.sup!=='only';
       n.ports.forEach( function ( pid ) { it.pins.push( pin( pid, i ) ); } );
       // rough size, enough to choose the arrangements to start from
       it.w = Math.max( it.tw, 90 );
@@ -118,6 +121,7 @@ var RL = ( function () {
       var a = P.pins[P.of[e.a]];
       var b = P.pins[P.of[e.b]];
       var n = netOf[a.k];
+      var apart;
       if( !n ) {
         n = { k: P.nets.length, a: a, pins: [a], edges: [], bus: 1, lab: '', labE: '', lw: 0 };
         netOf[a.k] = n;
@@ -126,7 +130,8 @@ var RL = ( function () {
         a.ref = a.k;
       }
       n.edges.push( { e: e, b: b } );
-      if( a.item>=0&&b.item>=0&&a.item!==b.item ) {
+      apart = a.item>=0&&b.item>=0&&a.item!==b.item;
+      if( apart ) {
         P.links.push( [a.item, b.item] );
       }
       if( n.pins.indexOf( b )<0 ) {
@@ -144,7 +149,7 @@ var RL = ( function () {
       if( e.label ) {
         n.lab = e.label;
         n.labE = e.id;
-        n.lw = Math.ceil( e.label.length*CL+6 );
+        n.lw = Math.ceil( Math.max( RC.cols( e.label ), e.room||0 )*CL+6 );
         a.lab = n.lw;
       }
       a.wired = true;
@@ -155,7 +160,7 @@ var RL = ( function () {
   }
 
   function titleWidth( n ) {
-    return Math.max.apply( null, RC.title( n ).map( function ( s ) { return s.length*6.7; } ) )+( n.kind==='inst' ? 44 : 22 );
+    return Math.max.apply( null, RC.title( n, true ).map( function ( s ) { return RC.cols( s )*6.7; } ) )+( n.kind==='inst' ? 44 : 22 );
   }
 
   function slots( first, pitch, count ) {
@@ -642,6 +647,7 @@ var RL = ( function () {
     var many = [0, 0];
     var text = [0, 0];
     var s;
+    var single;
     if( it.open ) {
       s = shape( L, i );
       L.wI[i] = s.w;
@@ -665,8 +671,9 @@ var RL = ( function () {
     s = [text[0]&&many[0]>1 ? PP : U, text[1]&&many[1]>1 ? PP : U];
     L.pitch[i] = s;
     L.wI[i] = Math.ceil( Math.max( it.tw, 44 ) );
-    L.lo[i] = Math.max( 32, s[0]*( many[0]-1 )+16, s[1]*( many[1]-1 )+16 )+( it.reg ? 16 : 0 );
-    if( it.reg&&many[0]<2&&many[1]<2 ) {
+    L.lo[i] = Math.max( 32, it.reg ? 0 : U*Math.ceil( it.th/U ), s[0]*( many[0]-1 )+16, s[1]*( many[1]-1 )+16 )+( it.reg ? 16 : 0 );
+    single = it.reg&&many[0]<2&&many[1]<2;
+    if( single ) {
       L.lo[i] = 32;
     }
   }
@@ -1194,12 +1201,15 @@ var RL = ( function () {
     var c;
     var q;
     var i;
-    if( !m||m.pins.length!==2||b.nets.length!==1 ) {
+    var unlike;
+    var forked = !m||m.pins.length!==2||b.nets.length!==1;
+    if( forked ) {
       return null;
     }
     c = L.before[b.k];
     q = L.path[m.k];
-    if( !c||c===up||m.pins.indexOf( c )<0||c.nets.length!==1||q.lo!==r.lo||q.hi!==r.hi ) {
+    unlike = !c||c===up||m.pins.indexOf( c )<0||c.nets.length!==1||q.lo!==r.lo||q.hi!==r.hi;
+    if( unlike ) {
       return null;
     }
     for( i=0; i<r.t.length; i++ ) {
@@ -1285,7 +1295,7 @@ var RL = ( function () {
   function knitBlock( L, e ) {
     var it = L.P.items[e.i];
     var K = L.kid[e.i];
-    LV.shrink( e.n, e.m, GROW );
+    LV.shrink( e.n, e.m, it.cell ? STIFF : GROW );
     LV.pull( e.n, L.t, L.y0[e.i]/U, 1 );
     if( K ) {
       K.t = e.n;
@@ -2091,11 +2101,13 @@ var RL = ( function () {
       var high;
       var k;
       var i = 0;
+      var alone;
       q.cols[from[0]].splice( from[1], 1 );
       at = find( other );
       high = q.cols[at[0]].slice( 0, at[1] ).reduce( above, 0 );
       k = at[0]+( rand()<0.5 ? -1 : 1 );
-      if( k<0||k===q.cols.length||rand()<0.1 ) {
+      alone = k<0||k===q.cols.length||rand()<0.1;
+      if( alone ) {
         q.cols.splice( Math.max( at[0], k ), 0, [self] );
         return;
       }

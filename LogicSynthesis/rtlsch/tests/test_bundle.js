@@ -188,11 +188,11 @@ function text( V, node ) {
   V = RC.build( M, S );
   S.paint = { c1: { col: '#c00000', name: 'x', s: RC.signals( M, V, { t: 'e', id: V.edges.filter( function ( e ) { return e.label==='irq_per'; } )[0].id } ) } };
   V = RC.build( M, S );
-  same( V.edges.filter( function ( e ) { return e.col; } ).map( function ( e ) { return Object.keys( e.nets ).join(); } ), ['irq_per'], 'one of three interrupts' );
+  same( V.edges.filter( function ( e ) { return e.col; } ).map( function ( e ) { return Object.keys( e.nets ).join(); } ), ['irq_per', 'irq_per'], 'one of three interrupts, on its way to the CPU and to the PMU' );
   ok( !V.ports['soc_top/u_cpu_ss|irq'].col, 'the port they share keeps its colour' );
   S.paint.c1.s = RC.signals( M, V, { t: 'p', id: 'soc_top/u_cpu_ss|irq' } );
   V = RC.build( M, S );
-  same( V.edges.filter( function ( e ) { return e.col; } ).length, 3, 'chosen at the port, all three' );
+  same( V.edges.filter( function ( e ) { return e.col; } ).length, 6, 'chosen at the port, all three with both branches' );
 
   // ---------------------------------------------------- clock and reset wires
   S = RC.defaults( D );
@@ -201,7 +201,7 @@ function text( V, node ) {
   S.clk = 'line';
   S.rst = 'line';
   V = RC.build( M, S );
-  same( ['clk', 'rst'].map( function ( c ) { return V.edges.filter( function ( e ) { return e.cls===c; } ).length; } ), [8, 8], 'one clock and one reset wire for each of the eight blocks' );
+  same( ['clk', 'rst'].map( function ( c ) { return V.edges.filter( function ( e ) { return e.cls===c; } ).length; } ), [10, 11], 'clocks and resets of all blocks and of the terminals' );
   S = RC.defaults( D );
   S.wire = { 'soc_top:clk_per': 'line', 'soc_top:irq_per': 'label' };
   V = RC.build( M, S );

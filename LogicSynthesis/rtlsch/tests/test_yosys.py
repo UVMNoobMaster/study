@@ -8,12 +8,16 @@ name a signal is followed to must be the same net in the flattened design.
 """
 import json
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = sys.argv[1] if len(sys.argv)>1 else os.path.join(ROOT, "out")
-FILES = ["clk_rst_gen", "cpu_core", "cpu_ss", "axi_demux", "axi_arb2", "axi2apb", "noc_ss", "legacy_dma", "axi_sram", "uart_tx", "periph_ss", "img_csr"]
+# YoWASP does not see /tmp, so it gets names relative to the folder it runs in
+OUT = tempfile.mkdtemp(prefix="out_", dir=ROOT)
+# without the modules whose SystemVerilog Yosys does not read
+FILES = ["rst_sync", "clk_rst_gen", "lpi_dev", "cpu_core", "cpu_ss", "axi_demux", "axi_arb2", "axi2apb", "noc_ss", "legacy_dma", "axi_sram", "uart_tx", "periph_ss", "img_csr"]
 
 
 def yosys_pairs(mod, mods):
@@ -77,14 +81,18 @@ def own_pairs(mod, mods):
   return out
 
 
+def yosys(src, steps, name):
+  files = [os.path.relpath(p, ROOT) for p in src]
+  script = "read_verilog -sv "+" ".join(files)+"; "+steps+" "+os.path.join(os.path.relpath(OUT, ROOT), name)
+  subprocess.run(["yowasp-yosys", "-q", "-p", script], check=True, cwd=ROOT)
+
+
 def main():
-  os.makedirs(OUT, exist_ok=True)
   src = [os.path.join(ROOT, "sample", "rtl", f+".sv") for f in FILES]
   bad = 0
   pairs = 0
   ffs = 0
-  script = "read_verilog -sv "+" ".join(src)+"; proc; opt_clean; write_json "+OUT+"/y.json"
-  subprocess.run(["yowasp-yosys", "-q", "-p", script], check=True)
+  yosys(src, "proc; opt_clean; write_json", "y.json")
   with open(OUT+"/y.json", encoding="utf-8") as fh:
     ymods = json.load(fh)["modules"]
   for top in ("cpu_ss", "noc_ss", "legacy_dma", "axi_sram", "periph_ss", "img_csr", "clk_rst_gen"):
@@ -119,8 +127,7 @@ def follow(src):
   js = "var RC=require(process.argv[1]);var D=JSON.parse(require('fs').readFileSync(process.argv[2]));var M=new RC.Model(D);var t=D.tops[0];var out={};"
   js += "M.mod(t[1]).ports.forEach(function(p){out[p.n]=Object.keys(M.trace([[[t[0]],p.n]]));});console.log(JSON.stringify(out));"
   for top in ("noc_ss", "cpu_ss", "periph_ss"):
-    script = "read_verilog -sv "+" ".join(src)+"; hierarchy -top "+top+"; proc; flatten; write_json "+OUT+"/f.json"
-    subprocess.run(["yowasp-yosys", "-q", "-p", script], check=True)
+    yosys(src, "hierarchy -top "+top+"; proc; flatten; write_json", "f.json")
     with open(OUT+"/f.json", encoding="utf-8") as fh:
       nets = {k: v["bits"] for k, v in json.load(fh)["modules"][top]["netnames"].items()}
     subprocess.run([sys.executable, os.path.join(ROOT, "src", "rtlsch.py"), "--top", top, "-o", OUT+"/o.html", "--json", OUT+"/o.json"]+src, check=True, stdout=subprocess.DEVNULL)
@@ -137,4 +144,8 @@ def follow(src):
 
 
 if( __name__=="__main__" ):
-  sys.exit(main())
+  try:
+    code = main()
+  finally:
+    shutil.rmtree(OUT)
+  sys.exit(code)

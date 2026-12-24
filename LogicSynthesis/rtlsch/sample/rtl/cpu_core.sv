@@ -3,6 +3,8 @@ module cpu_core (
   input  logic        clk
  ,input  logic        rst_n
  ,input  logic [3:0]  irq
+ ,input  logic        stop
+ ,output logic        busy
  ,output logic        m_axi_awvalid
  ,input  logic        m_axi_awready
  ,output logic [31:0] m_axi_awaddr
@@ -37,12 +39,13 @@ module cpu_core (
   state_t      state_d;
   logic [31:0] addr_q;
   logic [31:0] rdata_q;
+  logic        read_q;
 
   always_comb begin
     state_d = state_q;
     case( state_q )
       ST_IDLE: begin
-        if( |irq ) begin
+        if( (|irq)&!stop ) begin
           state_d = ST_ADDR;
         end
       end
@@ -69,6 +72,7 @@ module cpu_core (
       state_q <= ST_IDLE;
       addr_q <= 32'd0;
       rdata_q <= 32'd0;
+      read_q <= 1'b0;
     end else begin
       state_q <= state_d;
       if( m_axi_bvalid&m_axi_bready ) begin
@@ -77,9 +81,15 @@ module cpu_core (
       if( m_axi_rvalid&m_axi_rlast ) begin
         rdata_q <= m_axi_rdata^{30'd0, m_axi_rresp};
       end
+      if( m_axi_arvalid&m_axi_arready ) begin
+        read_q <= 1'b1;
+      end else if( m_axi_rvalid&m_axi_rlast ) begin
+        read_q <= 1'b0;
+      end
     end
   end
 
+  assign busy = (state_q!=ST_IDLE)|read_q;
   assign m_axi_awvalid = state_q==ST_ADDR;
   assign m_axi_awaddr = addr_q;
   assign m_axi_awlen = 8'd0;
@@ -88,7 +98,7 @@ module cpu_core (
   assign m_axi_wstrb = 4'hf;
   assign m_axi_wlast = 1'b1;
   assign m_axi_bready = state_q==ST_RESP;
-  assign m_axi_arvalid = (state_q==ST_IDLE)&m_axi_arready;
+  assign m_axi_arvalid = (state_q==ST_IDLE)&m_axi_arready&!stop;
   assign m_axi_araddr = addr_q;
   assign m_axi_arlen = 8'd0;
   assign m_axi_rready = 1'b1;

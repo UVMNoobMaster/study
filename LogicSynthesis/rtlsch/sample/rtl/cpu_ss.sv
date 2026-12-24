@@ -3,6 +3,10 @@ module cpu_ss (
   input  logic        clk
  ,input  logic        rst_n
  ,input  logic [3:0]  irq
+ ,input  logic        qreqn
+ ,output logic        qacceptn
+ ,output logic        qdeny
+ ,output logic        qactive
  ,output logic        m_axi_awvalid
  ,input  logic        m_axi_awready
  ,output logic [31:0] m_axi_awaddr
@@ -27,6 +31,8 @@ module cpu_ss (
 );
 
   logic [3:0] irq_sync_q;
+  logic       core_busy;
+  logic       core_stop;
 
   always_ff @( posedge clk or negedge rst_n ) begin
     if( !rst_n ) begin
@@ -36,10 +42,24 @@ module cpu_ss (
     end
   end
 
+  lpi_dev u_lpi_dev (
+    .clk     (clk)
+   ,.rst_n   (rst_n)
+   ,.busy    (core_busy)
+   ,.work    (|irq_sync_q)
+   ,.qreqn   (qreqn)
+   ,.qacceptn(qacceptn)
+   ,.qdeny   (qdeny)
+   ,.qactive (qactive)
+   ,.stop    (core_stop)
+  );
+
   cpu_core u_cpu_core (
     .clk          (clk)
    ,.rst_n        (rst_n)
    ,.irq          (irq_sync_q)
+   ,.stop         (core_stop)
+   ,.busy         (core_busy)
    ,.m_axi_awvalid(m_axi_awvalid)
    ,.m_axi_awready(m_axi_awready)
    ,.m_axi_awaddr (m_axi_awaddr)

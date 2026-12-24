@@ -440,6 +440,10 @@ var RC = ( function () {
      ,hName: {}, hWidth: {}, hNet: {}, hNetW: {}, hEdge: {}, fan: 0
      ,grp: {}, colK: {}, paint: {}, wire: {}
      ,lay: { gap: 1 }, strict: '', fit: null, flow: null
+      // power intent: cells, control signals (line, label), supplies ('', add,
+      // only), ground, chosen power state. Constraints: groups on display
+     ,upf: false, upc: 'line', sup: '', gnd: false, pw: null
+     ,sdc: false, sdk: { clock: true, delay: true, exception: true, global: false }
     };
   }
 
@@ -475,10 +479,13 @@ var RC = ( function () {
     var all = S.hName[mname+':*'];
     var wall = S.hWidth[mname+':*'];
     var t = ( all ? '' : name )+( wall ? '' : w );
+    if( p.upf ) {
+      return p.name;
+    }
     if( p.net&&p.net!==p.name ) {
       t += ( t ? ' ' : '' )+'= '+p.net;
     }
-    return t;
+    return t+( p.note ? ( t ? ' ' : '' )+p.note : '' );
   }
 
   // ------------------------------------------------------------------------
@@ -661,7 +668,7 @@ var RC = ( function () {
         return p.node===node.id ? p.d!=='o' : p.d==='o'||p.d==='io';
       }
 
-      conn.E.forEach( function ( e ) {
+      conn.E.forEach( function ( e, i ) {
         var a;
         var b;
         var t;
@@ -707,7 +714,7 @@ var RC = ( function () {
         }
         k = a.id+'>'+b.id;
         if( !has( agg, k ) ) {
-          agg[k] = { a: a, b: b, nets: {}, cls: e.cls, mode: lab, own: own, wmax: 0, bus: bus, lnet: {} };
+          agg[k] = { a: a, b: b, nets: {}, cls: e.cls, mode: lab, own: own, wmax: 0, bus: bus, lnet: {}, ix: [] };
           fan[a.id] = ( fan[a.id]||0 )+1;
         }
         t = agg[k];
@@ -721,6 +728,7 @@ var RC = ( function () {
         }
         t.lnet[e.lnet] = 1;
         t.wmax = Math.max( t.wmax, e.w );
+        t.ix.push( i );
       } );
 
       Object.keys( agg ).forEach( function ( k ) {
@@ -764,7 +772,7 @@ var RC = ( function () {
           }
           labelled[g.a.id] = 1;
         }
-        edges.push( { id: 'e'+edges.length, a: g.a.id, b: g.b.id, cls: g.cls, nets: g.nets, box: node.id, mod: mod.name, label: txt } );
+        edges.push( { id: 'e'+edges.length, a: g.a.id, b: g.b.id, cls: g.cls, nets: g.nets, box: node.id, mod: mod.name, label: txt, ix: g.ix } );
       } );
       Object.keys( uf ).forEach( function ( k ) {
         var c = cloud[top( k )];
@@ -778,6 +786,12 @@ var RC = ( function () {
     fill( root, Math.max( 1, has( S.ex, root.id ) ? S.ex[root.id] : S.depth ) );
     // a register or logic node may have only one connected side
     V = { nodes: nodes, ports: ports, edges: edges, order: order, root: root.id };
+    if( S.sdc&&M.C ) {
+      RW.timing( M, S, V );
+    }
+    if( S.upf&&M.U ) {
+      RW.power( M, S, V );
+    }
     colour( M, S, V );
     return V;
   }
@@ -888,23 +902,45 @@ var RC = ( function () {
     return ( /^[^_\d.[]+[_\d.]/.exec( net )||[''] )[0];
   }
 
+  /** The blocks that a wire joins, seen through cells of the UPF in its way.
+      Null for a wire that ends at such a cell. */
+  function ends( V, e ) {
+    var near = [e.a, e.b].filter( function ( p ) { return V.nodes[V.ports[p].node].kind==='iso'&&V.ports[p].key==='n'; } )[0];
+    var far;
+    var next;
+    function through( pid ) {
+      var n = V.nodes[V.ports[pid].node];
+      return n.kind==='iso' ? V.ports[n.at].node : n.id;
+    }
+    if( near ) {
+      far = V.ports[near].node+'|f';
+      next = V.edges.filter( function ( x ) { return x.a===far||x.b===far; } )[0];
+      return next ? ends( V, next ) : null;
+    }
+    return { box: e.box, a: through( e.a ), b: through( e.b ) };
+  }
+
   /** Blocks of a view that are joined by several single wires: at least three,
       or a request and its answer (structures). Several interfaces between the
       same blocks are listed one by one as well. */
   function pairs( V ) {
     var at = {};
     var out = [];
+    function pin( pid ) {
+      var n = V.nodes[V.ports[pid].node];
+      return V.ports[n.kind==='iso' ? n.at : pid];
+    }
     V.edges.forEach( function ( e ) {
-      var a = V.ports[e.a];
-      var b = V.ports[e.b];
+      var a = pin( e.a );
+      var b = pin( e.b );
       var blocks = V.nodes[a.node].kind==='inst'&&V.nodes[b.node].kind==='inst'&&a.node!==b.node;
-      var done = ( a.kind==='bus'&&b.kind==='bus' )||e.cls==='clk'||e.cls==='rst';
-      var ends = [a.node, b.node].sort();
-      var k = ends.join( '>' );
+      var done = ( a.kind==='bus'&&b.kind==='bus' )||e.cls==='clk'||e.cls==='rst'||!!e.upf;
+      var both = [a.node, b.node].sort();
+      var k = both.join( '>' );
       if( !blocks||done ) {
         return;
       }
-      at[k] = at[k]||{ box: e.box, a: ends[0], b: ends[1], nets: [], way: {} };
+      at[k] = at[k]||{ box: e.box, a: both[0], b: both[1], nets: [], way: {} };
       at[k].nets = at[k].nets.concat( Object.keys( e.nets ) );
       at[k].way[a.node] = 1;
     } );
@@ -927,7 +963,7 @@ var RC = ( function () {
 
   /** All signals between two blocks of one level, with the ports at both ends. */
   function links( M, S, box, a, b ) {
-    var V = build( M, Object.assign( {}, S, { fan: 0, hEdge: {}, wire: {}, clk: 'hide', rst: 'hide' } ) );
+    var V = build( M, Object.assign( {}, S, { fan: 0, hEdge: {}, wire: {}, clk: 'hide', rst: 'hide', upf: false, sdc: false } ) );
     var list = V.edges.filter( function ( e ) {
       var p = V.ports[e.a].node;
       var q = V.ports[e.b].node;
@@ -1291,7 +1327,7 @@ var RC = ( function () {
         var names = p.members||( p.src ? [p.src] : [] );
         p.tint = any&&n.kind==='inst' ? most( names.map( function ( m ) { return id+'|'+m.n; } ) ) : '';
         p.type = kindOf( p );
-        p.col = p.tint||S.colK[p.type]||'';
+        p.col = p.tint||S.colK[p.type]||p.ckc||'';
       } );
     } );
     V.edges.forEach( function ( e ) {
@@ -1310,7 +1346,7 @@ var RC = ( function () {
         e.type = b.kind==='bus'&&S.colK[b.type]&&!S.colK[bus.type] ? b.type : bus.type;
       }
       e.tint = col;
-      e.col = col||S.colK[e.type]||'';
+      e.col = col||S.colK[e.type]||( e.cls==='clk' ? a.ckc||b.ckc||'' : '' );
     } );
   }
 
@@ -1327,13 +1363,16 @@ var RC = ( function () {
     var names;
     var inst;
     var outer = {};
+    var foreign;
     if( hit.t==='e' ) {
       e = V.edges.filter( function ( q ) { return q.id===hit.id; } )[0];
-      return e ? [[V.nodes[e.box].path, Object.keys( e.nets )]] : [];
+      return e&&!e.upf ? [[V.nodes[e.box].path, Object.keys( e.nets )]] : [];
     }
     p = V.ports[hit.id];
     n = p ? V.nodes[p.node] : null;
-    if( !n||n.kind!=='inst' ) {
+    // what the UPF adds is no signal of the RTL
+    foreign = !n||n.kind!=='inst'||p.upf;
+    if( foreign ) {
       return [];
     }
     names = ( p.members||[p.src] ).map( function ( q ) { return q.n; } );
@@ -1363,9 +1402,39 @@ var RC = ( function () {
   // ------------------------------------------------------------------------
   // texts and quality of a figure
   // ------------------------------------------------------------------------
-  function title( n ) {
+  /** Number of columns a text takes: Japanese characters are wider. */
+  function cols( s ) {
+    var n = s.length;
+    var i;
+    for( i=0; i<s.length; i++ ) {
+      n += s.charCodeAt( i )>0x2e7f ? 0.66 : 0;
+    }
+    return n;
+  }
+
+  /** Room for the text of a port. A supply changes its text with the state. */
+  function room( p ) {
+    return Math.max( cols( p.text ), p.room ? cols( p.text )-cols( p.name )+p.room : 0 );
+  }
+
+  /** Lines in a block. most: with the longest text that a state can bring */
+  function title( n, most ) {
+    var line;
     if( n.kind==='inst' ) {
-      return n.name===n.mod ? [n.name] : [n.name, n.mod];
+      line = n.name===n.mod ? '' : n.mod;
+      if( n.pd ) {
+        line += ( line ? ' ' : '' )+( most ? domText( Object.assign( {}, n, { pw: 'off' } ) ) : domText( n ) );
+      }
+      return line ? [n.name, line] : [n.name];
+    }
+    if( n.kind==='iso' ) {
+      return [cellText( n ), n.name+( n.hits.length>1 ? ' +'+( n.hits.length-1 ) : '' )].concat( n.ctl||[] );
+    }
+    if( n.kind==='psw' ) {
+      return [n.name, most ? 'power switch' : { on: 'ON', off: 'OFF', '?': '?' }[n.on]||'power switch'].concat( n.ctl||[] );
+    }
+    if( n.kind==='ret' ) {
+      return [n.name, 'FF '+n.ret[0].n+' / '+n.ret[0].w+' bit'].concat( n.ctl||[] );
     }
     if( n.kind==='reg' ) {
       return [n.name+( n.w>1 ? '['+( n.w-1 )+':0]' : '' )];
@@ -1373,7 +1442,32 @@ var RC = ( function () {
     if( n.kind==='comb' ) {
       return [n.name==='assign' ? shortExpr( n.comb.tx ) : n.name];
     }
-    return ['logic', 'FF '+n.regs.length+' / comb '+n.combs.length];
+    return ['logic', 'FF '+n.regs.length+' / comb '+n.combs.length].concat( n.ret ? ['RET '+n.ret.reduce( function ( s, q ) { return s+q.n; }, 0 )] : [] ).concat( n.ctl||[] );
+  }
+
+  /** Power domain of a block, with ON or OFF when a state is chosen. */
+  function domText( n ) {
+    return n.pd.n+( n.pdn ? ' +'+n.pdn : '' )+( { on: ' ON', off: ' OFF', '?': ' ?' }[n.pw]||'' );
+  }
+
+  /** What a cell at the border of a domain does: 'ISO 0 5/21', 'LS' */
+  function cellText( n ) {
+    var kinds = [];
+    var clamp = [];
+    var most = 0;
+    n.hits.forEach( function ( h ) {
+      var c = h.k==='ISO' ? RU.clampOf( h.s ) : '';
+      if( kinds.indexOf( h.k )<0 ) {
+        kinds.push( h.k );
+      }
+      if( c&&clamp.indexOf( c )<0 ) {
+        clamp.push( c );
+      }
+    } );
+    kinds.forEach( function ( k ) {
+      most = Math.max( most, n.hits.filter( function ( h ) { return h.k===k; } ).reduce( function ( s, h ) { return s+h.list.length; }, 0 ) );
+    } );
+    return kinds.join( '+' )+( clamp.length ? ' '+clamp.join( ',' ) : '' )+( n.of>1 ? ' '+most+'/'+n.of : '' );
   }
 
   function shortExpr( t ) {
@@ -1443,13 +1537,16 @@ var RC = ( function () {
   // ------------------------------------------------------------------------
   // SVG and draw.io
   // ------------------------------------------------------------------------
-  var COL = { clk: '#12893b', dat: '#1f5fd0', bus: '#1f5fd0', rst: '#1b1d21', sig: '#1b1d21' };
+  var COL = { clk: '#12893b', dat: '#1f5fd0', bus: '#1f5fd0', rst: '#1b1d21', sig: '#1b1d21', ctl: '#a21caf', pwr: '#d0312d', gnd: '#57606a' };
+  var DARK = '#8b929e'; // supply that is switched off
   var CSS = '.rs text{font-family:"JetBrains Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace;font-size:10px;fill:#1b1d21}'
    +'.rs .t1{font-size:11px;font-weight:700}.rs .t2{fill:#5a606b}'
    +'.rs .box{fill:#fff;stroke:#1b1d21;stroke-width:1.2}.rs .lv1{fill:#f6f7f9}.rs .lv0{fill:#fff}'
    +'.rs .bb{fill:#dfe2e8}.rs .unk{stroke-dasharray:5 3}.rs .cloud{fill:#fbfbfc;stroke:#7a808c;stroke-dasharray:3 2}'
    +'.rs .w{fill:none;stroke-width:1.2}.rs .bus{stroke-width:3}.rs .hit{fill:none;stroke:transparent;stroke-width:10}'
-   +'.rs .nl{font-size:9px}.rs .nc{opacity:.45}';
+   +'.rs .nl{font-size:9px}.rs .nc{opacity:.45}'
+   +'.rs .cell{fill:#fdf6ff;stroke:#a21caf;stroke-width:1.2}.rs .act{fill:#f3c6fb;stroke-width:2.4}.rs .psw{fill:#fff5f5;stroke:#d0312d;stroke-width:1.4}.rs .dead{fill:url(#hatch);stroke:#8b929e}.rs .dark text{fill:#5a606b}'
+   +'.rs .pwr{stroke-width:2.6}.rs .cut{stroke-dasharray:7 4}.rs .none{stroke-dasharray:3 4}.rs .hot{stroke-width:2.4}.rs .pd{stroke:none}';
 
   function esc( s ) {
     return String( s ).replace( /&/g, '&amp;' ).replace( /</g, '&lt;' ).replace( />/g, '&gt;' ).replace( /"/g, '&quot;' );
@@ -1471,10 +1568,12 @@ var RC = ( function () {
       var p = V.ports[e.b];
       var g = G.p[e.b];
       var k = p.kind==='pin' ? V.nodes[p.node].kind : '';
-      var logic = k==='cloud'||k==='comb';
-      if( logic&&g&&!seen[e.b] ) {
+      var logic = k!==''&&k!=='reg';
+      var big = e.cls==='bus'||e.upf==='pwr';
+      var arrow = logic&&g&&!seen[e.b];
+      if( arrow ) {
         seen[e.b] = 1;
-        out.push( { x: g.x+( g.side==='W' ? g.w : 0 ), y: g.y+g.h/2, w: ( g.side==='W' ? -1 : 1 )*( e.cls==='bus' ? 9 : 6 ), h: e.cls==='bus' ? 10 : 6, col: e.col||COL[e.cls] } );
+        out.push( { x: g.x+( g.side==='W' ? g.w : 0 ), y: g.y+g.h/2, w: ( g.side==='W' ? -1 : 1 )*( big ? 9 : 6 ), h: big ? 10 : 6, col: e.pw==='off' ? DARK : e.col||COL[e.cls] } );
       }
     } );
     return out;
@@ -1504,10 +1603,33 @@ var RC = ( function () {
     return 'M'+num( x )+','+num( y )+'h'+w/2+'l'+w/2+','+h/2+'l'+-w/2+','+h/2+'h'+-w/2+'z';
   }
 
+  /** Classes of a wire: thick for interfaces and supplies, dashed when its
+      timing is not checked or when it carries no power. */
+  function wireClass( e ) {
+    return ( e.cls==='bus' ? ' bus' : '' )+( e.upf==='pwr' ? ' pwr' : '' )+( e.pw==='off' ? ' none' : '' )+( e.cut ? ' cut' : '' )+( e.on===1 ? ' hot' : '' );
+  }
+
+  /** Names of supplies at their source. They depend on the power state, while
+      the place of the text does not. */
+  function supplies( V ) {
+    var out = {};
+    V.edges.forEach( function ( e ) {
+      if( e.label&&e.room ) {
+        out[e.a] = e.label;
+      }
+    } );
+    return out;
+  }
+
   function svgBody( V, G ) {
     var a = [];
     var b = [];
     var c = [];
+    var said = supplies( V );
+    if( V.pw ) {
+      // blocks without power are hatched
+      a.push( '<defs><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#eceef1"/><path d="M0,0V7" stroke="#c3c8d0" stroke-width="3"/></pattern></defs>' );
+    }
     V.order.forEach( function ( id ) {
       var n = V.nodes[id];
       var g = G.n[id];
@@ -1515,8 +1637,9 @@ var RC = ( function () {
       var cl = 'box';
       var rx = 0;
       var ck;
+      var x;
       var out = [];
-      if( n.open ) {
+      if( n.open&&!n.semi ) {
         cl += ' lv'+depthOf( V, n )%2;
       } else if( n.bb ) {
         cl += ' bb';
@@ -1531,16 +1654,32 @@ var RC = ( function () {
         rx = 13;
         cl = 'cloud';
       }
-      out.push( '<g class="nd" data-n="'+esc( id )+'"><rect class="'+cl+'" x="'+num( g.x )+'" y="'+num( g.y )+'" width="'+num( g.w )+'" height="'+num( g.h )+'" rx="'+rx+'"/>' );
+      if( n.kind==='iso'||n.kind==='ret' ) {
+        rx = 4;
+        cl = 'box cell'+( n.on===1 ? ' act' : '' );
+      }
+      if( n.kind==='psw' ) {
+        rx = 4;
+        cl = 'box psw'+( n.on==='off' ? ' dead' : '' );
+      }
+      if( n.pw==='off' ) {
+        cl += ' dead';
+      }
+      out.push( '<g class="nd'+( n.pw==='off' ? ' dark' : '' )+'" data-n="'+esc( id )+'"><rect class="'+cl+'" x="'+num( g.x )+'" y="'+num( g.y )+'" width="'+num( g.w )+'" height="'+num( g.h )+'" rx="'+rx+'"/>' );
       if( n.kind==='inst' ) {
-        out.push( '<text class="t1" x="'+num( g.x+7 )+'" y="'+num( g.y+13 )+'">'+esc( t[0] )+'</text>' );
+        if( n.pd ) {
+          // the domain is a coloured edge and a label behind the module name
+          x = g.x+7+( t[1].length-domText( n ).length )*CH;
+          out.push( '<rect class="pd" x="'+num( g.x+0.6 )+'" y="'+num( g.y+0.6 )+'" width="'+num( g.w-1.2 )+'" height="3.6" fill="'+n.pdc+'"/><rect class="pd" x="'+num( x-2.5 )+'" y="'+num( g.y+16 )+'" width="'+num( domText( n ).length*CH+5 )+'" height="12" rx="2" fill="'+( n.pw==='off' ? '#d5d9df' : n.pdc )+'"/>' );
+        }
+        out.push( '<text class="t1" x="'+num( g.x+7 )+'" y="'+num( g.y+13+( n.pd ? 1 : 0 ) )+'">'+esc( t[0] )+'</text>' );
         if( t[1] ) {
-          out.push( '<text class="t2" x="'+num( g.x+7 )+'" y="'+num( g.y+25 )+'">'+esc( t[1] )+'</text>' );
+          out.push( '<text class="t2" x="'+num( g.x+7 )+'" y="'+num( g.y+25 )+'">'+( n.pd ? esc( t[1].slice( 0, -domText( n ).length ) )+'<tspan style="fill:#1b1d21" x="'+num( x )+'">'+esc( domText( n ) )+'</tspan>' : esc( t[1] ) )+'</text>' );
         }
         if( n.bb ) {
           out.push( '<text class="t2" text-anchor="end" x="'+num( g.x+g.w-6 )+'" y="'+num( g.y+13 )+'">BB</text>' );
         } else if( id!==V.root&&n.can ) {
-          out.push( '<g class="tg" data-tg="'+esc( id )+'"><rect x="'+num( g.x+g.w-20 )+'" y="'+num( g.y+5 )+'" width="14" height="14" fill="#fff" stroke="#5a606b"/><path d="M'+num( g.x+g.w-17 )+','+num( g.y+12 )+'h8'+( n.open ? '' : 'm-4,-4v8' )+'" stroke="#1b1d21" fill="none"/></g>' );
+          out.push( '<g class="tg" data-tg="'+esc( id )+'"><rect x="'+num( g.x+g.w-20 )+'" y="'+num( g.y+5 )+'" width="14" height="14" fill="#fff" stroke="#5a606b"/><path d="M'+num( g.x+g.w-17 )+','+num( g.y+12 )+'h8'+( n.open&&!n.semi ? '' : 'm-4,-4v8' )+'" stroke="#1b1d21" fill="none"/></g>' );
         }
       } else if( n.kind==='reg' ) {
         out.push( '<text class="t1" x="'+num( g.x+10 )+'" y="'+num( g.y+13 )+'">'+esc( t[0] )+'</text>' );
@@ -1549,9 +1688,13 @@ var RC = ( function () {
         if( ck ) {
           out.push( '<path d="M'+num( g.x )+','+num( ck.y+ck.h/2-4 )+'l7,4l-7,4" fill="none" stroke="'+COL.clk+'"/>' );
         }
+        if( n.ret ) {
+          // retained while the power is off
+          out.push( '<rect x="'+num( g.x+g.w-13 )+'" y="'+num( g.y-5 )+'" width="17" height="11" rx="2" fill="'+COL.ctl+'"/><text x="'+num( g.x+g.w-4.5 )+'" y="'+num( g.y+3.5 )+'" text-anchor="middle" style="fill:#fff;font-size:8px">RET</text>' );
+        }
       } else {
         t.forEach( function ( s, i ) {
-          out.push( '<text class="t2" text-anchor="middle" x="'+num( g.x+g.w/2 )+'" y="'+num( g.y+g.h/2+4+( i-( t.length-1 )/2 )*11 )+'">'+esc( s )+'</text>' );
+          out.push( '<text class="'+( i||n.kind==='comb'||n.kind==='cloud' ? 't2' : 't1' )+'" text-anchor="middle" x="'+num( g.x+g.w/2 )+'" y="'+num( g.y+g.h/2+4+( i-( t.length-1 )/2 )*11 )+'">'+esc( s )+'</text>' );
         } );
       }
       out.push( '</g>' );
@@ -1560,7 +1703,7 @@ var RC = ( function () {
         var p = V.ports[pid];
         var q = G.p[pid];
         var west = q.side==='W';
-        var col = p.col||COL[p.cls];
+        var col = p.pw==='off' ? DARK : p.col||COL[p.cls];
         var tx;
         var up;
         if( p.kind==='pin' ) {
@@ -1583,9 +1726,12 @@ var RC = ( function () {
       d = g.pts.map( function ( pts ) {
         return 'M'+pts.map( function ( q ) { return num( q[0] )+','+num( q[1] ); } ).join( 'L' );
       } ).join( '' );
-      b.push( '<g class="ed" data-e="'+e.id+'"><path class="hit" d="'+d+'"/><path class="w'+( e.cls==='bus' ? ' bus' : '' )+'" d="'+d+'" stroke="'+col+'"/>'
-       +g.dots.map( function ( q ) { return '<circle cx="'+num( q[0] )+'" cy="'+num( q[1] )+'" r="'+( e.cls==='bus' ? 4 : 2.6 )+'" fill="'+col+'"/>'; } ).join( '' )
-       +g.lab.map( function ( l ) { return '<text class="nl" x="'+num( l.x+3 )+'" y="'+num( l.y+9 )+'" style="fill:'+col+'">'+esc( l.t )+'</text>'; } ).join( '' )+'</g>' );
+      if( e.pw==='off' ) {
+        col = DARK;
+      }
+      b.push( '<g class="ed" data-e="'+e.id+'"><path class="hit" d="'+d+'"/><path class="w'+wireClass( e )+'" d="'+d+'" stroke="'+col+'"/>'
+       +g.dots.map( function ( q ) { return '<circle cx="'+num( q[0] )+'" cy="'+num( q[1] )+'" r="'+( e.cls==='bus' ? 4 : ( e.upf==='pwr' ? 3.6 : 2.6 ) )+'" fill="'+col+'"/>'; } ).join( '' )
+       +g.lab.map( function ( l ) { return '<text class="nl" x="'+num( l.x+3 )+'" y="'+num( l.y+9 )+'" style="fill:'+col+'">'+esc( said[e.a]||l.t )+'</text>'; } ).join( '' )+'</g>' );
     } );
     arrows( V, G ).forEach( function ( q ) {
       b.push( '<path class="ar" d="M'+num( q.x )+','+num( q.y )+'l'+q.w+','+-q.h/2+'v'+q.h+'z" fill="'+q.col+'"/>' );
@@ -1605,6 +1751,7 @@ var RC = ( function () {
   function drawio( V, G, name, page ) {
     var out = [];
     var n = 2;
+    var said = supplies( V );
 
     function cell( value, style, x, y, w, h ) {
       out.push( '<mxCell id="'+n+'" value="'+esc( value )+'" style="'+style+'" vertex="1" parent="1"><mxGeometry x="'+num( x )+'" y="'+num( y )+'" width="'+num( w )+'" height="'+num( h )+'" as="geometry"/></mxCell>' );
@@ -1613,17 +1760,29 @@ var RC = ( function () {
     V.order.forEach( function ( id ) {
       var nd = V.nodes[id];
       var g = G.n[id];
-      var fill = nd.bb ? '#dfe2e8' : '#ffffff';
-      var round = nd.kind==='comb'||nd.kind==='cloud' ? '1' : '0';
-      var dash = nd.unk||nd.kind==='cloud' ? 'dashed=1;' : '';
-      cell( title( nd ).join( ' : ' ), 'rounded='+round+';whiteSpace=nowrap;html=0;align=left;verticalAlign=top;spacingLeft=4;fontSize=11;fontStyle=1;strokeColor=#000000;fillColor='+fill+';'+dash, g.x, g.y, g.w, g.h );
+      var extra = nd.kind==='iso'||nd.kind==='ret'||nd.kind==='psw';
+      var fill = nd.bb ? '#dfe2e8' : ( extra ? ( nd.on===1 ? '#f3c6fb' : ( nd.kind==='psw' ? '#fff5f5' : '#fdf6ff' ) ) : '#ffffff' );
+      var round = nd.kind==='comb'||nd.kind==='cloud'||extra ? '1' : '0';
+      var dead = nd.pw==='off'||nd.on==='off';
+      var dash = nd.unk||nd.kind==='cloud'||dead ? 'dashed=1;' : '';
+      var line = nd.kind==='psw' ? COL.pwr : ( extra ? COL.ctl : '#000000' );
+      if( extra ) {
+        // several short lines in the middle of the symbol
+        cell( title( nd ).join( '\n' ), 'rounded=1;arcSize=10;whiteSpace=nowrap;html=0;align=center;verticalAlign=middle;fontSize=9;strokeColor='+( dead ? DARK : line )+';fillColor='+( dead ? '#e5e7eb' : fill )+';'+dash, g.x, g.y, g.w, g.h );
+        return;
+      }
+      cell( title( nd ).join( ' : ' ), 'rounded='+round+';whiteSpace=nowrap;html=0;align=left;verticalAlign=top;spacingLeft=4;fontSize=11;fontStyle=1;strokeColor='+line+';fillColor='+( dead ? '#e5e7eb' : fill )+';'+dash, g.x, g.y, g.w, g.h );
+      if( nd.pd ) {
+        cell( '', 'rounded=0;html=0;strokeColor=none;fillColor='+nd.pdc+';', g.x+1, g.y+1, g.w-2, 4 );
+      }
     } );
     V.edges.forEach( function ( e ) {
-      var col = e.col||COL[e.cls];
+      var col = e.pw==='off' ? DARK : e.col||COL[e.cls];
+      var dash = e.cut||e.pw==='off' ? 'dashed=1;' : '';
       ( G.e[e.id] ? G.e[e.id].pts : [] ).forEach( function ( pts ) {
         var p0 = pts[0];
         var p1 = pts[pts.length-1];
-        out.push( '<mxCell id="'+n+'" value="" style="endArrow=none;html=0;rounded=0;strokeColor='+col+';strokeWidth='+( e.cls==='bus' ? 3 : 1 )+';" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="'+num( p0[0] )+'" y="'+num( p0[1] )+'" as="sourcePoint"/><mxPoint x="'+num( p1[0] )+'" y="'+num( p1[1] )+'" as="targetPoint"/><Array as="points">'
+        out.push( '<mxCell id="'+n+'" value="" style="endArrow=none;html=0;rounded=0;strokeColor='+col+';strokeWidth='+( e.cls==='bus' ? 3 : ( e.upf==='pwr' ? 2.5 : 1 ) )+';'+dash+'" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="'+num( p0[0] )+'" y="'+num( p0[1] )+'" as="sourcePoint"/><mxPoint x="'+num( p1[0] )+'" y="'+num( p1[1] )+'" as="targetPoint"/><Array as="points">'
          +pts.slice( 1, -1 ).map( function ( q ) { return '<mxPoint x="'+num( q[0] )+'" y="'+num( q[1] )+'"/>'; } ).join( '' )+'</Array></mxGeometry></mxCell>' );
         n += 1;
       } );
@@ -1631,7 +1790,7 @@ var RC = ( function () {
         cell( '', 'ellipse;html=0;strokeColor=none;fillColor='+col+';', q[0]-3, q[1]-3, 6, 6 );
       } );
       ( G.e[e.id] ? G.e[e.id].lab : [] ).forEach( function ( l ) {
-        cell( l.t, 'text;html=0;align=left;verticalAlign=middle;fontSize=9;fontColor='+col+';', l.x, l.y, l.w, l.h );
+        cell( said[e.a]||l.t, 'text;html=0;align=left;verticalAlign=middle;fontSize=9;fontColor='+col+';', l.x, l.y, l.w, l.h );
       } );
     } );
     arrows( V, G ).forEach( function ( q ) {
@@ -1643,7 +1802,7 @@ var RC = ( function () {
         var g = G.p[pid];
         var west = g.side==='W';
         var tw = p.text ? p.text.length*CH+8 : 0;
-        var col = p.col||COL[p.cls];
+        var col = p.pw==='off' ? DARK : p.col||COL[p.cls];
         if( p.kind==='pin' ) {
           return;
         }
@@ -1657,8 +1816,8 @@ var RC = ( function () {
   }
 
   return {
-    Model: Model, defaults: defaults, build: build, texts: texts, title: title, score: score, svgBody: svgBody, svgFile: svgFile
-   ,drawio: drawio, CSS: CSS, COL: COL, pkey: pkey, isBB: isBB, regShown: regShown, expandable: expandable, pairs: pairs, head: head, links: links, guess: guess, bind: bind, alive: alive, prefix: prefix, kinds: kinds, signals: signals, spread: spread, HANDS: HANDS, bits: bits, esc: esc, has: has, group: group, sigTable: sigTable, PROTO: PROTO, FAMILY: FAMILY
+    Model: Model, domText: domText, cellText: cellText, cols: cols, room: room, defaults: defaults, build: build, texts: texts, title: title, score: score, svgBody: svgBody, svgFile: svgFile
+   ,drawio: drawio, CSS: CSS, COL: COL, pkey: pkey, isBB: isBB, regShown: regShown, expandable: expandable, ends: ends, pairs: pairs, head: head, links: links, guess: guess, bind: bind, alive: alive, prefix: prefix, kinds: kinds, signals: signals, spread: spread, HANDS: HANDS, bits: bits, esc: esc, has: has, group: group, sigTable: sigTable, PROTO: PROTO, FAMILY: FAMILY
   };
 }() );
 if( typeof module!=='undefined' ) {

@@ -131,6 +131,18 @@
   },
   "strict": "",
   "fit": null,
-  "flow": null
+  "flow": null,
+  "upf": false,
+  "upc": "line",
+  "sup": "",
+  "gnd": false,
+  "pw": null,
+  "sdc": false,
+  "sdk": {
+   "clock": true,
+   "delay": true,
+   "exception": true,
+   "global": false
+  }
  }
 }
