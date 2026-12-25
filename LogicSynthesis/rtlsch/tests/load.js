@@ -10,7 +10,7 @@ var ROOT = path.join( __dirname, '..' );
 var tmp = '';
 var count = 0;
 
-[['RC', 'core'], ['RN', 'level'], ['RL', 'layout'], ['RT', 'tcl'], ['RF', 'find'], ['RU', 'upf'], ['RS', 'sdc'], ['RW', 'weave'], ['RK', 'link'], ['RX', 'text'], ['RP', 'panes']].forEach( function ( q ) {
+[['RC', 'core'], ['RN', 'level'], ['RL', 'layout'], ['RT', 'tcl'], ['RF', 'find'], ['RU', 'upf'], ['RS', 'sdc'], ['RW', 'weave'], ['RK', 'link'], ['RX', 'text'], ['RP', 'panes'], ['RD', 'draw'], ['RB', 'drawio'], ['RZ', 'pack'], ['RG', 'font'], ['RQ', 'pdf'], ['RO', 'office'], ['RE', 'export'], ['RY', 'look']].forEach( function ( q ) {
   global[q[0]] = require( path.join( ROOT, 'src', q[1]+'.js' ) );
 } );
 
@@ -44,6 +44,43 @@ exports.model = function ( D ) {
   M.U = D.upf ? new RU.Power( M, D.upf ) : null;
   M.C = D.sdc ? new RS.Times( M, D.sdc ) : null;
   return M;
+};
+
+/** The AXI of the sample that no name gives away, bundled as a user does it. */
+exports.dma = function ( M, D, name ) {
+  var S = RC.defaults( D );
+  var L = RC.links( M, S, 'soc_top', 'soc_top/u_legacy_dma', 'soc_top/u_noc_ss' );
+  var g = RC.guess( L, L.list );
+  return { g1: RC.bind( M, S, L, L.list, { name: name||'m_axi_dma', proto: g.proto, col: '#7c3aed', from: g.from, far: true } ) };
+};
+
+/** A view with its arrangement: { S, V, G, s: scene } */
+exports.figure = function ( M, D, change, ratio, effort ) {
+  var S = Object.assign( RC.defaults( D ), change );
+  var V = RC.build( M, S );
+  var run = RL.search( V, S, ratio, { seed: 1, effort: effort } );
+  var r = run.next();
+  var G;
+  while( !r.done ) {
+    r = run.next();
+  }
+  G = RL.draw( V, S, ratio, r.value[0] );
+  return { S: S, V: V, G: G, s: RD.scene( V, G ) };
+};
+
+/** Views of the sample that together show everything that can be drawn. */
+exports.views = function ( M, D ) {
+  var dma = exports.dma( M, D );
+  var img = ['soc_top', 'u_img_ss'];
+  var wires = { clk: 'line', rst: 'line' };
+  return {
+    plain: { grp: dma }
+   ,sizes: { grp: dma, look: { n: { 'soc_top/u_noc_ss': { b: 5, t: 1.75 }, 'soc_top/u_pcie_phy_ip': { b: 3 }, 'soc_top/u_pmu': { b: 0.4, t: 0.7, p: 0.8 } }, m: { img_ss: { b: 8, p: 1.5 } }, s: { l1: { z: 2, name: 'irq_per', s: [[['soc_top'], ['irq_per']]] } } } }
+   ,power: Object.assign( { grp: dma, depth: 2, upf: true, sup: 'add', gnd: true, pw: { t: 'row', tab: 0, row: 3 } }, wires )
+   ,logic: Object.assign( { root: img, depth: 3, reg: 'all', comb: true, upf: true }, wires )
+   ,supply: { upf: true, sup: 'only', pw: { t: 'row', tab: 0, row: 2 } }
+   ,limits: { grp: dma, sdc: true, bundle: false, strict: 'io' }
+  };
 };
 
 /** Counts results: ok( condition, text ), same( a, b, text ), done( name ) */

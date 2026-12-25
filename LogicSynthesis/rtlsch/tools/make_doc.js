@@ -10,15 +10,8 @@ var M = load.model( D );
 var doc = path.join( __dirname, '..', 'doc' );
 var root = M.at( RC.defaults( D ).root ).mid;
 var out = '# soc_top 端子表\n\nrtlsch の抽出結果から作成。信号仕様は、信号名から分かったものと、手動でまとめたもの (`dma_*` など) です。\n';
-var dma = bundle();
-
-/** The AXI that is not recognized by its names, bundled as a user would do it. */
-function bundle() {
-  var S = RC.defaults( D );
-  var L = RC.links( M, S, 'soc_top', 'soc_top/u_legacy_dma', 'soc_top/u_noc_ss' );
-  var g = RC.guess( L, L.list );
-  return { g1: RC.bind( M, S, L, L.list, { name: 'm_axi_dma', proto: g.proto, col: '#7c3aed', from: g.from, far: true } ) };
-}
+var dma = load.dma( M, D );
+var look = sizes( { grp: dma } );
 
 function table( mid, title ) {
   var mod = M.mod( mid );
@@ -36,6 +29,30 @@ function table( mid, title ) {
   } );
 }
 
+/** Borders and text sizes for an example, set as the buttons of the page do:
+    the bus and the image processing stand out, clocks and power step back. */
+function sizes( change ) {
+  var S = Object.assign( RC.defaults( D ), change );
+  var V = RC.build( M, S );
+  function set( name, what, v ) {
+    RY.change( M, V, S, [{ t: 'n', id: 'soc_top/'+name }], what, { v: v }, false );
+  }
+  function signal( name, v ) {
+    var p = Object.keys( V.ports ).filter( function ( id ) { return V.ports[id].node==='soc_top/u_noc_ss'&&V.ports[id].name===name; } )[0];
+    RY.change( M, V, S, [{ t: 'p', id: p }], 'z', { v: v }, false );
+  }
+  set( 'u_noc_ss', 'b', 4 );
+  set( 'u_noc_ss', 't', 1.75 );
+  set( 'u_img_ss', 'b', 2.5 );
+  set( 'u_img_ss', 't', 1.5 );
+  ['u_clk_rst_gen', 'u_pmu'].forEach( function ( name ) {
+    set( name, 'b', 0.5 );
+    set( name, 'a', 0.8 );
+  } );
+  signal( 'm_axi_dma', 1.5 );
+  return S.look;
+}
+
 /** Arrange a view for a frame w : h (0 : 0 without a frame) and save it. */
 function figure( name, change, w, h, page ) {
   var S = Object.assign( RC.defaults( D ), change );
@@ -48,8 +65,8 @@ function figure( name, change, w, h, page ) {
     r = g.next();
   }
   G = RL.draw( V, S, ratio, r.value[0] );
-  fs.writeFileSync( path.join( doc, name+'.svg' ), RC.svgFile( V, G, page ) );
-  fs.writeFileSync( path.join( doc, name+'.drawio' ), RC.drawio( V, G, name, page||{} ) );
+  fs.writeFileSync( path.join( doc, name+'.svg' ), RD.svgFile( V, G, page ) );
+  fs.writeFileSync( path.join( doc, name+'.drawio' ), RB.file( RD.scene( V, G ), { page: !!h } ) );
   console.log( name, G.w+' x '+G.h, 'straight', RC.score( V, G ).straight, 'of', V.edges.length, 'crossings', RC.score( V, G ).cross );
 }
 
@@ -57,12 +74,13 @@ figure( 'soc_top_unbundled', {}, 16, 9 );
 figure( 'soc_top_fixed_sides', { strict: 'io' }, 16, 9 );
 figure( 'soc_top', { grp: dma }, 16, 9 );
 figure( 'soc_top_clk_rst', { grp: dma, clk: 'line', rst: 'line', colK: { 'AXI-Stream': '#0891b2', APB: '#a16207' } }, 16, 9 );
+figure( 'soc_top_look', { grp: dma, look: look }, 16, 9 );
 figure( 'soc_top_A4_portrait', { grp: dma }, 210, 297, { mm: [210, 297] } );
 figure( 'soc_top_depth2_16x9', { grp: dma, depth: 2 }, 16, 9 );
 figure( 'soc_top_upf', { grp: dma, upf: true }, 16, 9 );
 figure( 'soc_top_supply', { grp: dma, upf: true, sup: 'only', pw: { t: 'row', tab: 0, row: 2 } }, 16, 9 );
 figure( 'soc_top_sdc', { grp: dma, sdc: true }, 16, 9 );
-fs.writeFileSync( path.join( doc, '..', 'sample', 'soc_top_view.json' ), JSON.stringify( { fmt: 'rtlsch-view-1', state: Object.assign( RC.defaults( D ), { grp: dma, colK: { 'AXI-Stream': '#0891b2', APB: '#a16207' } } ) }, null, 1 ) );
+fs.writeFileSync( path.join( doc, '..', 'sample', 'soc_top_view.json' ), JSON.stringify( { fmt: 'rtlsch-view-1', state: Object.assign( RC.defaults( D ), { grp: dma, colK: { 'AXI-Stream': '#0891b2', APB: '#a16207' }, look: look } ) }, null, 1 ) );
 M.use( { grp: dma } );
 table( root, 'soc_top' );
 M.mod( root ).insts.forEach( function ( i ) { table( i.m, i.n+' ('+M.mod( i.m ).name+')' ); } );

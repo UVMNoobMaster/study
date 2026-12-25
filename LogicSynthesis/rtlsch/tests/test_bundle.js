@@ -8,9 +8,7 @@ var fs = require( 'fs' );
 var os = require( 'os' );
 var path = require( 'path' );
 var run = require( 'child_process' ).spawnSync;
-var ROOT = path.join( __dirname, '..' );
-var RC = global.RC = require( path.join( ROOT, 'src', 'core.js' ) );
-var RL = require( path.join( ROOT, 'src', 'layout.js' ) );
+var ROOT = require( './load.js' ).ROOT;
 var check = require( './drawing_rules.js' );
 var tmp = fs.mkdtempSync( path.join( os.tmpdir(), 'rtlsch-' ) );
 var passed = 0;
@@ -223,8 +221,8 @@ function text( V, node ) {
       r = run.next();
     }
     G = RL.draw( V, S, 16/9, r.value[0] );
-    svg = RC.svgFile( V, G );
-    xml = RC.drawio( V, G, 'x', {} );
+    svg = RD.svgFile( V, G );
+    xml = RB.file( RD.scene( V, G ), {} );
     same( ['#7c3aed', '#a16207'].map( function ( c ) { return svg.split( 'stroke="'+c+'"/>' ).length>1&&xml.split( 'strokeColor='+c+';strokeWidth=3' ).length-1; } ), [1, 2], 'colours in the SVG and draw.io files' );
   }() );
 }() );

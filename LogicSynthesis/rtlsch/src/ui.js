@@ -14,6 +14,11 @@
   var redo = [];
   var cam = { x: 0, y: 0, k: 1 };
   var sel = null;
+  var also = [];                        // more blocks and signals chosen with it
+  var many = false;                     // every tap adds to the choice
+  var allOf = false;                    // sizes go to all blocks of the module
+  var out = null;                       // options of the last output
+  var claude = null;                    // inside Claude: promise of its functions for files
   var tab = 'info';
   var openT = {};
   var ticket = 0;
@@ -73,8 +78,9 @@
       G = g;
       drawn = my;
       keepBond();
+      also = also.filter( there );
       if( sel&&!there( sel ) ) {
-        sel = null;
+        sel = also.shift()||null;
       }
       paint();
       if( into ) {
@@ -150,8 +156,8 @@
   }
 
   function paint() {
-    var s = RC.svgBody( V, G );
-    $( 'vp' ).innerHTML = '<g class="rs" id="rs">'+s.a+s.b+s.c+'</g>';
+    var s = RD.svgBody( V, G );
+    $( 'vp' ).innerHTML = '<g class="rs" id="rs" font-family="'+RD.FONT+'">'+s.a+s.b+s.c+'</g>';
     mark();
   }
 
@@ -226,7 +232,7 @@
     }
     redraw( null, true );
     if( root!==S.root.join( '/' ) ) {
-      sel = null;
+      only( null );
     }
   }
 
@@ -252,7 +258,7 @@
   }
 
   function setRoot( path ) {
-    sel = null;
+    only( null );
     commit( function ( s ) { s.root = path; }, null, true );
   }
 
@@ -400,7 +406,7 @@
     var seed = same ? S.fit.seed+1 : 1;
     var map = seat( S ).map;
     aim = spot||null;
-    commit( function ( s ) {
+    return commit( function ( s ) {
       s.fit = { id: id, t: title, w: w, h: h, seed: seed, alt: 0, map: map, sig: '' };
     }, null, !spot ).then( function () {
       var now;
@@ -426,10 +432,9 @@
     var f = FRAMES.filter( function ( q ) { return q.id===id; } )[0];
     var r = $( 'cv' ).getBoundingClientRect();
     if( id==='win' ) {
-      reframe( id, f.t, Math.round( r.width-24 ), Math.round( r.height-24 ) );
-    } else {
-      reframe( id, f.t, f.w, f.h );
+      return reframe( id, f.t, Math.round( r.width-24 ), Math.round( r.height-24 ) );
     }
+    return reframe( id, f.t, f.w, f.h );
   }
 
   /** Are there further arrangements for the present view and frame? */
@@ -491,6 +496,56 @@
   function closeFrameBox() {
     $( 'pop' ).classList.add( 'off' );
     $( 'bTidy' ).setAttribute( 'aria-expanded', 'false' );
+  }
+
+  // ----------------------------------------------------- files with the figure
+  /** The window below the button that makes files of the figure. */
+  function outBox() {
+    var el = $( 'out' );
+    var r = $( 'bOut' ).getBoundingClientRect();
+    out = out||RE.defaults( S.fit, inClaude() );
+    el.innerHTML = RE.box( RD.scene( V, G ), out, V.nodes[V.root].mod );
+    el.classList.remove( 'off' );
+    // where the button is scrolled away, the window stays in sight
+    el.style.left = Math.max( 6, Math.min( r.left, innerWidth-el.offsetWidth-6 ) )+'px';
+    el.style.top = Math.max( 6, Math.min( r.bottom+6, innerHeight-el.offsetHeight-6 ) )+'px';
+    $( 'bOut' ).setAttribute( 'aria-expanded', 'true' );
+  }
+
+  function closeOut() {
+    $( 'out' ).classList.add( 'off' );
+    $( 'bOut' ).setAttribute( 'aria-expanded', 'false' );
+  }
+
+  function outClick( b ) {
+    var d = b.dataset;
+    if( d.ox ) {
+      out.fmt = d.ox;
+      outBox();
+    } else if( d.oo ) {
+      out = RE.pick( out, d.oo, Number( d.i ) );
+      outBox();
+    } else if( d.or ) {
+      b.disabled = true;
+      preset( d.or ).then( outBox );
+    } else if( d.os ) {
+      b.disabled = true;
+      b.textContent = '作成中';
+      produce();
+    }
+  }
+
+  /** Make the file and hand it over. */
+  function produce() {
+    var name = V.nodes[V.root].mod;
+    // the button shall show that something happens before the work begins
+    return new Promise( function ( done ) { setTimeout( done, 30 ); } ).then( function () {
+      return RE.make( { V: V, G: G, s: RD.scene( V, G ), name: name, tool: D.meta.tool, fit: S.fit }, out );
+    } ).then( function ( f ) {
+      return save( f.name, f.data, f.type, f.note );
+    } ).catch( function ( err ) {
+      toast( '出力できませんでした: '+err.message );
+    } ).then( closeOut );
   }
 
   function frameClick( what ) {
@@ -778,7 +833,7 @@
       hidePanel();
     }
     tab = 'info';
-    sel = null;
+    only( null );
     commit( function ( s ) {
       var live;
       gone.concat( [id] ).forEach( function ( q ) { delete s.grp[q]; } );
@@ -792,7 +847,7 @@
     }, keep ).then( function () {
       // show what has been made, in its own colour
       var p = Object.keys( V.ports ).filter( function ( k ) { return V.ports[k].man===id; } )[0];
-      sel = p ? { t: 'p', id: p, calm: true } : null;
+      only( p ? { t: 'p', id: p, calm: true } : null );
       side();
       toast( n+' 本を '+made.name+( made.proto ? ' <'+made.proto+'>' : '' )+' にまとめました' );
     } );
@@ -886,7 +941,7 @@
     h += '<div class="set"><label for="bproto">種類</label><select id="bproto">'+RC.HANDS.map( function ( k ) { return '<option'+( bond.proto===k ? ' selected' : '' )+'>'+k+'</option>'; } ).join( '' )
       +'<option value=""'+( bond.proto==='' ? ' selected' : '' )+'>指定なし</option><option value="*"'+( bond.proto==='*' ? ' selected' : '' )+'>その他 (入力)</option></select>'
       +( bond.proto==='*' ? '<label for="bown">種類の名前</label><input type="text" id="bown" value="'+esc( bond.own )+'" placeholder="例: MyBus">' : '' )
-      +'<label for="bname">名前</label><input type="text" id="bname" value="'+esc( bond.name )+'"><span class="cl">色</span>'+swatches( bond.col, 'data-bc', S.colK[kindName()]||RC.COL.bus )+'</div>';
+      +'<label for="bname">名前</label><input type="text" id="bname" value="'+esc( bond.name )+'"><span class="cl">色</span>'+swatches( bond.col, 'data-bc', S.colK[kindName()]||RD.COL.bus )+'</div>';
     h += '<label class="f"><input type="checkbox" id="bfar"'+( bond.far ? ' checked' : '' )+'><span>つながる階層もまとめる</span></label>';
     h += '<p class="note">'+( mods.length||n<2 ? 'まとまるモジュール: '+( esc( mods.join( ', ' ) )||'-' ) : '選んだ信号は、すでに 1 本にまとまっています。' )+'</p>';
     h += '<h3>信号 ('+n+' / '+wiresOf( L.list )+' 本を選択)</h3><p class="note">図の線を選んでも切り替わります。</p>';
@@ -910,7 +965,7 @@
     } ).join( '' )||'<p class="note">まとめられる線の組はありません。</p>' );
     h += '<h3>手動でまとめた信号</h3>'+( Object.keys( S.grp ).map( function ( id ) {
       var g = S.grp[id];
-      return '<div class="mine"><i class="if" style="border-color:'+( g.col||S.colK[g.proto]||RC.COL.bus )+'"></i><span>'+esc( g.name+( g.proto ? ' <'+g.proto+'>' : '' ) )+'<small>'+esc( g.at.map( function ( a ) { return a.m; } ).filter( uniq ).join( ', ' ) )+'</small></span><button data-be="'+id+'">編集</button><button data-bx="'+id+'">解除</button></div>';
+      return '<div class="mine"><i class="if" style="border-color:'+( g.col||S.colK[g.proto]||RD.COL.bus )+'"></i><span>'+esc( g.name+( g.proto ? ' <'+g.proto+'>' : '' ) )+'<small>'+esc( g.at.map( function ( a ) { return a.m; } ).filter( uniq ).join( ', ' ) )+'</small></span><button data-be="'+id+'">編集</button><button data-bx="'+id+'">解除</button></div>';
     } ).join( '' )||'<p class="note">まだありません。</p>' );
     return h;
   }
@@ -929,11 +984,11 @@
   }
 
   function thick( kind ) {
-    return !has( RC.COL, kind )||kind==='bus';
+    return !has( RD.COL, kind )||kind==='bus';
   }
 
   function kindColour( kind ) {
-    return S.colK[kind]||RC.COL[kind]||RC.COL.bus;
+    return S.colK[kind]||RD.COL[kind]||RD.COL.bus;
   }
 
   /** Colours change no position: paint the figure that is there again. */
@@ -966,7 +1021,7 @@
       return;
     }
     // the whole figure shows the state, so nothing stays highlighted
-    sel = null;
+    only( null );
     if( drawn!==ticket||!S.upf ) {
       commit( function ( s ) {
         s.pw = pw;
@@ -980,34 +1035,121 @@
     trail( 'first' );
   }
 
-  /** Colour one signal, on all levels it passes. An empty colour removes it. */
-  function dye( hit, col ) {
-    var e = hit.t==='e' ? edgeOf( hit ) : null;
-    var man = manOf( hit );
-    var seeds = RC.signals( M, V, hit );
-    var p = e ? ( V.ports[e.a].kind==='bus' ? V.ports[e.a] : V.ports[e.b] ) : V.ports[hit.id];
-    var name = e&&e.cls!=='bus' ? V.nodes[e.box].name+'.'+Object.keys( e.nets )[0] : V.nodes[p.node].name+'.'+p.name;
-    if( !seeds.length ) {
+  /** Colour signals, on all levels they pass. An empty colour removes it. */
+  function dye( hits, col ) {
+    var list = hits.map( function ( hit ) {
+      var sig = hit.t==='n' ? null : RY.signalOf( M, V, hit );
+      return sig&&sig.s&&sig.s.length ? { man: manOf( hit ), name: sig.name, s: sig.s } : null;
+    } ).filter( Boolean );
+    if( !list.length ) {
       return;
     }
     recolour( function ( s ) {
-      var all = M.trace( RC.spread( seeds ) );
-      var k = 1;
-      // the new colour replaces older ones of the same signal
-      Object.keys( s.paint ).forEach( function ( id ) {
-        if( RC.spread( s.paint[id].s ).some( function ( q ) { return has( all, RC.pkey( q[0] )+'|'+q[1] ); } ) ) {
-          delete s.paint[id];
+      list.forEach( function ( q ) {
+        var all = M.trace( RC.spread( q.s ) );
+        var k = 1;
+        // the new colour replaces older ones of the same signal
+        Object.keys( s.paint ).forEach( function ( id ) {
+          if( RC.spread( s.paint[id].s ).some( function ( v ) { return has( all, RC.pkey( v[0] )+'|'+v[1] ); } ) ) {
+            delete s.paint[id];
+          }
+        } );
+        if( q.man ) {
+          s.grp[q.man].col = col;
+        } else if( col ) {
+          while( has( s.paint, 'c'+k ) ) {
+            k += 1;
+          }
+          s.paint['c'+k] = { col: col, name: q.name, s: q.s };
         }
       } );
-      if( man ) {
-        s.grp[man].col = col;
-      } else if( col ) {
-        while( has( s.paint, 'c'+k ) ) {
-          k += 1;
-        }
-        s.paint['c'+k] = { col: col, name: name, s: seeds };
-      }
     } );
+  }
+
+  // ------------------------------------------------- borders and text sizes
+  /** Change a size of all that is chosen. The figure is laid out again in the
+      same arrangement. */
+  function resize( what, how ) {
+    var hits = chosen();
+    if( !hits.length ) {
+      return Promise.resolve();
+    }
+    sel.calm = true;
+    return commit( function ( s ) { RY.change( M, V, s, hits, what, how, allOf ); }, hits[0].t==='n' ? hits[0].id : V.root );
+  }
+
+  /** Buttons for sizes, in the panel and in the context menu. */
+  function lookClick( b ) {
+    var d = b.dataset;
+    if( has( d, 'lk' ) ) {
+      resize( d.lk, Number( d.d ) ? { d: Number( d.d ) } : {} );
+    } else if( has( d, 'la' ) ) {
+      allOf = d.la==='1';
+      side();
+    } else if( has( d, 'lx' ) ) {
+      commit( function ( s ) { delete s.look[d.lx][d.key]; }, V.root );
+    } else if( has( d, 'lr' ) ) {
+      commit( function ( s ) { s.look = { n: {}, m: {}, s: {} }; }, V.root );
+    } else if( has( d, 'lg' ) ) {
+      goTo( d.lg );
+    } else if( has( d, 'lm' ) ) {
+      many = !many;
+      side();
+    } else if( has( d, 'ln0' ) ) {
+      only( null );
+      mark();
+      side();
+    } else {
+      return false;
+    }
+    return true;
+  }
+
+  /** Show a block of the list, and open the levels above it if need be. */
+  function goTo( id ) {
+    if( V.nodes[id] ) {
+      only( { t: 'n', id: id } );
+      mark();
+      centre( id );
+      side();
+    } else {
+      reveal( { p: id.split( '#' )[0].split( '/' ) } );
+    }
+  }
+
+  /** What is chosen, with all that can be changed about it. */
+  function chosenBox() {
+    var hits = chosen();
+    var signals = hits.filter( function ( h ) { return h.t!=='n'; } );
+    var cols = signals.map( ownColour );
+    var names = hits.map( function ( h ) {
+      var n = h.t==='n' ? V.nodes[h.id] : null;
+      return n ? n.name||'logic' : ( RY.signalOf( M, V, h )||{ name: '' } ).name;
+    } );
+    var h = '';
+    if( !hits.length ) {
+      return '<p class="note">図のブロック、ポート、線を選ぶと、枠線の太さ、文字の大きさ、色をここで変えられます。Shift か Ctrl を押しながら選ぶか、「続けて選ぶ」を押すと、いくつかをまとめて変えられます。</p>';
+    }
+    h = hits.length>1 ? '<p><b>'+hits.length+' 個を選択中</b><br><span class="note">'+esc( names.slice( 0, 8 ).join( ', ' ) )+( names.length>8 ? ' ほか '+( names.length-8 )+' 個' : '' )+'</span></p>' : '<p><b>'+esc( names[0] )+'</b> を選択中</p>';
+    h += RY.box( M, S, V, hits, allOf, false );
+    if( signals.some( function ( q ) { return !thingOf( q ).upf; } ) ) {
+      h += '<div class="sz"><span>信号の色</span>'+swatches( cols.every( function ( c ) { return c===cols[0]; } ) ? cols[0] : '', 'data-sc', '' )+'</div>';
+    }
+    return h;
+  }
+
+  /** A size was typed in: px for a border, percent for a text. */
+  function typed( el ) {
+    var v = Number( el.value );
+    if( v>0 ) {
+      return resize( el.dataset.lv, { v: el.dataset.lv==='b' ? v : v/100 } );
+    }
+    side();
+    return Promise.resolve();
+  }
+
+  function thingOf( hit ) {
+    return hit.t==='e' ? edgeOf( hit ) : V.ports[hit.id];
   }
 
   /** The bundle made by hand that a wire or a port shows. */
@@ -1040,11 +1182,16 @@
     var kinds = RC.kinds( V );
     var ids = kindList( kinds );
     var mans = Object.keys( S.grp ).filter( function ( id ) { return S.grp[id].col; } );
-    var h = '<h3>種類ごと (いま表示中の信号)</h3><p class="note">選んだ色は、その種類の線とポートすべてに付きます。</p>';
+    var sized = RY.count( S );
+    var h = '<h3>選んだものの見た目</h3>'+chosenBox()+'<div class="btns"><button data-lm="1" aria-pressed="'+many+'" title="押している間は、選ぶたびに対象が増えます">続けて選ぶ</button>'+( chosen().length ? '<button data-ln0="1">選択を外す</button>' : '' )+'</div>';
+    if( sized ) {
+      h += '<h3>枠線と文字の個別指定 ('+sized+')</h3>'+RY.list( S, V )+'<div class="btns"><button data-lr="1">枠線と文字をすべて標準に戻す</button></div>';
+    }
+    h += '<h3>種類ごとの色 (いま表示中の信号)</h3><p class="note">選んだ色は、その種類の線とポートすべてに付きます。</p>';
     h += ids.map( function ( k ) {
       return '<div class="kd"><p><i class="'+( thick( k ) ? 'if' : '' )+'" style="border-color:'+kindColour( k )+'"></i><b>'+esc( KINDS[k]||k )+'</b><span>'+( kinds[k] ? '線 '+kinds[k]+' 本' : '線の表示なし' )+'</span></p>'+swatches( S.colK[k]||'', 'data-ck="'+esc( k )+'"', kindColour( k ) )+'</div>';
     } ).join( '' );
-    h += '<h3>信号ごと</h3><p class="note">線かポートを右クリック (スマートフォンは長押し) して色を選びます。つながる階層にも同じ色が付きます。</p>';
+    h += '<h3>信号ごとの色</h3><p class="note">線かポートを選んで色を付けます。右クリック (スマートフォンは長押し) でも選べます。つながる階層にも同じ色が付きます。</p>';
     h += mans.map( function ( id ) { return mine( S.grp[id].col, S.grp[id].name, 'まとめた信号', 'data-cg="'+id+'"' ); } ).join( '' );
     h += Object.keys( S.paint ).map( function ( id ) { return mine( S.paint[id].col, S.paint[id].name, '', 'data-cp="'+id+'"' ); } ).join( '' );
     if( Object.keys( S.colK ).length+mans.length+Object.keys( S.paint ).length ) {
@@ -1083,7 +1230,7 @@
         add( kindColour( 'rst' ), 'リセット' );
         add( kindColour( 'sig' ), '1bit' );
       }
-      add( RC.COL.bus, 'IF', true );
+      add( RD.COL.bus, 'IF', true );
     }
     kindList( kinds ).forEach( function ( k ) {
       var listed = ( thick( k )&&S.colK[k] )||k==='pwr'||k==='ctl';
@@ -1166,25 +1313,47 @@
     rs.classList.add( 'dim' );
   }
 
+  /** The selection as a list of blocks, ports and wires. */
+  function chosen() {
+    return sel&&/^[npe]$/.test( sel.t ) ? [sel].concat( also ) : [];
+  }
+
+  /** Frames around chosen blocks, while the figure shows them as they are. */
+  function frames() {
+    var list = chosen().filter( function ( h ) { return h.t==='n'; } );
+    var g;
+    if( !list.length ) {
+      return;
+    }
+    g = document.createElementNS( 'http://www.w3.org/2000/svg', 'g' );
+    g.setAttribute( 'class', 'chosen' );
+    g.innerHTML = list.map( function ( h ) {
+      var q = G.n[h.id];
+      return '<rect x="'+( q.x-6 )+'" y="'+( q.y-6 )+'" width="'+( q.w+12 )+'" height="'+( q.h+12 )+'" rx="4"/>';
+    } ).join( '' );
+    $( 'rs' ).appendChild( g );
+  }
+
   function mark() {
     var rs = $( 'rs' );
     var on = {};
     var blocks = {};
-    var queue = [];
     var links = {};
+    var bright = true;
     var e;
-    var drawn;
     if( !rs ) {
       return;
     }
     rs.querySelectorAll( '.on,.can' ).forEach( function ( n ) { n.classList.remove( 'on', 'can' ); } );
+    rs.querySelectorAll( '.chosen' ).forEach( function ( n ) { n.remove(); } );
     rs.classList.remove( 'dim' );
     if( bond.L ) {
       markBond( rs );
       return;
     }
-    // a signal that has just been coloured is shown in its colour
+    // what has just got a colour or a size is shown as it is
     if( !sel||sel.calm ) {
+      frames();
       return;
     }
     if( sel.t==='s'||sel.t==='w' ) {
@@ -1194,46 +1363,47 @@
       }
       return;
     }
-    if( sel.t==='n' ) {
-      blocks[sel.id] = 1;
-      e = V.nodes[sel.id];
-      drawn = e.kind==='iso'||e.kind==='psw'||e.kind==='ret';
-      if( drawn ) {
+    V.edges.forEach( function ( x ) {
+      ( links[x.a] = links[x.a]||[] ).push( x );
+      ( links[x.b] = links[x.b]||[] ).push( x );
+    } );
+    chosen().forEach( function ( hit ) {
+      if( hit.t==='n' ) {
+        block( hit.id );
+      } else {
+        net( hit );
+      }
+    } );
+    put( on, on, blocks, bright );
+    function block( id ) {
+      var cell = /^(iso|psw|ret)$/.test( V.nodes[id].kind );
+      blocks[id] = 1;
+      if( cell ) {
         // a cell is shown with its wires: the signal, the control, the supply
+        bright = false;
         V.edges.forEach( function ( x ) {
-          if( V.ports[x.a].node===sel.id||V.ports[x.b].node===sel.id ) {
+          if( V.ports[x.a].node===id||V.ports[x.b].node===id ) {
             on[x.id] = 1;
             on[x.a] = 1;
             on[x.b] = 1;
           }
         } );
-        put( on, on, blocks );
-      } else {
-        put( {}, {}, blocks, true );
       }
-      return;
     }
-    V.edges.forEach( function ( x ) {
-      ( links[x.a] = links[x.a]||[] ).push( x );
-      ( links[x.b] = links[x.b]||[] ).push( x );
-    } );
-    if( sel.t==='e' ) {
-      e = edgeOf( sel );
-      if( e ) {
-        queue.push( e.a );
+    /** Wires that share a port are one net; expanded boundaries pass it on. */
+    function net( hit ) {
+      var wire = hit.t==='e' ? edgeOf( hit ) : null;
+      var queue = [wire ? wire.a : hit.id];
+      var p;
+      bright = false;
+      while( queue.length ) {
+        p = queue.pop();
+        if( !has( on, p ) ) {
+          on[p] = 1;
+          follow( links[p]||[], queue );
+          through( p ).forEach( function ( q ) { queue.push( q ); } );
+        }
       }
-    } else {
-      queue.push( sel.id );
-    }
-    // wires that share a port are one net; expanded boundaries pass it on
-    while( queue.length ) {
-      e = queue.pop();
-      if( has( on, e ) ) {
-        continue;
-      }
-      on[e] = 1;
-      follow( links[e]||[], queue );
-      through( e ).forEach( function ( p ) { queue.push( p ); } );
     }
     /** A net goes on behind a cell, and a supply behind its switch. */
     function through( pid ) {
@@ -1264,7 +1434,6 @@
         } );
       } );
     }
-    put( on, on, blocks );
     /** Highlight wires, ports and blocks. bright: leave the others as they are */
     function put( edges, ports, nodes, bright ) {
       [['.ed', 'e', edges], ['.pt', 'p', ports], ['.nd', 'n', nodes]].forEach( function ( q ) {
@@ -1308,6 +1477,7 @@
   function tap( hit, more ) {
     var n;
     var signal = hit&&( hit.t==='e'||hit.t==='p' );
+    var longer = many||( hit&&more&&( !signal||tab==='col' ) );
     if( hit&&hit.t==='g' ) {
       n = V.nodes[hit.id];
       setLevels( hit.id, isOpen( n ) ? 0 : 1 );
@@ -1317,6 +1487,13 @@
       tapBond( hit );
       return;
     }
+    if( longer ) {
+      // a tap beside everything does not end a longer choice
+      if( hit ) {
+        addTo( hit );
+      }
+      return;
+    }
     if( more&&signal ) {
       openBond( hit, true );
       return;
@@ -1324,10 +1501,40 @@
     select( hit );
   }
 
+  function sameHit( a, b ) {
+    return a.t===b.t&&( a.k ? a.k===b.k : a.id===b.id );
+  }
+
+  /** Make this the whole selection. */
+  function only( hit ) {
+    sel = hit;
+    also = [];
+  }
+
+  /** Take one more thing into the selection, or take it out again. */
+  function addTo( hit ) {
+    var list = chosen();
+    var rest = list.filter( function ( h ) { return !sameHit( h, hit ); } );
+    if( rest.length===list.length ) {
+      rest.push( hit );
+    }
+    sel = rest.shift()||null;
+    also = rest;
+    if( sel ) {
+      sel.calm = false;
+    }
+    spot = sel ? pathOf( sel ) : null;
+    mark();
+    side();
+    trail( 'stay' );
+  }
+
   /** Select something in the figure, and find it in the texts. */
   function select( hit ) {
-    sel = hit;
-    if( hit&&!small() ) {
+    // the tab for the look goes on with what has just been chosen
+    var details = hit&&!small()&&tab!=='col';
+    only( hit );
+    if( details ) {
       tab = 'info';
     }
     spot = hit ? pathOf( hit ) : null;
@@ -1638,7 +1845,7 @@
   /** Highlight what statements are about. */
   function choose( k, ids ) {
     bond = noBond();
-    sel = { t: 's', src: k, ids: ids };
+    only( { t: 's', src: k, ids: ids } );
     mark();
     side();
     trail( 'first' );
@@ -1648,10 +1855,10 @@
   /** A word in the RTL was chosen. */
   function pickCode( f, l, w ) {
     bond = noBond();
-    sel = { t: 'w', f: f, l: l, w: w, near: spot };
+    only( { t: 'w', f: f, l: l, w: w, near: spot } );
     if( !targets().say ) {
       toast( 'この行に、図と対応する記述はありません' );
-      sel = null;
+      only( null );
     }
     mark();
     side();
@@ -1873,6 +2080,26 @@
       items.push( null );
     }
     // what every signal offers, whether it is clicked at a port or at its wire
+    function sizes() {
+      var el = document.createElement( 'div' );
+      function fill() {
+        el.innerHTML = RY.box( M, S, V, chosen(), false, true );
+      }
+      el.className = 'lvs';
+      el.addEventListener( 'click', function ( ev ) {
+        var b = ev.target.closest( 'button' );
+        if( b ) {
+          allOf = false;
+          resize( b.dataset.lk, Number( b.dataset.d ) ? { d: Number( b.dataset.d ) } : {} ).then( fill );
+        }
+      } );
+      el.addEventListener( 'change', function ( ev ) {
+        allOf = false;
+        typed( ev.target ).then( fill );
+      } );
+      fill();
+      m.appendChild( el );
+    }
     function colours() {
       var row = document.createElement( 'div' );
       row.innerHTML = swatches( ownColour( hit ), 'data-sc', '' );
@@ -1882,12 +2109,12 @@
         var b = ev.target.closest( 'button' );
         if( b ) {
           closeMenu();
-          dye( hit, b.dataset.c );
+          dye( chosen(), b.dataset.c );
         }
       } );
       row.addEventListener( 'change', function ( ev ) {
         closeMenu();
-        dye( hit, ev.target.value );
+        dye( chosen(), ev.target.value );
       } );
       m.appendChild( row );
     }
@@ -1927,7 +2154,10 @@
     if( hit.t==='g' ) {
       hit = { t: 'n', id: hit.id };
     }
-    sel = hit;
+    // a click on one of several chosen things is meant for all of them
+    if( !chosen().some( function ( h ) { return sameHit( h, hit ); } ) ) {
+      only( hit );
+    }
     if( bond.L ) {
       bond = noBond();
     }
@@ -1988,16 +2218,19 @@
         } );
         add( '組合せ論理を表示', function () { commit( function ( s ) { s.comb = true; }, n.parent ); } );
       }
+      sizes();
     }
     if( hit.t==='p'&&V.ports[hit.id].upf ) {
       p = V.ports[hit.id];
       m.innerHTML = '<h4>'+esc( ( p.upf==='pwr' ? '電源 ' : 'UPF の制御信号 ' )+p.name )+'</h4>';
+      sizes();
     } else if( hit.t==='p' ) {
       p = V.ports[hit.id];
       n = V.nodes[p.node];
       k = n.mod+':'+p.key;
       m.innerHTML = '<h4>'+esc( n.mod+'.'+p.name+p.range )+'</h4>';
       colours();
+      sizes();
       signalItems( p.man, p.word, 'line' );
       add( S.hName[k] ? 'ポート名を表示' : 'ポート名を隠す', function () { commit( toggle( 'hName', k ), n.id ); } );
       add( S.hWidth[k] ? ( p.kind==='bus' ? '種別を表示' : 'ビット幅を表示' ) : ( p.kind==='bus' ? '種別を隠す' : 'ビット幅を隠す' ), function () { commit( toggle( 'hWidth', k ), n.id ); } );
@@ -2013,6 +2246,7 @@
     if( hit.t==='e'&&edgeOf( hit ).upf ) {
       e = edgeOf( hit );
       m.innerHTML = '<h4>'+esc( ( e.upf==='pwr' ? '電源 ' : 'UPF の制御信号 ' )+Object.keys( e.nets )[0] )+'</h4>';
+      sizes();
     } else if( hit.t==='e' ) {
       e = edgeOf( hit );
       nets = Object.keys( e.nets );
@@ -2021,6 +2255,7 @@
       p = V.ports[V.ports[e.a].kind==='bus' ? e.a : e.b];
       m.innerHTML = '<h4>'+esc( e.cls==='bus' ? p.name+p.range+' ('+nets.length+' 本)' : ( nets.length===1 ? nets[0]+RC.bits( e.nets[nets[0]] ) : nets.length+' 本の信号' ) )+'</h4>';
       colours();
+      sizes();
       signalItems( man, word, 'label' );
       if( nets.length===1&&e.cls!=='bus' ) {
         k = e.mod+':'+nets[0];
@@ -2028,7 +2263,7 @@
         add( S.hNetW[k] ? 'ビット幅を表示' : 'ビット幅を隠す', function () { commit( toggle( 'hNetW', k ), e.box ); } );
       }
       add( 'この線を隠す', function () {
-        sel = null;
+        only( null );
         commit( function ( s ) { nets.forEach( function ( q ) { s.hEdge[e.mod+':'+q] = 1; } ); }, e.box );
       } );
     }
@@ -2117,8 +2352,11 @@
     var inst;
     var r;
     var cell;
+    if( also.length&&chosen().length ) {
+      return '<h3>選んだものの見た目</h3>'+chosenBox();
+    }
     if( !sel ) {
-      return '<p class="note">ブロック、ポート、線を選ぶと詳細を表示します。右クリック (スマートフォンは長押し) すると、ブロックはその部分だけの表示階層数や blackbox を、線とポートは色やまとめを指定できます。</p><p class="note">ポートの矢印は信号の向きです。箱に向いていれば入力、外に向いていれば出力です。</p>'
+      return '<p class="note">ブロック、ポート、線を選ぶと詳細を表示します。右クリック (スマートフォンは長押し) すると、ブロックはその部分だけの表示階層数や blackbox、枠線の太さや文字の大きさを、線とポートは色や文字の大きさ、まとめを指定できます。</p><p class="note">ポートの矢印は信号の向きです。箱に向いていれば入力、外に向いていれば出力です。</p>'
         +( M.U||M.C ? '<p class="note">上の「図に反映」で UPF と SDC を図に重ね、「記述」で RTL / UPF / SDC の本文を右側に出します。図と本文は、どちらを選んでも相手側の該当箇所を強調します。</p>' : '' );
     }
     if( sel.t==='s' ) {
@@ -2134,13 +2372,13 @@
       }
       cell = n.kind==='iso'||n.kind==='psw'||n.kind==='ret';
       if( cell ) {
-        return RP.cell( M, V, n )+stated();
+        return RP.cell( M, V, n )+blockBox()+stated();
       }
       mod = M.mod( n.mid );
       if( n.kind==='inst' ) {
         inst = M.at( n.path ).inst;
         h = '<h3>'+esc( n.name )+'</h3><p>module <code>'+esc( n.mod )+'</code>'+( n.unk ? ' (ソースなし。方向は接続からの推定)' : '' )+'<br><code>'+esc( n.path.join( '.' ) )+'</code></p>';
-        h += '<p class="note">'+( n.unk ? '' : '定義 '+where( mod.loc )+'<br>' )+( inst ? 'インスタンス '+where( inst.loc )+'<br>' : '' )+'子モジュール '+mod.insts.length+' / FF '+mod.regs.length+' / 組合せ '+mod.comb.length+'</p>'+RP.brief( M, V, n )+stated();
+        h += '<p class="note">'+( n.unk ? '' : '定義 '+where( mod.loc )+'<br>' )+( inst ? 'インスタンス '+where( inst.loc )+'<br>' : '' )+'子モジュール '+mod.insts.length+' / FF '+mod.regs.length+' / 組合せ '+mod.comb.length+'</p>'+RP.brief( M, V, n )+blockBox()+stated();
         if( mod.par.length ) {
           h += '<h3>パラメータ</h3>'+table( ['名前', '値'], mod.par );
         }
@@ -2154,10 +2392,11 @@
          ,['リセット', r.rs ? r.rs[0]+( r.re==='n' ? ' (非同期, Low 有効)' : ' (非同期, High 有効)' ) : '非同期リセットなし']
          ,['入力信号', r['in'].map( function ( q ) { return q[0]; } ).filter( uniq ).join( ', ' )||'-']
         ] )+'<p class="note">'+where( r.loc )+'</p>'+( n.ret ? RP.cell( M, V, n ) : '' )+stated();
+        h += blockBox();
       } else if( n.kind==='comb' ) {
-        h = '<h3>組合せ論理</h3><p><code>'+esc( n.comb.tx )+'</code></p>'+table( ['入力', '出力'], [[n.comb['in'].map( function ( q ) { return q[0]; } ).filter( uniq ).join( ', ' ), n.comb.out.map( function ( q ) { return q[0]; } ).filter( uniq ).join( ', ' )]] )+'<p class="note">'+where( n.comb.loc )+'</p>';
+        h = '<h3>組合せ論理</h3><p><code>'+esc( n.comb.tx )+'</code></p>'+table( ['入力', '出力'], [[n.comb['in'].map( function ( q ) { return q[0]; } ).filter( uniq ).join( ', ' ), n.comb.out.map( function ( q ) { return q[0]; } ).filter( uniq ).join( ', ' )]] )+'<p class="note">'+where( n.comb.loc )+'</p>'+blockBox();
       } else {
-        h = ( n.ret ? RP.cell( M, V, n ) : '' )+'<h3>隠している論理</h3><p class="note">互いにつながる FF と組合せ論理を 1 つにまとめた記号です。</p>'+table( ['FF', '幅'], n.regs.map( function ( i ) { return [mod.regs[i].n, mod.regs[i].w]; } ) )+table( ['組合せ論理'], n.combs.map( function ( i ) { return [mod.comb[i].tx]; } ) );
+        h = ( n.ret ? RP.cell( M, V, n ) : '' )+'<h3>隠している論理</h3><p class="note">互いにつながる FF と組合せ論理を 1 つにまとめた記号です。</p>'+table( ['FF', '幅'], n.regs.map( function ( i ) { return [mod.regs[i].n, mod.regs[i].w]; } ) )+table( ['組合せ論理'], n.combs.map( function ( i ) { return [mod.comb[i].tx]; } ) )+blockBox();
       }
       return h;
     }
@@ -2167,7 +2406,7 @@
         return '';
       }
       if( p.upf ) {
-        return ( p.upf==='pwr' ? RP.supply( M, V, p.rail ) : RP.control( M, V, p.sig ) )+stated();
+        return ( p.upf==='pwr' ? RP.supply( M, V, p.rail ) : RP.control( M, V, p.sig ) )+blockBox()+stated();
       }
       n = V.nodes[p.node];
       inst = M.at( n.path ).inst;
@@ -2186,7 +2425,7 @@
       return '';
     }
     if( e.upf ) {
-      return ( e.upf==='pwr' ? RP.supply( M, V, e.rail ) : RP.control( M, V, e.sig ) )+stated();
+      return ( e.upf==='pwr' ? RP.supply( M, V, e.rail ) : RP.control( M, V, e.sig ) )+blockBox()+stated();
     }
     return '<h3>接続</h3>'+table( ['端点', 'ポート'], [e.a, e.b].map( function ( q ) {
       n = V.nodes[V.ports[q].node];
@@ -2203,11 +2442,16 @@
     } ).join( '' );
   }
 
+  /** Border and text size of what is chosen. */
+  function blockBox() {
+    return '<h3>'+( sel.t==='n' ? '枠線と文字' : 'この信号の文字' )+'</h3>'+RY.box( M, S, V, chosen(), allOf, false );
+  }
+
   /** Colour and bundling, reachable without the context menu. */
   function signalBox() {
     var man = manOf( sel );
     var more = man ? '<button data-be="'+man+'">まとめを編集</button><button data-bx="'+man+'">まとめを解除</button>' : ( wiresAt( sel ).length ? '<button data-bo="1">同じ接続の信号をまとめる</button>' : '' );
-    return '<h3>この信号の色</h3>'+swatches( ownColour( sel ), 'data-sc', '' )+( more ? '<div class="btns">'+more+'</div>' : '' );
+    return '<h3>この信号の見た目</h3><div class="sz"><span>色</span>'+swatches( ownColour( sel ), 'data-sc', '' )+'</div>'+RY.box( M, S, V, chosen(), false, false )+( more ? '<div class="btns">'+more+'</div>' : '' );
   }
 
   function uniq( v, i, a ) {
@@ -2267,7 +2511,7 @@
     if( h.slice( -5 )==='</h3>' ) {
       h += '<p class="note">右クリックで付けた指定がここに並び、個別に解除できます。</p>';
     }
-    h += '<h3>保存</h3><div class="btns"><button data-x="svg">SVG</button><button data-x="drawio">draw.io</button><button data-x="view">表示設定を保存</button><button data-x="load">表示設定を読込</button></div>';
+    h += '<h3>保存</h3><div class="btns"><button data-x="out">図を出力</button><button data-x="view">表示設定を保存</button><button data-x="load">表示設定を読込</button></div>';
     return h;
   }
 
@@ -2314,7 +2558,7 @@
   }
 
   function side() {
-    var tabs = [['info', '詳細'], ['upf', '電源'], ['sdc', '制約'], ['grp', 'まとめ'], ['col', '色'], ['ff', 'FF'], ['view', '表示'], ['data', '設計']].filter( function ( t ) {
+    var tabs = [['info', '詳細'], ['upf', '電源'], ['sdc', '制約'], ['grp', 'まとめ'], ['col', '見た目'], ['ff', 'FF'], ['view', '表示'], ['data', '設計']].filter( function ( t ) {
       return ( t[0]!=='upf'||M.U )&&( t[0]!=='sdc'||M.C );
     } );
     var top = $( 'pane' ).scrollTop;
@@ -2448,14 +2692,14 @@
         toast( 'blackbox の内側にあるため表示できません' );
         return;
       }
-      sel = { t: 'n', id: hit };
+      only( { t: 'n', id: hit } );
       if( h.o ) {
         port = V.nodes[hit].ports.filter( function ( q ) {
           var o = V.ports[q];
           return o.name===h.o||( o.members||[] ).some( function ( x ) { return x.n===h.o; } );
         } )[0];
         if( port ) {
-          sel = { t: 'p', id: port };
+          only( { t: 'p', id: port } );
         }
       }
       tab = 'info';
@@ -2477,21 +2721,34 @@
     timer = setTimeout( function () { $( 'msg' ).classList.remove( 'show' ); }, 3600 );
   }
 
-  /** Paper of the saved figure: only a figure with a frame has one. */
-  function page() {
-    var f = S.fit;
-    if( !f ) {
-      return null;
-    }
-    return { mm: f.id==='a-land'||f.id==='a-port' ? [f.w, f.h] : null };
+  function inClaude() {
+    return !!( window.claude&&window.claude.use );
   }
 
-  function save( name, text, type ) {
-    var a = document.createElement( 'a' );
-    a.href = URL.createObjectURL( new Blob( [text], { type: type } ) );
+  /** Hand a file to the user: as a download, or, where the page is shown
+      inside Claude, through the window that Claude opens for it. */
+  function save( name, data, type, note ) {
+    var blob = new Blob( [data], { type: type } );
+    var said = name+' を保存しました'+( note ? ' ('+note+')' : '' );
+    var a;
+    if( claude ) {
+      return claude.then( function ( d ) {
+        if( !d ) {
+          throw { code: 'unavailable' };
+        }
+        return d.save( { filename: name, data: blob } );
+      } ).then( function () { toast( said ); }, function ( err ) {
+        var code = err&&err.code||'不明';
+        toast( { declined: '保存を取りやめました', rate_limited: '保存の確認が続いています。少し待ってから、もう一度押してください' }[code]||'この画面からはファイルを保存できません ('+code+')。配布した HTML をブラウザで開いてください' );
+      } );
+    }
+    a = document.createElement( 'a' );
+    a.href = URL.createObjectURL( blob );
     a.download = name;
     a.click();
-    setTimeout( function () { URL.revokeObjectURL( a.href ); }, 4000 );
+    setTimeout( function () { URL.revokeObjectURL( a.href ); }, 20000 );
+    toast( said );
+    return Promise.resolve();
   }
 
   /** Kind of a dropped file: by its name, else by the commands in it. */
@@ -2532,7 +2789,7 @@
         toast( 'UPF / SDC の記述が見つかりません: '+files.map( function ( f ) { return f.n; } ).join( ', ' ) );
         return;
       }
-      sel = null;
+      only( null );
       attach();
       ['upf', 'sdc'].forEach( function ( k ) {
         var got = files.some( function ( f ) { return kindOfFile( f )===k; } )&&model( k );
@@ -2568,6 +2825,7 @@
     if( s.fit&&!has( saved, 'flow' ) ) {
       s.fit.sig = '';
     }
+    s.look = Object.assign( { n: {}, m: {}, s: {} }, s.look );
     return s;
   }
 
@@ -2583,7 +2841,7 @@
     S = first();
     undo = [];
     redo = [];
-    sel = null;
+    only( null );
     spot = null;
     G = null;
     V = null;
@@ -2597,12 +2855,17 @@
   }
 
   function showTab( name ) {
+    // a highlighted signal would hide the choice of signals for a bundle
+    var clear = name==='grp'||( name==='col'&&!chosen().length );
     panel( function () {
       tab = name;
       bond = noBond();
-      if( name==='grp'||name==='col' ) {
-        // a highlighted signal would hide the colours and the choice
-        sel = null;
+      many = false;
+      if( clear ) {
+        only( null );
+      } else if( name==='col' ) {
+        // nor should it hide the colours and sizes
+        sel.calm = true;
       }
       $( 'side' ).classList.remove( 'off' );
       if( small() ) {
@@ -2616,6 +2879,7 @@
   }
 
   function hidePanel() {
+    many = false;
     panel( function () {
       $( 'side' ).classList.add( 'off' );
       columns();
@@ -2628,7 +2892,7 @@
     if( has( d, 'ck' ) ) {
       setKind( d.ck, col );
     } else if( has( d, 'sc' ) ) {
-      dye( sel, col );
+      dye( chosen(), col );
     } else if( has( d, 'bc' ) ) {
       bond.col = col;
       side();
@@ -2812,6 +3076,9 @@
       if( !ev.target.closest( '#pop,#bTidy' ) ) {
         closeFrameBox();
       }
+      if( !ev.target.closest( '#out,#bOut' ) ) {
+        closeOut();
+      }
     }, true );
     addEventListener( 'keydown', function ( ev ) {
       var typing = /INPUT|SELECT|TEXTAREA/.test( ev.target.tagName );
@@ -2819,8 +3086,9 @@
       if( ev.key==='Escape' ) {
         closeMenu();
         closeFrameBox();
+        closeOut();
         endArea( null );
-        sel = null;
+        only( null );
         if( D ) {
           bond = noBond();
           side();
@@ -2858,11 +3126,12 @@
     $( 'bUndo' ).onclick = function () { step( undo, redo ); };
     $( 'bRedo' ).onclick = function () { step( redo, undo ); };
     $( 'bInit' ).onclick = function () {
-      sel = null;
-      // bundles and colours are knowledge about the design, not a way to look at it
-      commit( function () { S = Object.assign( first(), { grp: S.grp, colK: S.colK, paint: S.paint } ); } );
-      if( Object.keys( S.grp ).length+Object.keys( S.colK ).length+Object.keys( S.paint ).length ) {
-        toast( '手動のまとめと色は残しています' );
+      only( null );
+      // bundles, colours and sizes were given with care: they have buttons of
+      // their own that take them back
+      commit( function () { S = Object.assign( first(), { grp: S.grp, colK: S.colK, paint: S.paint, look: S.look } ); } );
+      if( Object.keys( S.grp ).length+Object.keys( S.colK ).length+Object.keys( S.paint ).length+RY.count( S ) ) {
+        toast( '手動のまとめと見た目の指定は残しています' );
       }
     };
     $( 'bTidy' ).onclick = function () {
@@ -2881,6 +3150,19 @@
     $( 'pop' ).addEventListener( 'keydown', function ( ev ) {
       if( ev.key==='Enter'&&ev.target.tagName==='INPUT' ) {
         frameClick( 'free' );
+      }
+    } );
+    $( 'bOut' ).onclick = function () {
+      if( hidden( 'out' ) ) {
+        outBox();
+      } else {
+        closeOut();
+      }
+    };
+    $( 'out' ).addEventListener( 'click', function ( ev ) {
+      var b = ev.target.closest( 'button' );
+      if( b ) {
+        outClick( b );
       }
     } );
     $( 'bFit' ).onclick = fitAll;
@@ -3046,6 +3328,8 @@
       var k = t.dataset.k;
       if( t.type==='color' ) {
         colourClick( t, t.value );
+      } else if( t.dataset.lv ) {
+        typed( t );
       } else if( t.id==='bproto' ) {
         bond.proto = t.value;
         bond.mine.proto = true;
@@ -3083,6 +3367,9 @@
       if( b&&linkClick( b ) ) {
         return;
       }
+      if( b&&lookClick( b ) ) {
+        return;
+      }
       if( b&&has( b.dataset, 'c' ) ) {
         colourClick( b, b.dataset.c );
       } else if( b ) {
@@ -3106,12 +3393,10 @@
       if( t.dataset.del ) {
         commit( function ( s ) { delete s[t.dataset.del][t.dataset.key]; } );
       }
-      if( t.dataset.x==='svg' ) {
-        save( V.nodes[V.root].mod+'.svg', RC.svgFile( V, G, page() ), 'image/svg+xml' );
-      } else if( t.dataset.x==='drawio' ) {
-        save( V.nodes[V.root].mod+'.drawio', RC.drawio( V, G, V.nodes[V.root].mod, page() ), 'application/xml' );
+      if( t.dataset.x==='out' ) {
+        outBox();
       } else if( t.dataset.x==='view' ) {
-        save( V.nodes[V.root].mod+'_view.json', JSON.stringify( { fmt: 'rtlsch-view-1', state: S }, null, 1 ), 'application/json' );
+        save( V.nodes[V.root].mod+'_view.json', JSON.stringify( { fmt: 'rtlsch-view-1', state: S }, null, 1 ), 'application/json', '' );
       } else if( t.dataset.x==='load' ) {
         $( 'file' ).click();
       }
@@ -3119,15 +3404,15 @@
   }
 
   function init() {
-    var st = document.createElement( 'style' );
     var data = JSON.parse( $( 'design' ).textContent );
-    st.textContent = RC.CSS;
-    document.head.insertBefore( st, document.head.firstChild );
     if( innerWidth<=1100 ) {
       $( 'side' ).classList.add( 'off' );
       $( 'tree' ).classList.add( 'off' );
     }
     wire();
+    if( inClaude() ) {
+      claude = window.claude.use( 'downloads' ).catch( function () { return null; } );
+    }
     // read-only access for automated tests
     window.rtlsch = { get: function () { return { S: S, V: V, G: G, D: D, M: M, cam: cam, sel: sel, docs: docs, idle: drawn===ticket }; } };
     if( data ) {

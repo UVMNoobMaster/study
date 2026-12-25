@@ -3,7 +3,6 @@
 var RC = ( function () {
   'use strict';
 
-  var CH = 6.05;
 
   // ------------------------------------------------------------------------
   // interface definitions: sig = member names, need = members that must exist
@@ -439,6 +438,8 @@ var RC = ( function () {
      ,bundle: true, unb: {}, name: true, width: true, net: true, nc: true
      ,hName: {}, hWidth: {}, hNet: {}, hNetW: {}, hEdge: {}, fan: 0
      ,grp: {}, colK: {}, paint: {}, wire: {}
+      // sizes of single blocks, of modules and of signals
+     ,look: { n: {}, m: {}, s: {} }
      ,lay: { gap: 1 }, strict: '', fit: null, flow: null
       // power intent: cells, control signals (line, label), supplies ('', add,
       // only), ground, chosen power state. Constraints: groups on display
@@ -793,6 +794,7 @@ var RC = ( function () {
       RW.power( M, S, V );
     }
     colour( M, S, V );
+    looks( M, S, V );
     return V;
   }
 
@@ -1286,29 +1288,44 @@ var RC = ( function () {
     return p.src ? p.src['if'] : p.proto||'bus';
   }
 
-  /** Give ports and wires the colours of the view state. */
-  function colour( M, S, V ) {
-    var tint = {};
-    var any = false;
-    var hand = {};
-
-    function dye( seeds, col ) {
-      var hit = M.trace( seeds );
-      any = true;
-      Object.keys( hit ).forEach( function ( k ) { tint[k] = col; } );
-    }
+  /** Give ports and wires what was chosen for their signals, on all levels
+      that these pass. list: [[single nets, value], ...], the last one counts */
+  function assign( M, V, list, field ) {
+    var at = {};
     // half of the members decide for a bundle
     function most( keys ) {
       var n = 0;
-      var col = '';
+      var got = '';
       keys.forEach( function ( k ) {
-        if( has( tint, k ) ) {
+        if( has( at, k ) ) {
           n += 1;
-          col = tint[k];
+          got = at[k];
         }
       } );
-      return n>0&&2*n>=keys.length ? col : '';
+      return n>0&&2*n>=keys.length ? got : '';
     }
+    list.forEach( function ( q ) {
+      Object.keys( M.trace( q[0] ) ).forEach( function ( k ) { at[k] = q[1]; } );
+    } );
+    V.order.forEach( function ( id ) {
+      var n = V.nodes[id];
+      n.ports.forEach( function ( pid ) {
+        var p = V.ports[pid];
+        var names = p.members||( p.src ? [p.src] : [] );
+        p[field] = list.length&&n.kind==='inst' ? most( names.map( function ( m ) { return id+'|'+m.n; } ) ) : '';
+      } );
+    } );
+    V.edges.forEach( function ( e ) {
+      var ends = V.ports[e.a][field]||V.ports[e.b][field]||'';
+      // the port decides for a bundle, the net itself for a single signal
+      e[field] = list.length&&e.cls!=='bus' ? most( Object.keys( e.nets ).map( function ( n ) { return e.box+'|'+n; } ) )||ends : ends;
+    } );
+  }
+
+  /** Give ports and wires the colours of the view state. */
+  function colour( M, S, V ) {
+    var hand = {};
+    var list;
     V.order.forEach( function ( id ) {
       V.nodes[id].ports.forEach( function ( pid ) {
         var p = V.ports[pid];
@@ -1318,36 +1335,70 @@ var RC = ( function () {
         }
       } );
     } );
-    Object.keys( hand ).forEach( function ( g ) { dye( hand[g], S.grp[g].col ); } );
-    Object.keys( S.paint ).forEach( function ( k ) { dye( spread( S.paint[k].s ), S.paint[k].col ); } );
-    V.order.forEach( function ( id ) {
-      var n = V.nodes[id];
-      n.ports.forEach( function ( pid ) {
-        var p = V.ports[pid];
-        var names = p.members||( p.src ? [p.src] : [] );
-        p.tint = any&&n.kind==='inst' ? most( names.map( function ( m ) { return id+'|'+m.n; } ) ) : '';
-        p.type = kindOf( p );
-        p.col = p.tint||S.colK[p.type]||p.ckc||'';
-      } );
+    list = Object.keys( hand ).map( function ( g ) { return [hand[g], S.grp[g].col]; } );
+    list = list.concat( Object.keys( S.paint ).map( function ( k ) { return [spread( S.paint[k].s ), S.paint[k].col]; } ) );
+    assign( M, V, list, 'tint' );
+    Object.keys( V.ports ).forEach( function ( pid ) {
+      var p = V.ports[pid];
+      p.type = kindOf( p );
+      p.col = p.tint||S.colK[p.type]||p.ckc||'';
     } );
     V.edges.forEach( function ( e ) {
       var a = V.ports[e.a];
       var b = V.ports[e.b];
-      var ends = a.tint||b.tint||'';
       var bus = a.kind==='bus' ? a : b;
-      var col = ends;
       e.type = e.cls;
-      // the port decides for a bundle, the net itself for a single signal
-      if( any&&e.cls!=='bus' ) {
-        col = most( Object.keys( e.nets ).map( function ( n ) { return e.box+'|'+n; } ) )||ends;
-      }
       if( e.cls==='bus' ) {
         // the end with an own colour decides when the two ends differ
         e.type = b.kind==='bus'&&S.colK[b.type]&&!S.colK[bus.type] ? b.type : bus.type;
       }
-      e.tint = col;
-      e.col = col||S.colK[e.type]||( e.cls==='clk' ? a.ckc||b.ckc||'' : '' );
+      e.col = e.tint||S.colK[e.type]||( e.cls==='clk' ? a.ckc||b.ckc||'' : '' );
     } );
+  }
+
+  /** Name of a supply or a control signal of the UPF for S.look.s[..].u */
+  function upfName( M, x ) {
+    if( !x.upf ) {
+      return '';
+    }
+    return x.upf+':'+( x.upf==='pwr' ? x.rail : M.U.id( x.sig ) );
+  }
+
+  /** Size that the user has chosen for a block, 0 without one. what: b border
+      in px, t factor of its names, p factor of the texts at its ports. A
+      single block goes before all blocks of its module. */
+  function lookOf( S, n, what ) {
+    var own = S.look.n[n.id]||{};
+    var all = ( n.kind==='inst'&&S.look.m[n.mod] )||{};
+    var v = Number( has( own, what ) ? own[what] : all[what]||0 );
+    if( !v ) {
+      return 0;
+    }
+    return what==='b' ? Math.max( THIN, Math.min( THICK, v ) ) : Math.max( SMALL, Math.min( LARGE, v ) );
+  }
+
+  /** Give blocks, ports and wires the sizes of the view state. */
+  function looks( M, S, V ) {
+    var L = S.look;
+    var ids = Object.keys( L.s );
+    var extra = {};
+    ids.forEach( function ( id ) {
+      if( L.s[id].u ) {
+        extra[L.s[id].u] = L.s[id].z;
+      }
+    } );
+    assign( M, V, ids.filter( function ( id ) { return !!L.s[id].s; } ).map( function ( id ) { return [spread( L.s[id].s ), L.s[id].z]; } ), 'size' );
+    V.order.forEach( function ( id ) {
+      var n = V.nodes[id];
+      var beside = lookOf( S, n, 'p' );
+      n.bw = lookOf( S, n, 'b' );
+      n.tz = lookOf( S, n, 't' )||1;
+      n.ports.forEach( function ( pid ) {
+        var p = V.ports[pid];
+        p.z = extra[upfName( M, p )]||p.size||beside||1;
+      } );
+    } );
+    V.edges.forEach( function ( e ) { e.z = extra[upfName( M, e )]||e.size||1; } );
   }
 
   /** [[path, [nets]], ...] as a list of single nets. */
@@ -1397,6 +1448,57 @@ var RC = ( function () {
       }
     } );
     return out;
+  }
+
+  // ------------------------------------------------------------------------
+  // sizes of borders and texts
+  // ------------------------------------------------------------------------
+  // The layout keeps the room that the drawing needs, so both ask here. Texts
+  // are monospaced; a factor of 1 is 11 px for the name of a block, 10 px at a
+  // port and 9 px on a wire. n.bw: border in px (0: standard), n.tz: factor of
+  // the names, p.z and e.z: factor of the text at a port or on a wire.
+  var WIDTH = 0.605;  // of a character, in parts of its size
+  var BORDER = 1.2;
+  var THIN = 0.2;
+  var THICK = 12;
+  var SMALL = 0.4;
+  var LARGE = 4;
+
+  /** The border that a block has without any setting. */
+  function borderOf( n ) {
+    if( n.kind==='cloud' ) {
+      return 1;
+    }
+    if( n.kind==='psw' ) {
+      return 1.4;
+    }
+    return n.on===1&&( n.kind==='iso'||n.kind==='ret' ) ? 2.4 : BORDER;
+  }
+
+  /** Room that a border thicker than usual takes inside the block. */
+  function inset( n ) {
+    return n.bw ? Math.max( 0, n.bw-BORDER ) : 0;
+  }
+
+  /** Base line of the i-th name at the top of a block, from its upper edge. */
+  function nameLine( n, i ) {
+    return inset( n )+2+( 11+12*i )*( n.tz||1 );
+  }
+
+  /** Lower end of these names. */
+  function nameEnd( n ) {
+    var last = title( n ).length-1;
+    return nameLine( n, last )+2.5*( n.tz||1 );
+  }
+
+  /** Between a wire and the base line of the text above it. */
+  function lift( z ) {
+    return 1+2*z;
+  }
+
+  /** Height of a text above its wire, with this space. */
+  function over( z ) {
+    return lift( z )+9*z;
   }
 
   // ------------------------------------------------------------------------
@@ -1534,20 +1636,6 @@ var RC = ( function () {
     return { cross: Object.keys( seen ).length, straight: flat, bends: bends, len: Math.round( len ) };
   }
 
-  // ------------------------------------------------------------------------
-  // SVG and draw.io
-  // ------------------------------------------------------------------------
-  var COL = { clk: '#12893b', dat: '#1f5fd0', bus: '#1f5fd0', rst: '#1b1d21', sig: '#1b1d21', ctl: '#a21caf', pwr: '#d0312d', gnd: '#57606a' };
-  var DARK = '#8b929e'; // supply that is switched off
-  var CSS = '.rs text{font-family:"JetBrains Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace;font-size:10px;fill:#1b1d21}'
-   +'.rs .t1{font-size:11px;font-weight:700}.rs .t2{fill:#5a606b}'
-   +'.rs .box{fill:#fff;stroke:#1b1d21;stroke-width:1.2}.rs .lv1{fill:#f6f7f9}.rs .lv0{fill:#fff}'
-   +'.rs .bb{fill:#dfe2e8}.rs .unk{stroke-dasharray:5 3}.rs .cloud{fill:#fbfbfc;stroke:#7a808c;stroke-dasharray:3 2}'
-   +'.rs .w{fill:none;stroke-width:1.2}.rs .bus{stroke-width:3}.rs .hit{fill:none;stroke:transparent;stroke-width:10}'
-   +'.rs .nl{font-size:9px}.rs .nc{opacity:.45}'
-   +'.rs .cell{fill:#fdf6ff;stroke:#a21caf;stroke-width:1.2}.rs .act{fill:#f3c6fb;stroke-width:2.4}.rs .psw{fill:#fff5f5;stroke:#d0312d;stroke-width:1.4}.rs .dead{fill:url(#hatch);stroke:#8b929e}.rs .dark text{fill:#5a606b}'
-   +'.rs .pwr{stroke-width:2.6}.rs .cut{stroke-dasharray:7 4}.rs .none{stroke-dasharray:3 4}.rs .hot{stroke-width:2.4}.rs .pd{stroke:none}';
-
   function esc( s ) {
     return String( s ).replace( /&/g, '&amp;' ).replace( /</g, '&lt;' ).replace( />/g, '&gt;' ).replace( /"/g, '&quot;' );
   }
@@ -1556,268 +1644,10 @@ var RC = ( function () {
     return Math.round( v*10 )/10;
   }
 
-  function pointsLeft( p, g ) {
-    return ( p.d==='i' )!==( g.side==='W' );
-  }
-
-  /** Inputs of logic symbols have no mark and no name, but a small arrow. */
-  function arrows( V, G ) {
-    var seen = {};
-    var out = [];
-    V.edges.forEach( function ( e ) {
-      var p = V.ports[e.b];
-      var g = G.p[e.b];
-      var k = p.kind==='pin' ? V.nodes[p.node].kind : '';
-      var logic = k!==''&&k!=='reg';
-      var big = e.cls==='bus'||e.upf==='pwr';
-      var arrow = logic&&g&&!seen[e.b];
-      if( arrow ) {
-        seen[e.b] = 1;
-        out.push( { x: g.x+( g.side==='W' ? g.w : 0 ), y: g.y+g.h/2, w: ( g.side==='W' ? -1 : 1 )*( big ? 9 : 6 ), h: big ? 10 : 6, col: e.pw==='off' ? DARK : e.col||COL[e.cls] } );
-      }
-    } );
-    return out;
-  }
-
-  function depthOf( V, n ) {
-    var d = 0;
-    while( n.parent ) {
-      d += 1;
-      n = V.nodes[n.parent];
-    }
-    return d;
-  }
-
-  /** A mark points into the block for an input, out of it for an output. */
-  function portShape( p, g ) {
-    var x = g.x;
-    var y = g.y;
-    var w = g.w;
-    var h = g.h;
-    if( p.d!=='io'&&pointsLeft( p, g ) ) {
-      return 'M'+num( x+w )+','+num( y )+'h'+-w/2+'l'+-w/2+','+h/2+'l'+w/2+','+h/2+'h'+w/2+'z';
-    }
-    if( p.d==='io' ) {
-      return 'M'+num( x )+','+num( y+h/2 )+'l'+w/2+','+-h/2+'l'+w/2+','+h/2+'l'+-w/2+','+h/2+'z';
-    }
-    return 'M'+num( x )+','+num( y )+'h'+w/2+'l'+w/2+','+h/2+'l'+-w/2+','+h/2+'h'+-w/2+'z';
-  }
-
-  /** Classes of a wire: thick for interfaces and supplies, dashed when its
-      timing is not checked or when it carries no power. */
-  function wireClass( e ) {
-    return ( e.cls==='bus' ? ' bus' : '' )+( e.upf==='pwr' ? ' pwr' : '' )+( e.pw==='off' ? ' none' : '' )+( e.cut ? ' cut' : '' )+( e.on===1 ? ' hot' : '' );
-  }
-
-  /** Names of supplies at their source. They depend on the power state, while
-      the place of the text does not. */
-  function supplies( V ) {
-    var out = {};
-    V.edges.forEach( function ( e ) {
-      if( e.label&&e.room ) {
-        out[e.a] = e.label;
-      }
-    } );
-    return out;
-  }
-
-  function svgBody( V, G ) {
-    var a = [];
-    var b = [];
-    var c = [];
-    var said = supplies( V );
-    if( V.pw ) {
-      // blocks without power are hatched
-      a.push( '<defs><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#eceef1"/><path d="M0,0V7" stroke="#c3c8d0" stroke-width="3"/></pattern></defs>' );
-    }
-    V.order.forEach( function ( id ) {
-      var n = V.nodes[id];
-      var g = G.n[id];
-      var t = title( n );
-      var cl = 'box';
-      var rx = 0;
-      var ck;
-      var x;
-      var out = [];
-      if( n.open&&!n.semi ) {
-        cl += ' lv'+depthOf( V, n )%2;
-      } else if( n.bb ) {
-        cl += ' bb';
-      }
-      if( n.unk ) {
-        cl += ' unk';
-      }
-      if( n.kind==='comb' ) {
-        rx = 9;
-      }
-      if( n.kind==='cloud' ) {
-        rx = 13;
-        cl = 'cloud';
-      }
-      if( n.kind==='iso'||n.kind==='ret' ) {
-        rx = 4;
-        cl = 'box cell'+( n.on===1 ? ' act' : '' );
-      }
-      if( n.kind==='psw' ) {
-        rx = 4;
-        cl = 'box psw'+( n.on==='off' ? ' dead' : '' );
-      }
-      if( n.pw==='off' ) {
-        cl += ' dead';
-      }
-      out.push( '<g class="nd'+( n.pw==='off' ? ' dark' : '' )+'" data-n="'+esc( id )+'"><rect class="'+cl+'" x="'+num( g.x )+'" y="'+num( g.y )+'" width="'+num( g.w )+'" height="'+num( g.h )+'" rx="'+rx+'"/>' );
-      if( n.kind==='inst' ) {
-        if( n.pd ) {
-          // the domain is a coloured edge and a label behind the module name
-          x = g.x+7+( t[1].length-domText( n ).length )*CH;
-          out.push( '<rect class="pd" x="'+num( g.x+0.6 )+'" y="'+num( g.y+0.6 )+'" width="'+num( g.w-1.2 )+'" height="3.6" fill="'+n.pdc+'"/><rect class="pd" x="'+num( x-2.5 )+'" y="'+num( g.y+16 )+'" width="'+num( domText( n ).length*CH+5 )+'" height="12" rx="2" fill="'+( n.pw==='off' ? '#d5d9df' : n.pdc )+'"/>' );
-        }
-        out.push( '<text class="t1" x="'+num( g.x+7 )+'" y="'+num( g.y+13+( n.pd ? 1 : 0 ) )+'">'+esc( t[0] )+'</text>' );
-        if( t[1] ) {
-          out.push( '<text class="t2" x="'+num( g.x+7 )+'" y="'+num( g.y+25 )+'">'+( n.pd ? esc( t[1].slice( 0, -domText( n ).length ) )+'<tspan style="fill:#1b1d21" x="'+num( x )+'">'+esc( domText( n ) )+'</tspan>' : esc( t[1] ) )+'</text>' );
-        }
-        if( n.bb ) {
-          out.push( '<text class="t2" text-anchor="end" x="'+num( g.x+g.w-6 )+'" y="'+num( g.y+13 )+'">BB</text>' );
-        } else if( id!==V.root&&n.can ) {
-          out.push( '<g class="tg" data-tg="'+esc( id )+'"><rect x="'+num( g.x+g.w-20 )+'" y="'+num( g.y+5 )+'" width="14" height="14" fill="#fff" stroke="#5a606b"/><path d="M'+num( g.x+g.w-17 )+','+num( g.y+12 )+'h8'+( n.open&&!n.semi ? '' : 'm-4,-4v8' )+'" stroke="#1b1d21" fill="none"/></g>' );
-        }
-      } else if( n.kind==='reg' ) {
-        out.push( '<text class="t1" x="'+num( g.x+10 )+'" y="'+num( g.y+13 )+'">'+esc( t[0] )+'</text>' );
-        // the clock mark sits on the clock pin
-        ck = G.p[id+'|ck'];
-        if( ck ) {
-          out.push( '<path d="M'+num( g.x )+','+num( ck.y+ck.h/2-4 )+'l7,4l-7,4" fill="none" stroke="'+COL.clk+'"/>' );
-        }
-        if( n.ret ) {
-          // retained while the power is off
-          out.push( '<rect x="'+num( g.x+g.w-13 )+'" y="'+num( g.y-5 )+'" width="17" height="11" rx="2" fill="'+COL.ctl+'"/><text x="'+num( g.x+g.w-4.5 )+'" y="'+num( g.y+3.5 )+'" text-anchor="middle" style="fill:#fff;font-size:8px">RET</text>' );
-        }
-      } else {
-        t.forEach( function ( s, i ) {
-          out.push( '<text class="'+( i||n.kind==='comb'||n.kind==='cloud' ? 't2' : 't1' )+'" text-anchor="middle" x="'+num( g.x+g.w/2 )+'" y="'+num( g.y+g.h/2+4+( i-( t.length-1 )/2 )*11 )+'">'+esc( s )+'</text>' );
-        } );
-      }
-      out.push( '</g>' );
-      a.push( out.join( '' ) );
-      n.ports.forEach( function ( pid ) {
-        var p = V.ports[pid];
-        var q = G.p[pid];
-        var west = q.side==='W';
-        var col = p.pw==='off' ? DARK : p.col||COL[p.cls];
-        var tx;
-        var up;
-        if( p.kind==='pin' ) {
-          return;
-        }
-        tx = west ? q.x+q.w+3 : q.x-3;
-        up = n.open ? -3 : 3.5;
-        c.push( '<g class="pt'+( p.nc ? ' nc' : '' )+'" data-p="'+esc( pid )+'"><path d="'+portShape( p, q )+'" fill="'+( p.nc ? '#fff' : col )+'" stroke="'+col+'"/>'
-         +( p.text ? '<text x="'+num( tx )+'" y="'+num( q.y+q.h/2+up )+'"'+( west ? '' : ' text-anchor="end"' )+( p.cls==='clk' ? ' style="fill:'+col+'"' : '' )+'>'+esc( p.text )+'</text>' : '' )
-         +'<rect x="'+num( west ? q.x-6 : q.x-6-p.text.length*CH )+'" y="'+num( q.y-4 )+'" width="'+num( p.text.length*CH+20 )+'" height="16" fill="transparent"/></g>' );
-      } );
-    } );
-    V.edges.forEach( function ( e ) {
-      var g = G.e[e.id];
-      var col = e.col||COL[e.cls];
-      var d;
-      if( !g ) {
-        return;
-      }
-      d = g.pts.map( function ( pts ) {
-        return 'M'+pts.map( function ( q ) { return num( q[0] )+','+num( q[1] ); } ).join( 'L' );
-      } ).join( '' );
-      if( e.pw==='off' ) {
-        col = DARK;
-      }
-      b.push( '<g class="ed" data-e="'+e.id+'"><path class="hit" d="'+d+'"/><path class="w'+wireClass( e )+'" d="'+d+'" stroke="'+col+'"/>'
-       +g.dots.map( function ( q ) { return '<circle cx="'+num( q[0] )+'" cy="'+num( q[1] )+'" r="'+( e.cls==='bus' ? 4 : ( e.upf==='pwr' ? 3.6 : 2.6 ) )+'" fill="'+col+'"/>'; } ).join( '' )
-       +g.lab.map( function ( l ) { return '<text class="nl" x="'+num( l.x+3 )+'" y="'+num( l.y+9 )+'" style="fill:'+col+'">'+esc( said[e.a]||l.t )+'</text>'; } ).join( '' )+'</g>' );
-    } );
-    arrows( V, G ).forEach( function ( q ) {
-      b.push( '<path class="ar" d="M'+num( q.x )+','+num( q.y )+'l'+q.w+','+-q.h/2+'v'+q.h+'z" fill="'+q.col+'"/>' );
-    } );
-    return { a: a.join( '' ), b: b.join( '' ), c: c.join( '' ) };
-  }
-
-  /** page: { mm: [width, height] } gives the picture that paper size. */
-  function svgFile( V, G, page ) {
-    var s = svgBody( V, G );
-    var w = page&&page.mm ? page.mm[0]+'mm' : Math.ceil( G.w );
-    var h = page&&page.mm ? page.mm[1]+'mm' : Math.ceil( G.h );
-    return '<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+Math.ceil( G.w )+' '+Math.ceil( G.h )+'"><style>'+CSS+'</style><rect width="100%" height="100%" fill="#fff"/><g class="rs">'+s.a+s.b+s.c+'</g></svg>';
-  }
-
-  /** page: draw one page that has exactly the size of the figure. */
-  function drawio( V, G, name, page ) {
-    var out = [];
-    var n = 2;
-    var said = supplies( V );
-
-    function cell( value, style, x, y, w, h ) {
-      out.push( '<mxCell id="'+n+'" value="'+esc( value )+'" style="'+style+'" vertex="1" parent="1"><mxGeometry x="'+num( x )+'" y="'+num( y )+'" width="'+num( w )+'" height="'+num( h )+'" as="geometry"/></mxCell>' );
-      n += 1;
-    }
-    V.order.forEach( function ( id ) {
-      var nd = V.nodes[id];
-      var g = G.n[id];
-      var extra = nd.kind==='iso'||nd.kind==='ret'||nd.kind==='psw';
-      var fill = nd.bb ? '#dfe2e8' : ( extra ? ( nd.on===1 ? '#f3c6fb' : ( nd.kind==='psw' ? '#fff5f5' : '#fdf6ff' ) ) : '#ffffff' );
-      var round = nd.kind==='comb'||nd.kind==='cloud'||extra ? '1' : '0';
-      var dead = nd.pw==='off'||nd.on==='off';
-      var dash = nd.unk||nd.kind==='cloud'||dead ? 'dashed=1;' : '';
-      var line = nd.kind==='psw' ? COL.pwr : ( extra ? COL.ctl : '#000000' );
-      if( extra ) {
-        // several short lines in the middle of the symbol
-        cell( title( nd ).join( '\n' ), 'rounded=1;arcSize=10;whiteSpace=nowrap;html=0;align=center;verticalAlign=middle;fontSize=9;strokeColor='+( dead ? DARK : line )+';fillColor='+( dead ? '#e5e7eb' : fill )+';'+dash, g.x, g.y, g.w, g.h );
-        return;
-      }
-      cell( title( nd ).join( ' : ' ), 'rounded='+round+';whiteSpace=nowrap;html=0;align=left;verticalAlign=top;spacingLeft=4;fontSize=11;fontStyle=1;strokeColor='+line+';fillColor='+( dead ? '#e5e7eb' : fill )+';'+dash, g.x, g.y, g.w, g.h );
-      if( nd.pd ) {
-        cell( '', 'rounded=0;html=0;strokeColor=none;fillColor='+nd.pdc+';', g.x+1, g.y+1, g.w-2, 4 );
-      }
-    } );
-    V.edges.forEach( function ( e ) {
-      var col = e.pw==='off' ? DARK : e.col||COL[e.cls];
-      var dash = e.cut||e.pw==='off' ? 'dashed=1;' : '';
-      ( G.e[e.id] ? G.e[e.id].pts : [] ).forEach( function ( pts ) {
-        var p0 = pts[0];
-        var p1 = pts[pts.length-1];
-        out.push( '<mxCell id="'+n+'" value="" style="endArrow=none;html=0;rounded=0;strokeColor='+col+';strokeWidth='+( e.cls==='bus' ? 3 : ( e.upf==='pwr' ? 2.5 : 1 ) )+';'+dash+'" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="'+num( p0[0] )+'" y="'+num( p0[1] )+'" as="sourcePoint"/><mxPoint x="'+num( p1[0] )+'" y="'+num( p1[1] )+'" as="targetPoint"/><Array as="points">'
-         +pts.slice( 1, -1 ).map( function ( q ) { return '<mxPoint x="'+num( q[0] )+'" y="'+num( q[1] )+'"/>'; } ).join( '' )+'</Array></mxGeometry></mxCell>' );
-        n += 1;
-      } );
-      ( G.e[e.id] ? G.e[e.id].dots : [] ).forEach( function ( q ) {
-        cell( '', 'ellipse;html=0;strokeColor=none;fillColor='+col+';', q[0]-3, q[1]-3, 6, 6 );
-      } );
-      ( G.e[e.id] ? G.e[e.id].lab : [] ).forEach( function ( l ) {
-        cell( said[e.a]||l.t, 'text;html=0;align=left;verticalAlign=middle;fontSize=9;fontColor='+col+';', l.x, l.y, l.w, l.h );
-      } );
-    } );
-    arrows( V, G ).forEach( function ( q ) {
-      cell( '', 'triangle;'+( q.w>0 ? 'direction=west;' : '' )+'html=0;strokeColor=none;fillColor='+q.col+';', Math.min( q.x, q.x+q.w ), q.y-q.h/2, Math.abs( q.w ), q.h );
-    } );
-    V.order.forEach( function ( id ) {
-      V.nodes[id].ports.forEach( function ( pid ) {
-        var p = V.ports[pid];
-        var g = G.p[pid];
-        var west = g.side==='W';
-        var tw = p.text ? p.text.length*CH+8 : 0;
-        var col = p.pw==='off' ? DARK : p.col||COL[p.cls];
-        if( p.kind==='pin' ) {
-          return;
-        }
-        cell( '', ( p.d==='io' ? 'rhombus' : 'triangle'+( pointsLeft( p, g ) ? ';direction=west' : '' ) )+';html=0;strokeColor='+col+';fillColor='+( p.nc ? '#ffffff' : col )+';', g.x, g.y, g.w, g.h );
-        if( p.text ) {
-          cell( p.text, 'text;html=0;fontSize=10;fontFamily=Courier New;verticalAlign=middle;align='+( west ? 'left' : 'right' )+';', west ? g.x+g.w : g.x-tw, g.y-4-( V.nodes[id].open ? 6 : 0 ), tw, 16 );
-        }
-      } );
-    } );
-    return '<mxfile host="rtlsch"><diagram name="'+esc( name )+'"><mxGraphModel dx="800" dy="600" grid="0" '+( page ? 'page="1" pageScale="1" pageWidth="'+Math.ceil( G.w )+'" pageHeight="'+Math.ceil( G.h )+'"' : 'page="0"' )+'><root><mxCell id="0"/><mxCell id="1" parent="0"/>'+out.join( '' )+'</root></mxGraphModel></diagram></mxfile>';
-  }
-
   return {
-    Model: Model, domText: domText, cellText: cellText, cols: cols, room: room, defaults: defaults, build: build, texts: texts, title: title, score: score, svgBody: svgBody, svgFile: svgFile
-   ,drawio: drawio, CSS: CSS, COL: COL, pkey: pkey, isBB: isBB, regShown: regShown, expandable: expandable, ends: ends, pairs: pairs, head: head, links: links, guess: guess, bind: bind, alive: alive, prefix: prefix, kinds: kinds, signals: signals, spread: spread, HANDS: HANDS, bits: bits, esc: esc, has: has, group: group, sigTable: sigTable, PROTO: PROTO, FAMILY: FAMILY
+    Model: Model, domText: domText, cellText: cellText, cols: cols, room: room, defaults: defaults, build: build, texts: texts, title: title, score: score, num: num
+   ,WIDTH: WIDTH, BORDER: BORDER, THIN: THIN, THICK: THICK, SMALL: SMALL, LARGE: LARGE, inset: inset, borderOf: borderOf, nameLine: nameLine, nameEnd: nameEnd, lift: lift, over: over
+   ,lookOf: lookOf, looks: looks, upfName: upfName, pkey: pkey, isBB: isBB, regShown: regShown, expandable: expandable, ends: ends, pairs: pairs, head: head, links: links, guess: guess, bind: bind, alive: alive, prefix: prefix, kinds: kinds, signals: signals, spread: spread, HANDS: HANDS, bits: bits, esc: esc, has: has, group: group, sigTable: sigTable, PROTO: PROTO, FAMILY: FAMILY
   };
 }() );
 if( typeof module!=='undefined' ) {

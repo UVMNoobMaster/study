@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /* Layout: wires are as straight as they can be, the figure gets the ratio
    asked for, nothing disappears, and the drawing rules hold - on the sample
-   and on random designs.
+   and on random designs, with and without individual sizes of borders and
+   texts.
    usage: node tests/test_layout.js [last random design] [first one]
    With a first one, only the random designs are done, to share the work. */
 'use strict';
@@ -90,7 +91,18 @@ function sample() {
    ,'constraints': { sdc: true }
    ,'power intent and constraints': { upf: true, sdc: true, sup: 'add', depth: 2, clk: 'line' }
    ,'power intent of one block': { upf: true, root: img, depth: 2, reg: 'all', comb: true }
+   ,'borders and text sizes': { look: sizes() }
+   ,'borders and text sizes at two levels': { depth: 2, look: sizes(), clk: 'line' }
+   ,'borders and text sizes with supplies': { look: sizes(), upf: true, sup: 'add' }
   };
+  /** Sizes for blocks, for all blocks of a module and for signals. */
+  function sizes() {
+    return {
+      n: { 'soc_top': { t: 2 }, 'soc_top/u_noc_ss': { b: 5, t: 1.75 }, 'soc_top/u_pmu': { b: 0.4, t: 0.7, p: 0.8 }, 'soc_top/u_img_ss/u_img_csr': { p: 2 } }
+     ,m: { img_ss: { b: 8, p: 1.5 }, rst_sync: { b: 3, t: 0.5 } }
+     ,s: { l1: { z: 2.5, name: 'irq', s: [[['soc_top'], ['irq_per']]] }, l2: { z: 0.6, name: 'ref', s: [[['soc_top'], ['clk_ref']]] }, l3: { z: 2, name: 'VDD_AON', u: 'pwr:n:soc_top/VDD_AON' } }
+    };
+  }
   // share of the possible straight wires that must be reached
   var goals = { 'depth 1': 0.85, 'depth 2': 0.75, 'depth 3': 0.65, 'bundle made by hand': 0.65, 'clock and reset wires': 0.7 };
   Object.keys( views ).forEach( function ( name ) {
@@ -289,6 +301,27 @@ function random( seed ) {
   return V;
 }
 
+/** Every second design has blocks and wires with sizes of their own: few of
+    them, some, or all. */
+function sized( V, i ) {
+  var R = RL.rng( 7*i+3 );
+  var TEXT = [0.4, 0.5, 0.7, 0.8, 1, 1.1, 1.25, 1.5, 1.8, 2, 2.5, 3, 4];
+  var LINE = [0.2, 0.5, 1.2, 2, 3, 4, 6, 8, 12];
+  var part = [0.15, 0.4, 1][i%3];
+  function some( list ) {
+    return R()<part ? list[Math.floor( R()*list.length )] : 0;
+  }
+  V.order.forEach( function ( id ) {
+    var n = V.nodes[id];
+    var all;
+    n.bw = some( LINE );
+    n.tz = some( TEXT )||1;
+    all = some( TEXT )||1;
+    n.ports.forEach( function ( p ) { V.ports[p].z = some( TEXT )||all; } );
+  } );
+  V.edges.forEach( function ( e ) { e.z = some( TEXT )||1; } );
+}
+
 ( function () {
   var S = { name: true, width: true, hName: {}, hWidth: {}, lay: { gap: 1 } };
   var count = Number( process.argv[2]||300 );
@@ -296,6 +329,9 @@ function random( seed ) {
   var V;
   for( i=FIRST||1; i<=count; i++ ) {
     V = random( i );
+    if( i%2===0 ) {
+      sized( V, i );
+    }
     S.strict = i%4===0 ? 'io' : '';
     verify( V, arrange( V, S, RATIOS[i%RATIOS.length], i, 0.12 ).G, RATIOS[i%RATIOS.length], 'random design '+i, S.strict );
   }

@@ -195,9 +195,10 @@ with sync_playwright() as p:
   settle()
   ok(any("VSS" in q for q in page.evaluate("()=>{const v=rtlsch.get().V;return v.nodes.soc_top.ports.map(p=>v.ports[p].name)}")), "ground on request")
   for kind, mark in (("svg", "<svg"), ("drawio", "<mxfile")):
-    page.locator("#tabs [data-t=view]").click()
+    page.locator("#bOut").click()
+    page.locator("#out [data-ox="+kind+"]").click()
     with page.expect_download() as info:
-      page.locator("#pane [data-x="+kind+"]").click()
+      page.locator("#out [data-os]").click()
     path = os.path.join(TMP, "p."+kind)
     info.value.save_as(path)
     body = "\n".join(lines(path))
@@ -216,7 +217,7 @@ with sync_playwright() as p:
   settle()
   drawn = text("#rs")
   ok("clk_ref ⟨400 MHz⟩" in drawn and "⟨MCP 4⟩" in drawn and "⟨=0 固定⟩" in drawn and "in/out 0.1〜1 ns" in drawn, "clocks, exceptions, constants and delays are written to the ports")
-  same(page.evaluate("()=>document.querySelectorAll('#rs .w.cut').length"), 6, "wires between unrelated clocks are dashed")
+  same(page.evaluate("()=>document.querySelectorAll('#rs .w[stroke-dasharray=\"7 4\"]').length"), 6, "wires between unrelated clocks are dashed")
   ok("タイミングを確認しない線" in text("#leg"), "and explained")
   page.locator('#opts [data-v="delay"]').uncheck()
   settle()

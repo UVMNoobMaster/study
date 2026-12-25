@@ -24,7 +24,7 @@ try:
 except ImportError:
   sys.exit("rtlsch: pyslang is required (Python 3.11 or later): pip install pyslang")
 
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 HERE = os.path.dirname(os.path.abspath(__file__))
 SK = ast.SymbolKind
 EK = ast.ExpressionKind

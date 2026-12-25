@@ -80,7 +80,7 @@ var RL = ( function () {
   // ------------------------------------------------------------------------
   // problem: the children of one opened block, their pins and the nets
   // ------------------------------------------------------------------------
-  function problem( V, id, edges, S ) {
+  function problem( V, id, edges, S, tall ) {
     var node = V.nodes[id];
     var air = S.lay ? S.lay.gap : 1;
     var P = { id: id, items: [], pins: [], nets: [], own: [], of: {}, side: {}, want: {}, links: [], root: id===V.root };
@@ -88,9 +88,14 @@ var RL = ( function () {
 
     function pin( pid, item ) {
       var p = V.ports[pid];
+      var z = p.z||1;
+      var above = V.nodes[p.node].open;
       var o = {
         id: pid, k: P.pins.length, item: item, inp: p.d==='i', nets: [], wired: false, ref: 0
-       ,lab: 0, tw: p.text ? RC.room( p )*CH+6 : 0, mark: p.kind!=='pin'
+       ,lab: 0, tw: p.text ? RC.room( p )*CH*z+6 : 0, mark: p.kind!=='pin'
+        // height of the texts on its wires, and what the text inside a closed
+        // block takes above and below the level of the pin
+       ,over: Math.max( p.text&&above ? RC.over( z ) : 0, tall[pid]||0 ), up: p.text&&!above ? 4.1*z : 0, down: p.text&&!above ? 5.9*z : 0
       };
       P.of[pid] = o.k;
       P.pins.push( o );
@@ -102,10 +107,19 @@ var RL = ( function () {
     P.air = [-8, 0, 16][air];
     P.wide = air>1 ? 8 : 0;
     P.min = Math.ceil( titleWidth( node ) );
-    P.first = RC.title( node ).length>1 ? HEAD+U : HEAD;
+    // the names at the top and a thick border push everything inwards
+    P.pad = Math.ceil( RC.inset( node ) );
+    P.foot = Math.max( 0, grid( P.pad-2 ) );
+    P.low = RC.nameEnd( node );
+    P.head = Math.max( HEAD, grid( P.low+12 ) );
+    P.first = Math.max( HEAD, grid( P.low+17 ) );
     node.kids.forEach( function ( kid, i ) {
       var n = V.nodes[kid];
-      var it = { id: kid, k: i, open: !!n.open, small: n.kind!=='inst', reg: n.kind==='reg', tw: titleWidth( n ), th: 11*RC.title( n ).length+10, pins: [], vars: null };
+      var pad = RC.inset( n );
+      var it = {
+        id: kid, k: i, open: !!n.open, small: n.kind!=='inst', reg: n.kind==='reg', pins: [], vars: null, pad: pad
+       ,tw: titleWidth( n ), th: 11*RC.title( n ).length*( n.tz||1 )+10+2*pad, low: RC.nameEnd( n ), foot: Math.max( 0, grid( pad-2 ) )
+      };
       it.like = n.kind==='inst' ? n.mod+'|'+n.name.replace( /\d+/g, '#' ) : '';
       it.cell = n.kind==='iso'||n.kind==='psw'||n.kind==='ret';
       // a flip-flop is drawn with D on the left and Q on the right, and
@@ -123,7 +137,7 @@ var RL = ( function () {
       var n = netOf[a.k];
       var apart;
       if( !n ) {
-        n = { k: P.nets.length, a: a, pins: [a], edges: [], bus: 1, lab: '', labE: '', lw: 0 };
+        n = { k: P.nets.length, a: a, pins: [a], edges: [], bus: 1, lab: '', labE: '', lw: 0, lh: 0 };
         netOf[a.k] = n;
         P.nets.push( n );
         a.nets.push( n.k );
@@ -149,7 +163,8 @@ var RL = ( function () {
       if( e.label ) {
         n.lab = e.label;
         n.labE = e.id;
-        n.lw = Math.ceil( Math.max( RC.cols( e.label ), e.room||0 )*CL+6 );
+        n.lw = Math.ceil( Math.max( RC.cols( e.label ), e.room||0 )*CL*( e.z||1 )+6 );
+        n.lh = RC.over( e.z||1 );
         a.lab = n.lw;
       }
       a.wired = true;
@@ -160,7 +175,13 @@ var RL = ( function () {
   }
 
   function titleWidth( n ) {
-    return Math.max.apply( null, RC.title( n, true ).map( function ( s ) { return RC.cols( s )*6.7; } ) )+( n.kind==='inst' ? 44 : 22 );
+    var z = n.tz||1;
+    return Math.max.apply( null, RC.title( n, true ).map( function ( s ) { return RC.cols( s )*6.7*z; } ) )+( n.kind==='inst' ? 44 : 22 )+2*RC.inset( n );
+  }
+
+  /** The next level of the lattice. */
+  function grid( y ) {
+    return U*Math.ceil( y/U );
   }
 
   function slots( first, pitch, count ) {
@@ -662,28 +683,58 @@ var RL = ( function () {
       text[k] += p.lab ? 1 : 0;
     } );
     if( !it.small ) {
-      L.wI[i] = Math.ceil( Math.max( it.tw, wide[0]+wide[1]+22, 90 ) );
-      L.lo[i] = 32+PP*Math.max( many[0], many[1], 1 );
+      L.wI[i] = Math.ceil( Math.max( it.tw, wide[0]+wide[1]+22+2*it.pad, 90 ) );
       L.pitch[i] = [PP, PP];
+      L.lo[i] = Math.max( 32+PP*Math.max( many[0], many[1], 1 ), grid( it.low+4+it.pad ), stackOf( L, it, i, -1 ), stackOf( L, it, i, 1 ) );
       return;
     }
     // a text on a wire needs room up to the wire above
     s = [text[0]&&many[0]>1 ? PP : U, text[1]&&many[1]>1 ? PP : U];
     L.pitch[i] = s;
     L.wI[i] = Math.ceil( Math.max( it.tw, 44 ) );
-    L.lo[i] = Math.max( 32, it.reg ? 0 : U*Math.ceil( it.th/U ), s[0]*( many[0]-1 )+16, s[1]*( many[1]-1 )+16 )+( it.reg ? 16 : 0 );
+    L.lo[i] = Math.max( 32, it.reg ? 0 : grid( it.th ), s[0]*( many[0]-1 )+16, s[1]*( many[1]-1 )+16 )+( it.reg ? 16 : 0 );
     single = it.reg&&many[0]<2&&many[1]<2;
     if( single ) {
       L.lo[i] = 32;
     }
+    L.lo[i] = Math.max( L.lo[i], it.reg ? grid( it.low+4+it.pad ) : 0, stackOf( L, it, i, -1 ), stackOf( L, it, i, 1 ) );
   }
 
-  /** Level of the first port below the upper edge. */
-  function firstOf( it ) {
+  /** Height that the ports of one side need in the order of the RTL. */
+  function stackOf( L, it, i, side ) {
+    var list = it.pins.filter( function ( p ) { return L.east[p.k]===side; } );
+    var y = 0;
+    list.forEach( function ( p, r ) { y = r ? y+pace( list[r-1], p, L.pitch[i][side>0 ? 1 : 0] ) : firstOf( it, p ); } );
+    return list.length ? y+footOf( it, list[list.length-1] ) : 0;
+  }
+
+  /** Level of the first port p below the upper edge. */
+  function firstOf( it, p ) {
+    var least = HEAD;
     if( !it.small ) {
-      return HEAD;
+      return Math.max( least, grid( it.low+5+( p ? p.up : 0 ) ) );
     }
-    return it.reg ? 24 : U;
+    least = it.reg ? Math.max( 24, grid( it.low+8 ) ) : U;
+    // a text on the wire may stand a little higher than the block
+    return Math.max( least, p ? grid( p.over-6 ) : 0 );
+  }
+
+  /** Room below the last port p. */
+  function footOf( it, p ) {
+    return Math.max( U, p.down ? grid( p.down+1+it.pad ) : 0, U+it.foot );
+  }
+
+  /** Distance between a port and the next one below it. */
+  function pace( a, b, pitch ) {
+    return Math.max( pitch, grid( a.down+b.up+4 ), grid( b.over+3 ) );
+  }
+
+  /** The same three for the ports of the opened block itself. */
+  function firstOwn( L, p, side ) {
+    if( side ) {
+      return Math.max( L.P.head, grid( L.P.low+( p ? p.over : 0 ) ) );
+    }
+    return Math.max( L.P.first, grid( L.P.low+5+( p ? p.over : 0 ) ) );
   }
 
   /** Sizes and a first stacking. */
@@ -699,14 +750,15 @@ var RL = ( function () {
   /** Where the blocks would lie without wires: all columns around a common
       centre line. Blocks with a choice stay close to it. */
   function centre( L ) {
-    var tall = ( L.opt.h||0 )-HEAD-FOOT;
+    var head = L.P.head;
+    var tall = ( L.opt.h||0 )-head-FOOT;
     var tot = L.cols.map( function ( list ) {
       var t = 24+L.extra;
       return list.reduce( function ( s, i ) { return s+L.hI[i]+t; }, -t );
     } );
     tall = Math.max.apply( null, tot.concat( [tall] ) );
     L.cols.forEach( function ( list, c ) {
-      var y = HEAD+Math.floor( ( tall-tot[c] )/16 )*U;
+      var y = head+Math.floor( ( tall-tot[c] )/16 )*U;
       list.forEach( function ( i ) {
         L.y0[i] = y;
         y += L.hI[i]+24+L.extra;
@@ -747,7 +799,9 @@ var RL = ( function () {
       L.oW[i] = it.pins.filter( function ( p ) { return L.east[p.k]<0; } );
       L.oE[i] = it.pins.filter( function ( p ) { return L.east[p.k]>0; } );
       [order( L.oW[i] ), order( L.oE[i] )].forEach( function ( list, s ) {
-        list.forEach( function ( p, r ) { L.lv[p.k] = L.yI[i]+firstOf( it )+L.pitch[i][s]*r; } );
+        list.forEach( function ( p, r ) {
+          L.lv[p.k] = r ? L.lv[list[r-1].k]+pace( list[r-1], p, L.pitch[i][s] ) : L.yI[i]+firstOf( it, p );
+        } );
       } );
     } );
     // own ports first by what is outside
@@ -757,9 +811,9 @@ var RL = ( function () {
     } );
     P.own.forEach( function ( p ) { wish[p.k] -= 1e4*( P.want[p.id]||0 ); } );
     L.own.forEach( function ( list ) {
-      var y = HEAD-PP;
-      list.forEach( function ( p ) {
-        y = Math.max( y+PP, Math.round( wish[p.k]/U )*U );
+      var y = L.P.head-PP;
+      list.forEach( function ( p, r ) {
+        y = Math.max( y+( r ? pace( list[r-1], p, PP ) : PP ), Math.round( wish[p.k]/U )*U );
         L.lv[p.k] = y;
       } );
     } );
@@ -773,7 +827,7 @@ var RL = ( function () {
       var r;
       var i;
       if( !list.length ) {
-        return [HEAD];
+        return [L.P.head];
       }
       g.push( L.yI[list[0]]-16 );
       for( r=1; r<list.length; r++ ) {
@@ -1224,7 +1278,7 @@ var RL = ( function () {
     var r = L.path[n.k];
     var d = r.t.length ? U : 0;
     var lead = m.k;
-    n.pins.forEach( function ( p ) { d = Math.max( d, pitchOf( L, p ) ); } );
+    n.pins.forEach( function ( p ) { d = Math.max( d, pace( L.before[p.k], p, pitchOf( L, p ) ) ); } );
     n.pins.forEach( function ( p ) { L.tie[p.k] = d/U; } );
     r.t.forEach( function ( t ) { t.tie = d/U; } );
     // the wire above may follow another one itself
@@ -1251,13 +1305,13 @@ var RL = ( function () {
         L.tie[p.k] = d||L.tie[p.k];
       } );
     }
-    LV.below( L.t, L.b, HEAD/U+2 );
-    pinChain( L, L.own[0], L.t, L.b, L.P.first, PP );
-    pinChain( L, L.own[1], L.t, L.b, HEAD, PP );
+    LV.below( L.t, L.b, L.P.head/U+2 );
+    ownChain( L, 0 );
+    ownChain( L, 1 );
     L.el.forEach( function ( list ) {
       var above = L.t;
       var off = 0;
-      var d = HEAD;
+      var d = L.P.head;
       list.forEach( function ( e, r ) {
         if( r>0 ) {
           d = distance( list[r-1], e, L.extra );
@@ -1280,7 +1334,7 @@ var RL = ( function () {
         }
       } );
       if( list.length ) {
-        LV.below( above, L.b, FOOT/U+off );
+        LV.below( above, L.b, ( FOOT+L.P.foot )/U+off );
       }
     } );
     L.at.forEach( function ( list ) {
@@ -1308,8 +1362,11 @@ var RL = ( function () {
       return;
     }
     LV.below( e.n, e.m, L.lo[e.i]/U );
-    pinChain( L, L.oW[e.i], e.n, e.m, firstOf( it ), L.pitch[e.i][0] );
-    pinChain( L, L.oE[e.i], e.n, e.m, firstOf( it ), L.pitch[e.i][1] );
+    [L.oW[e.i], L.oE[e.i]].forEach( function ( list, s ) {
+      if( list.length ) {
+        pinChain( L, list, e.n, e.m, firstOf( it, list[0] ), L.pitch[e.i][s], footOf( it, list[list.length-1] ) );
+      }
+    } );
     if( it.small ) {
       it.pins.forEach( function ( p ) {
         if( p.wired ) {
@@ -1327,8 +1384,15 @@ var RL = ( function () {
     return a.net<0||b.net<0 ? 16 : U;
   }
 
+  function ownChain( L, side ) {
+    var list = L.own[side];
+    if( list.length ) {
+      pinChain( L, list, L.t, L.b, firstOwn( L, list[0], side ), PP, U+L.P.foot );
+    }
+  }
+
   /** Ports keep their order and pitch; those without a wire come last. */
-  function pinChain( L, list, t, b, first, pitch ) {
+  function pinChain( L, list, t, b, first, pitch, foot ) {
     var above = t;
     var off = 0;
     var d = first;
@@ -1336,6 +1400,7 @@ var RL = ( function () {
     var k;
     while( i<list.length&&list[i].wired ) {
       k = list[i].k;
+      d = i ? pace( list[i-1], list[i], pitch ) : d;
       if( L.tie[k] ) {
         off += L.tie[k];
         L.np[k] = above;
@@ -1347,15 +1412,13 @@ var RL = ( function () {
         above = L.np[k];
         off = 0;
       }
-      d = pitch;
       i += 1;
     }
-    if( i<list.length ) {
-      d += pitch*( list.length-i-1 );
-      LV.below( above, b, d/U+1+off );
-    } else if( i>0 ) {
-      LV.below( above, b, 1+off );
+    d = i ? 0 : d;
+    for( k=Math.max( 1, i ); k<list.length; k++ ) {
+      d += pace( list[k-1], list[k], pitch );
     }
+    LV.below( above, b, ( d+foot )/U+off );
   }
 
   /** The end where the signal comes in pulls at all other ends. Only those on
@@ -1406,19 +1469,23 @@ var RL = ( function () {
           outward( L, e.i, K, 1 );
           return;
         }
-        takePins( L, L.oW[e.i], y, base, e.y+firstOf( L.P.items[e.i] ), L.pitch[e.i][0] );
-        takePins( L, L.oE[e.i], y, base, e.y+firstOf( L.P.items[e.i] ), L.pitch[e.i][1] );
+        takePins( L, L.oW[e.i], y, base, e.y+firstOf( L.P.items[e.i], L.oW[e.i][0] ), L.pitch[e.i][0] );
+        takePins( L, L.oE[e.i], y, base, e.y+firstOf( L.P.items[e.i], L.oE[e.i][0] ), L.pitch[e.i][1] );
       } );
     } );
-    takePins( L, L.own[0], y, base, L.P.first, PP );
-    takePins( L, L.own[1], y, base, HEAD, PP );
+    takePins( L, L.own[0], y, base, firstOwn( L, L.own[0][0], 0 ), PP );
+    takePins( L, L.own[1], y, base, firstOwn( L, L.own[1][0], 1 ), PP );
   }
 
   function takePins( L, list, y, base, first, pitch ) {
-    var at = first-pitch;
+    var at = first;
     var i;
     for( i=0; i<list.length; i++ ) {
-      at = list[i].wired ? ( y[L.np[list[i].k]]+L.no[list[i].k]-base )*U : at+pitch;
+      if( list[i].wired ) {
+        at = ( y[L.np[list[i].k]]+L.no[list[i].k]-base )*U;
+      } else if( i ) {
+        at += pace( list[i-1], list[i], pitch );
+      }
       L.lv[list[i].k] = at;
     }
   }
@@ -1582,6 +1649,7 @@ var RL = ( function () {
       var ok = !it.open&&!it.small&&( w<=L.wI[i]*1.6||w-L.wI[i]<=120 );
       return ok ? w : L.wI[i];
     }
+    x = P.pad;
     L.colX = [];
     L.chX = [];
     L.cols.forEach( function ( list, c ) {
@@ -1594,7 +1662,7 @@ var RL = ( function () {
     for( h=0; h<=L.C; h++ ) {
       x = lane( L, h, x );
     }
-    L.w = Math.max( x, P.min, L.opt.w||0 );
+    L.w = Math.max( x+P.pad, P.min, L.opt.w||0 );
     P.items.forEach( function ( it, i ) { L.xI[i] += L.colX[L.cI[i]]; } );
   }
 
@@ -1607,7 +1675,7 @@ var RL = ( function () {
     if( h===( left ? 0 : L.C ) ) {
       L.own[left ? 0 : 1].forEach( function ( p ) {
         if( p.tw ) {
-          out.push( { y: L.lv[p.k], w: p.tw+( p.lab ? p.lab+4 : 0 ) } );
+          out.push( { y: L.lv[p.k], w: p.tw+( p.lab ? p.lab+4 : 0 ), h: p.over } );
         }
       } );
     }
@@ -1617,7 +1685,7 @@ var RL = ( function () {
         var air = left ? L.colW[c]-L.xI[i]-L.wide[i] : L.xI[i];
         ( left ? L.oE[i] : L.oW[i] ).forEach( function ( p ) {
           if( p.lab ) {
-            out.push( { y: L.lv[p.k], w: p.lab+GL+2-air } );
+            out.push( { y: L.lv[p.k], w: p.lab+GL+2-air, h: p.over } );
           }
         } );
       } );
@@ -1635,7 +1703,7 @@ var RL = ( function () {
     var left = texts( L, h, true );
 
     function cuts( t, s ) {
-      return t.y+2>s.lo&&t.y-13<s.hi;
+      return t.y+2>s.lo&&t.y-t.h-1<s.hi;
     }
     left.forEach( function ( t ) {
       segs.forEach( function ( s ) {
@@ -1656,7 +1724,8 @@ var RL = ( function () {
         }
       } );
       left.forEach( function ( q ) {
-        if( Math.abs( q.y-t.y )<14 ) {
+        var beside = q.y-q.h<t.y+2&&t.y-t.h<q.y+2;
+        if( beside ) {
           to = Math.max( to, from+q.w+t.w+6 );
         }
       } );
@@ -1823,9 +1892,9 @@ var RL = ( function () {
     } );
     if( n.lw ) {
       // beside the port, or beside the name of an own port
-      src = n.a.item<0 ? n.a.tw : 1;
+      src = n.a.item<0 ? n.a.tw+L.P.pad : 1;
       src = isA( L, n.a ) ? src : -src-n.lw;
-      G.e[n.labE].lab.push( { t: n.lab, x: ox+pinX( L, n.a )+src, y: oy+L.lv[n.a.k]-12, w: n.lw, h: 12 } );
+      G.e[n.labE].lab.push( { t: n.lab, x: ox+pinX( L, n.a )+src, y: oy+L.lv[n.a.k]-n.lh, w: n.lw, h: n.lh } );
     }
   }
 
@@ -2332,11 +2401,18 @@ var RL = ( function () {
   function prepare( V, S ) {
     var box = {};
     var at = {};
+    var tall = {};
     var list;
     RC.texts( V, S );
-    V.edges.forEach( function ( e ) { ( box[e.box] = box[e.box]||[] ).push( e ); } );
+    V.edges.forEach( function ( e ) {
+      ( box[e.box] = box[e.box]||[] ).push( e );
+      // a text stands on the wire beside the port where the wire starts
+      if( e.label ) {
+        tall[e.a] = Math.max( tall[e.a]||0, RC.over( e.z||1 ) );
+      }
+    } );
     list = V.order.filter( function ( id ) { return V.nodes[id].open; } ).reverse().map( function ( id ) {
-      at[id] = problem( V, id, box[id]||[], S );
+      at[id] = problem( V, id, box[id]||[], S, tall );
       return at[id];
     } );
     list.forEach( function ( P ) {

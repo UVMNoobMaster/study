@@ -126,6 +126,94 @@
   },
   "paint": {},
   "wire": {},
+  "look": {
+   "n": {
+    "soc_top/u_noc_ss": {
+     "b": 4,
+     "t": 1.75
+    },
+    "soc_top/u_img_ss": {
+     "b": 2.5,
+     "t": 1.5
+    },
+    "soc_top/u_clk_rst_gen": {
+     "b": 0.5,
+     "t": 0.8,
+     "p": 0.8
+    },
+    "soc_top/u_pmu": {
+     "b": 0.5,
+     "t": 0.8,
+     "p": 0.8
+    }
+   },
+   "m": {},
+   "s": {
+    "l1": {
+     "z": 1.5,
+     "s": [
+      [
+       [
+        "soc_top",
+        "u_noc_ss"
+       ],
+       [
+        "dma_wa_vld",
+        "dma_wa_rdy",
+        "dma_wa_adr",
+        "dma_wa_len",
+        "dma_wd_vld",
+        "dma_wd_rdy",
+        "dma_wd_dat",
+        "dma_wd_stb",
+        "dma_wd_lst",
+        "dma_wr_vld",
+        "dma_wr_rdy",
+        "dma_wr_rsp",
+        "dma_ra_vld",
+        "dma_ra_rdy",
+        "dma_ra_adr",
+        "dma_ra_len",
+        "dma_rd_vld",
+        "dma_rd_rdy",
+        "dma_rd_dat",
+        "dma_rd_rsp",
+        "dma_rd_lst"
+       ]
+      ],
+      [
+       [
+        "soc_top"
+       ],
+       [
+        "dma_wa_vld",
+        "dma_wa_rdy",
+        "dma_wa_adr",
+        "dma_wa_len",
+        "dma_wd_vld",
+        "dma_wd_rdy",
+        "dma_wd_dat",
+        "dma_wd_stb",
+        "dma_wd_lst",
+        "dma_wr_vld",
+        "dma_wr_rdy",
+        "dma_wr_rsp",
+        "dma_ra_vld",
+        "dma_ra_rdy",
+        "dma_ra_adr",
+        "dma_ra_len",
+        "dma_rd_vld",
+        "dma_rd_rdy",
+        "dma_rd_dat",
+        "dma_rd_rsp",
+        "dma_rd_lst"
+       ]
+      ]
+     ],
+     "name": "u_noc_ss.m_axi_dma"
+    }
+   }
+  },
   "lay": {
    "gap": 1
   },

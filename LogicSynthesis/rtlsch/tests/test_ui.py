@@ -55,6 +55,24 @@ with sync_playwright() as p:
     page.locator("#menu button", has_text=text).first.click()
     settle()
 
+  def output(kind, path, *options):
+    """Save the figure through the window for output. options: ("scale", 2)"""
+    page.locator("#bOut").click()
+    page.locator("#out [data-ox="+kind+"]").click()
+    for key, i in options:
+      page.locator('#out [data-oo=%s][data-i="%d"]' % (key, i)).click()
+    with page.expect_download() as info:
+      page.locator("#out [data-os]").click()
+    info.value.save_as(path)
+    page.wait_for_timeout(60)
+    return info.value.suggested_filename
+
+  def view(path):
+    page.locator("#tabs [data-t=view]").click()
+    with page.expect_download() as info:
+      page.locator("#pane [data-x=view]").click()
+    info.value.save_as(path)
+
   settle()
   img = "soc_top/u_img_ss"
   noc = "soc_top/u_noc_ss"
@@ -63,11 +81,12 @@ with sync_playwright() as p:
   ok({"t": "irq[3:0]", "d": "i", "k": "port", "n": "irq"} in pt, "input port with width")
   def marks():
     """Direction, side and drawn arrow (1 right, -1 left) of every port."""
-    return page.evaluate("""()=>{
+    return page.evaluate(r"""()=>{
       const r = rtlsch.get();
       return [...document.querySelectorAll( '.pt' )].map( e => {
         const p = r.V.ports[e.dataset.p];
-        const left = /^M[^h]*h-/.test( e.querySelector( 'path' ).getAttribute( 'd' ) );
+        const x = e.querySelector( 'path' ).getAttribute( 'd' ).match( /[\d.]+(?=,)/g ).map( Number );
+        const left = x[1]<x[0];
         return { d: p.d, side: r.G.p[p.id].side, to: left ? -1 : 1, node: p.node };
       } );
     }""")
@@ -320,11 +339,11 @@ with sync_playwright() as p:
     page.screenshot(path=sys.argv[1]+"/search.png")
   # exports
   for kind, mark in (("svg", "<svg"), ("drawio", "<mxfile"), ("view", "rtlsch-view-1")):
-    page.locator("#tabs [data-t=view]").click()
-    with page.expect_download() as info:
-      page.locator("#pane [data-x="+kind+"]").click()
     path = os.path.join(TMP, "x."+kind)
-    info.value.save_as(path)
+    if( kind=="view" ):
+      view(path)
+    else:
+      output(kind, path)
     text = open(path, encoding="utf-8").read()
     ok(mark in text, "export "+kind)
     if( kind!="view" ):
@@ -340,11 +359,9 @@ with sync_playwright() as p:
   frame("a-land")
   want = figure()
   texts = {}
-  for kind in ("svg", "drawio", "view"):
-    page.locator("#tabs [data-t=view]").click()
-    with page.expect_download() as info:
-      page.locator("#pane [data-x="+kind+"]").click()
-    info.value.save_as(os.path.join(TMP, "f."+kind))
+  view(os.path.join(TMP, "f.view"))
+  for kind in ("svg", "drawio"):
+    output(kind, os.path.join(TMP, "f."+kind))
     texts[kind] = open(os.path.join(TMP, "f."+kind), encoding="utf-8").read()
   ok('width="297mm" height="210mm"' in texts["svg"], "SVG has the paper size")
   ok('pageWidth="%d" pageHeight="%d"' % (want["w"], want["h"]) in texts["drawio"], "draw.io page has the size of the figure")
@@ -574,11 +591,9 @@ with sync_playwright() as p:
   page.wait_for_timeout(80)
   ok(joint()[0]["s"]=="#12893b" and figure()==still, "coloured inside the frame")
   made = {}
-  for kind in ("svg", "drawio", "view"):
-    page.locator("#tabs [data-t=view]").click()
-    with page.expect_download() as info:
-      page.locator("#pane [data-x="+kind+"]").click()
-    info.value.save_as(os.path.join(TMP, "b."+kind))
+  view(os.path.join(TMP, "b.view"))
+  for kind in ("svg", "drawio"):
+    output(kind, os.path.join(TMP, "b."+kind))
     made[kind] = open(os.path.join(TMP, "b."+kind), encoding="utf-8").read()
   ok('class="w bus"' in made["svg"] and made["svg"].count('stroke="#12893b"/>')>=1 and "strokeColor=#12893b;strokeWidth=3" in made["drawio"], "colour and bundle in the saved files")
   page.reload()

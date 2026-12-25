@@ -1,4 +1,4 @@
-# rtlsch: RTL Schematic ビューア 0.5.0
+# rtlsch: RTL Schematic ビューア 0.6.0
 
 RTL と xrun ログのどちらか、または両方から、ブラウザで操作する Schematic (HTML 1 ファイル) を作ります。UPF と SDC も渡すと、電源とタイミング制約を図に重ねて表示します。
 作成した HTML は外部通信をせず、オフラインで開けます。**RTL、UPF、SDC の本文と構造情報が HTML に入る**ため、RTL と同じ扱いで管理してください (RTL の本文は `--no-source` で外せます)。
@@ -11,22 +11,24 @@ flowchart LR
   C -->|slang でエラボレーション| D[接続データと電源制御の状態]
   D --> E[schematic.html]
   E --> F[ブラウザで表示 操作]
-  F --> G[SVG / draw.io / 表示設定 JSON]
+  F --> G[SVG / PNG / JPEG / PDF / draw.io / PowerPoint / Excel / Word]
+  F --> H[表示設定 JSON]
 ```
 
 ![soc_top を 16:9 に収めた図](doc/soc_top.svg)
 
 上図は同梱サンプルを本ツールで描き、DMA の AXI 21 本を手動でまとめて紫にし、16:9 に再配置したものです。編集用は `doc/soc_top.drawio`、端子表は `doc/soc_top_ports.md` です。
 
-### 0.5.0 の変更点
+### 0.6.0 の変更点
 
-- **UPF を図に反映** (3.7): アイソレーション、レベルシフタ、リテンション、パワースイッチと、その制御信号。VDD 端子から各ブロックへの電源の供給も、線で表示します
-- **電源状態** (3.7): UPF の状態表と、RTL の電源制御ステートマシンから状態を抽出し、状態ごとにブロックの ON / OFF を示します
-- **SDC を図に反映** (3.8): クロック、入出力遅延、例外、固定値などを、種類に合わせた形で示します
-- **RTL / UPF / SDC の記述タブ** (3.9): 図の右側に出し入れできます。記述を選ぶと図を、図を選ぶと記述を強調します
-- サンプルに電源制御回路 (`pmu`)、UPF、SDC を追加しました (`doc/pmu.md`)
-- 修正: 0.4.0 では `-y DIR` のフォルダにある全ファイルを読んでいました。必要なモジュールだけを探すようにしました
-- 0.4.0 までに作った HTML には古い画面が入っています。同じコマンドで作り直してください。保存済みの表示設定 (JSON) はそのまま読めます
+- **枠線の太さ** (3.10): 選んだブロックだけ、または同じモジュール全部の枠線を、太くも細くもできます
+- **文字の大きさ** (3.10): 選んだブロックの名前とポート名、選んだ信号の文字だけを、大きくも小さくもできます。大きくした文字が重ならないように、箱と間隔も広がります
+- **図の出力** (3.11): SVG、JPEG、PNG、PDF、draw.io、PowerPoint、Excel、Word で保存できます。draw.io と Office の形式では、ブロック、線、文字をそのまま編集できます
+- 「色」タブを「見た目」に改め、いくつかのブロックや信号をまとめて変えられるようにしました
+- draw.io の出力を作り直しました。ブロックを動かすと、中のポートと、つながる線が付いてきます
+- インタフェースの太い線が、同じポートから出る細い線の下に隠れないようにしました
+- 枠線と文字を変えていない図の配置は、0.5.0 と同じです
+- 0.5.0 までに作った HTML には古い画面が入っています。同じコマンドで作り直してください。保存済みの表示設定 (JSON) はそのまま読めます
 
 ## 1. 準備
 
@@ -76,7 +78,10 @@ python3 dist/rtlsch.py --top soc_top sample/rtl --upf sample/upf/soc_top.upf --s
 | 元に戻す、範囲の調整 | 「元に戻す」「やり直す」(Ctrl+Z / Ctrl+Y)、右クリック →「閉じる」、「初期表示」 |
 | AMBA などをまとめる | 信号名から分かるものは自動。束ねたポートを右クリック →「まとめ表示をやめて n 本に展開」で 1 本ずつに戻す |
 | 自動でまとまらない信号をまとめる | 「まとめる」→ 候補か図の線を選ぶ → 種類、名前、色を決めて「n 本をまとめる」(3.1) |
-| 信号の色を変える | 種類ごとは「色」、1 本ずつは線かポートを右クリック (3.2) |
+| 信号の色を変える | 種類ごとは「見た目」、1 本ずつは線かポートを右クリック (3.2) |
+| 枠線を太く、細くする | ブロックを右クリック →「枠線の太さ」の − ＋。いくつかをまとめて変えるときは「見た目」(3.10) |
+| 文字を大きく、小さくする | ブロック、ポート、線を右クリック →「文字の大きさ」の − ＋。まとめて変えるときは「見た目」(3.10) |
+| 図をファイルに出力 | 「出力」→ 形式を選ぶ →「保存」(3.11) |
 | クロックとリセットの線 | 「クロック線」「リセット線」で線と名前だけを切り替える (3.3) |
 | FF の表示、非表示 | 「FF」タブのチェック、または `*state*` のような絞り込みで一括指定 |
 | 再配置 | 「再配置」→ 画面 / 16:9 / 4:3 / 1:1 / A判 横・縦 / 任意の比 / 画面上で描いた範囲。図全体をその枠に収める (3.4) |
@@ -87,7 +92,7 @@ python3 dist/rtlsch.py --top soc_top sample/rtl --upf sample/upf/soc_top.upf --s
 | blackbox | 右クリック → このインスタンス / そのモジュール全部 |
 | ビット幅、信号名の非表示 | ポートか線を右クリック。全体の切替は「表示」タブ。個別指定も同タブに並び、× で解除 |
 
-ほかに、検索 (モジュール、FF、ポート)、線を選ぶと階層をまたいで強調、階層ツリーから最上位を変更、分岐の多い信号の名前表示、SVG / draw.io / 表示設定の保存があります。「初期表示」で戻るのは階層、枠、表示の指定で、手動のまとめと色は残ります。
+ほかに、検索 (モジュール、FF、ポート)、線を選ぶと階層をまたいで強調、階層ツリーから最上位を変更、分岐の多い信号の名前表示、表示設定の保存があります。「初期表示」で戻るのは階層、枠、表示の指定で、手動のまとめ、色、枠線、文字の指定は残ります。
 
 標準の色: クロックは緑、データは青、インタフェースは青の太線、リセットと 1bit 信号は黒、分岐は丸印。電源は赤の太線、UPF の制御信号は紫。灰色の箱は blackbox、破線の箱はソースなし、斜線の箱は電源 OFF。
 
@@ -117,13 +122,13 @@ python3 dist/rtlsch.py --top soc_top sample/rtl --upf sample/upf/soc_top.upf --s
 
 | 単位 | 操作 | 付く範囲 |
 |---|---|---|
-| 種類 | 「色」→ いま表示中の種類 (AXI、AXI-Stream、APB、クロック、データなど) ごとに選ぶ | その種類の線とポートすべて |
+| 種類 | 「見た目」→ いま表示中の種類 (AXI、AXI-Stream、APB、クロック、データなど) ごとに選ぶ | その種類の線とポートすべて |
 | 信号 | 線かポートを右クリックして選ぶ | その信号。階層をまたいで同じ信号なら、つながる先にも付く |
 | まとめた信号 | まとめるときに選ぶ。後から右クリックでも変えられる | その束 |
 
 - 用意した 9 色のほか、任意の色を選べます。優先順は、信号 (まとめた信号) → 種類 → 標準です
 - 色を変えても配置は動きません。× で標準の色に戻ります
-- 保存した SVG と draw.io にも同じ色が付きます
+- 出力したファイルにも同じ色が付きます
 
 ### 3.3 クロック線とリセット線
 
@@ -276,6 +281,62 @@ flowchart LR
 - 検索欄は、そのタブの全ファイルから探します
 - `--upf` / `--sdc` を付けずに作った HTML にも、UPF と SDC のファイルを画面へドロップすると読み込めます。ただし RTL の状態は、電源制御と分かる名前のモジュール (`pmu` など) だけが対象になります
 
+### 3.10 枠線の太さと文字の大きさ
+
+![枠線と文字を変えた図](doc/soc_top_look.svg)
+
+NoC と画像処理の枠線と名前を大きく、クロックと電源管理を控えめにし、DMA の AXI の文字を大きくした例です。`sample/soc_top_view.json` に同じ指定が入っています (「表示」タブの「表示設定を読込」で読めます)。
+
+| 対象 | 変えられるもの | 範囲 |
+|---|---|---|
+| ブロック (モジュール、FF、logic、UPF のセル) | 枠線の太さ | 0.2 から 12 px (モジュールの標準は 1.2) |
+| ブロック | 名前の文字、ポート名の文字 | 40 から 400 % |
+| 信号 (ポートか線) | ポート名と信号名の文字 | 40 から 400 % |
+
+- **1 個だけ**: 右クリック (スマートフォンは長押し) して、「枠線の太さ」「文字の大きさ」の − ＋ を押すか、数値を入れます
+- **いくつかをまとめて**: 「見た目」を開き、Shift (または Ctrl) を押しながら選ぶか、「続けて選ぶ」を押してから順に選びます
+- **同じモジュール全部**: 「見た目」で「同じモジュールすべて」に切り替えると、全インスタンスに付きます。後から 1 個だけ変えることもできます
+- 信号の文字は、つながる階層のポートでも同じ大きさになります
+- 優先順は、信号 → ブロック → 同じモジュール → 標準です
+- 太い枠線は内側へ広がります。隣のブロックや線には重なりません
+- 指定した内容は「見た目」に一覧で出ます。名前を押すと図で示し、× で 1 件ずつ、「枠線と文字をすべて標準に戻す」でまとめて戻せます
+
+### 3.11 図の出力
+
+「出力」を押し、形式を選んで「保存」を押します。いま表示中の図全体が出ます。画面の拡大率と、選択中の強調は出ません。
+
+| 形式 | 中身 | 選べること |
+|---|---|---|
+| SVG | 拡大してもぼけない画像 | 背景 (白 / 透明) |
+| PNG | 画像 | 大きさ (1 から 4 倍、96 から 384 dpi)、背景 |
+| JPEG | 画像 | 大きさ |
+| PDF | 線と文字。文字は検索とコピーができる | 用紙 (図の大きさ / A4 / A3) |
+| draw.io | 編集できる図形 | `.drawio`、または画像としても貼れる `.drawio.svg` |
+| PowerPoint | 編集できる図形。画像にもできる | 中身 (図形 / 画像)、スライド (16:9 / 4:3 / A4 / 図の縦横比) |
+| Excel | 同上。原寸でシートに置き、印刷すると 1 ページに収まる | 中身 (図形 / 画像) |
+| Word | 同上 | 中身 (図形 / 画像)、用紙 (A4 / A3 / 図の大きさ) |
+
+```mermaid
+flowchart LR
+  A[表示中の図] --> B[描画データ]
+  B --> C[SVG]
+  B --> D[PDF]
+  B --> E[draw.io]
+  B --> F[PowerPoint / Excel / Word]
+  C --> G[PNG / JPEG]
+  G -->|画像を選んだとき| F
+```
+
+- 画面とすべての形式を同じ描画データから作るので、線の道筋、色、枠線の太さ、文字の内容はどの形式でも同じです
+- **編集できる図形**: ブロックは、名前とポートを含む 1 つのグループです。線は両端がポートに固定されていて、ブロックを動かすと付いてきます
+- draw.io では、インスタンス名とモジュール名を 1 行に並べます。ブロックの幅に入らないときは、その文字だけを小さくします
+- 図の形が用紙やスライドに合わないときは、「図を 16:9 に再配置する」のようなボタンが出ます。押すと、文字が大きく入るように図を並べ直します
+- PDF、PowerPoint、Excel、Word では、保存する前にポート名の文字の大きさ (pt) を表示します。小さすぎるときは警告を出します
+- PNG と JPEG がブラウザの上限を超える大きさになるときは、入る大きさに縮めて保存し、そのことを表示します
+- ファイルはブラウザの中で作ります。外部へは何も送りません
+
+`sample/export/` に、サンプルの図を各形式で保存したものを入れています。
+
 ## 4. 確認した内容
 
 | 試験 | 結果 |
@@ -287,9 +348,13 @@ flowchart LR
 | `tests/test_input.py`: フォルダ、filelist、ログ、両方、パス変更、UPF と SDC、RTL なし、`--view`、`--if-def` | 50 件合格 |
 | `tests/test_bundle.js`: 手動のまとめ、種類の推定、色、階層と別インスタンスへの追従 | 71 件合格。まとめる前後で、図に描いた信号の一覧が一致することを含む |
 | `tests/test_ui.py`: 0.4.0 までの機能を Chromium で要望ごとに操作 | 160 件合格。再配置の前後で、画面上のブロック、ポート、線、文字の一覧が一致することを含む |
-| `tests/test_layout.js`: サンプルと乱数で作った 400 設計を、枠なしと 9 種類の枠で配置 | 1,275 件合格。まっすぐな線の本数が目標以上 (サンプル 1 階層で、理論上まっすぐにできる本数の 85% 以上)、縦横比の誤差 1% 未満、欠落なし、ブロックの重なりなし、線がブロックを横切らない、別の信号の線が重ならない、文字が線やブロックに隠れない |
+| `tests/test_output.js`: 枠線と文字の指定、出力するファイルの中身 | 383 件合格。6 種類の図 (線 621 本) を SVG、PDF、draw.io、PowerPoint、Excel、Word で書き、線の道筋、文字、枠線、線の固定先が図と一致 |
+| `tests/test_output.py`: 枠線、文字、出力の画面を Chromium で操作 | 146 件合格。すべての形式と選択肢で保存し、画像の大きさと解像度、PDF の日本語の検索、Office ファイルの構造を確認 |
+| `tests/test_apps.py`: 出力したファイルをほかのソフトで開き、図と比較 | 103 件合格。LibreOffice 24.2 (PowerPoint、Excel、Word)、draw.io 24.7、Poppler 24.02 (PDF) で開き、6 種類の図のすべての線が図と同じ場所に出た |
+| 公開されているスキーマで検査 | PowerPoint、Excel、Word は ISO/IEC 29500、draw.io は公式スキーマで、エラーなし (検査スクリプトは同梱していない) |
+| `tests/test_layout.js`: サンプルと乱数で作った 400 設計を、枠なしと 9 種類の枠で配置。半分は枠線と文字の大きさも乱数で変更 | 1,335 件合格。まっすぐな線の本数が目標以上 (サンプル 1 階層で、理論上まっすぐにできる本数の 85% 以上)、縦横比の誤差 1% 未満、欠落なし、ブロックの重なりなし、線がブロックを横切らない、別の信号の線が重ならない、文字が線やブロックに隠れない |
 | `tests/test_level.js`: 高さを決める計算を、総当たりの結果と比較 | 422 件合格 |
-| WebKitGTK 2.52.6 (Safari と同じ WebKit 系) で操作 | 再配置、まとめる、色、クロック線、リセット線、UPF、電源状態、SDC、記述タブが動き、スクリプトエラーなし (試験スクリプトは同梱していない) |
+| WebKitGTK 2.52.6 (Safari と同じ WebKit 系) で操作 | 再配置、まとめる、色、枠線、文字、クロック線、リセット線、UPF、電源状態、SDC、記述タブ、全形式の出力が動き、スクリプトエラーなし (試験スクリプトは同梱していない) |
 | サンプル RTL を Verilator 5.020 で実行 | DMA が 459 word をコピーし、受信ストリーム 1,139 beat が欠けずに届いた。アイソレーション、退避、リセット、電源の順序に違反なし (テストベンチは同梱していない) |
 | 公開 RTL: lowRISC Ibex | 39 インスタンス、0.1 秒で抽出。1 から 3 階層を描画、再配置。手書きの UPF と SDC を付けて表示。CPU の制御ステートマシンは 10 状態を 6 秒で抽出 |
 | 公開 RTL: PULP axi の AXI 遮断回路 (axi_isolate) | 2 つのステートマシンの 8 状態を抽出し、Verilator の結果と矛盾なし |
@@ -311,7 +376,12 @@ Yosys との比較に、SystemVerilog interface を使う img_ss 系と、Yosys 
 - 手動のまとめは、モジュールの定義ごとに付きます。同じモジュールの 1 つのインスタンスだけをまとめることはできません
 - まとめた信号の 1 本がブロックの中を通って同じ束の別の信号へ戻る場合、その折り返しは描きません
 - 線が 1,000 本を超えると配置に数秒かかり、まっすぐな線の割合も下がります
-- ブロックを手で動かす機能はありません
+- ブロックを手で動かす機能はありません。手で直すときは、draw.io か PowerPoint に出力してください
+- **実際の PowerPoint、Excel、Word では未確認**です。公開されているスキーマの検査と、LibreOffice で開いた結果で確認しました
+- Office でブロックを動かすと、線の折れ方は Office が決め直します。5 回以上折れる線と、Word で両端が同じ高さか縦に並ぶ折れ線は、ポートに固定していない線で描きます
+- LibreOffice で開くと、折れた線の一部 (Excel ではすべて) は、ポートに固定していない線になります。LibreOffice が別の道筋で描くためです
+- Office の文字は Consolas で書きます。この字体がない環境では、文字の幅が少し変わります
+- PDF の日本語は、文字の形を画像で入れています (検索とコピーはできます)
 - **UPF のセルは、UPF の規則から求めたものです。** 合成や配置配線の後のネットリストとは一致しないことがあります。低電力検証ツール (Conformal Low Power など) の代わりにはなりません
 - `set_isolation` の `-applies_to` を省いたときは、`set_isolation_control` を使う古い書き方なら出力だけ、新しい書き方なら入出力の両方を対象とみなします。`-location fanout` のセルは、分岐の手前に 1 個だけ描きます
 - RTL から状態を抽出できるのは、enum か、`case` の項目に名前 (localparam など) を使ったステートマシンです。数値だけの `case` と、ソフトウェアが書くレジスタで決まる電源は「不明」になります
@@ -340,6 +410,14 @@ Yosys との比較に、SystemVerilog interface を使う img_ss 系と、Yosys 
 | [xrun の `-lps_1801` の使用例 (Cadence Community)](https://community.cadence.com/cadence_technology_forums/f/functional-verification/56942/error-lps_1801-elaboration-e-mtomdu-more-than-one-unit-matches-testbench) | ログから UPF のファイル名を取るオプション | `src/rtlsch.py` parse_log() |
 | [VTR の SDC コマンド](https://docs.verilogtorouting.org/en/v9.0.0/vpr/sdc_commands/)、[STA の制約の解説 (VLSIDA)](https://vlsida.github.io/chip-tutorials/sta-constraints.html)、[SDC の例 (Intel)](https://www.intel.com/content/www/us/en/docs/programmable/683243/25-3/example-circuit-and-conventional-sdc-file.html) | クロック、入出力遅延、例外の意味 | `src/sdc.js` CMD、`sample/sdc/soc_top.sdc` |
 | [コレクションのコマンド (Intel)](https://www.intel.com/content/www/us/en/docs/programmable/683068/18-1/collection-commands.html) | `foreach_in_collection` などの動作 | `src/sdc.js`、`src/tcl.js` |
+| [ECMA-376 (Office Open XML)](https://ecma-international.org/publications-and-standards/standards/ecma-376/) | PowerPoint、Excel、Word のファイルの構造、図形、コネクタ | `src/office.js` |
+| [Word の描画キャンバス (MS-ODRAWXML)](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-odrawxml/20e2341a-dde5-4f5f-b2bb-b676eabe0cae)、[記述例](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-odrawxml/42d8d27f-4406-46d0-8238-3e209656f85f)、[対応していないソフト向けの代わりの画像](https://msdn.microsoft.com/en-us/library/d0bd7eb0-80fe-40e6-8f78-49b88ebe0e15) | Word で線をブロックに固定するための入れ物 | `src/office.js` WORD, docx() |
+| [スライドの大きさ (Microsoft)](https://support.microsoft.com/en-au/powerpoint/change-the-size-of-your-powerpoint-slides)、[Word の用紙の上限 (Microsoft Q&A)](https://learn.microsoft.com/en-us/answers/a/9678554) | 「図の縦横比」「図の大きさ」を選んだときの上限 | `src/export.js` SLIDE, SHEET |
+| [draw.io のファイル形式](https://www.drawio.com/docs/reference/file-format/)、[公式スキーマ](https://github.com/jgraph/drawio-mcp/blob/main/shared/mxfile.xsd) | `.drawio` と `.drawio.svg` の構造、検査 | `src/drawio.js` file(), picture() |
+| [PDF Reference の CIDFont の表](https://www.verypdf.com/document/pdf-format-reference/txtidx0436.htm) | 文字の幅の書き方 | `src/pdf.js` font() |
+| [canvas の説明 (MDN)](https://developer.mozilla.org/en/HTML/Element/canvas)、[Safari の上限の解説](https://pqina.nl/blog/canvas-area-exceeds-the-maximum-limit/) | 画像の大きさの上限と、超えたときの動作 | `src/export.js` canvasOf(), raster() |
+| [CompressionStream (MDN)](https://developer.mozilla.org/docs/Web/API/CompressionStream/CompressionStream) | Office ファイルと PDF の圧縮 | `src/pack.js` deflate() |
+| [DejaVu Fonts のライセンス](https://www.fontsquirrel.com/license/dejavu-sans) | PDF に入れる文字の形と、配布の条件 | `src/font.js`, `tools/make_font.py` |
 
 UPF と SDC の対応範囲は上の公開資料と一般的な使い方に合わせたもので、IEEE 1801 と SDC の仕様書とは 1 項目ずつ照合していません。
 
@@ -348,10 +426,10 @@ UPF と SDC の対応範囲は上の公開資料と一般的な使い方に合�
 | 場所 | 内容 |
 |---|---|
 | `dist/` | 実行に必要な 2 ファイル |
-| `src/` | rtlsch.py (抽出)、core.js (接続、まとめ、出力)、level.js (高さの計算)、layout.js (配置と配線)、tcl.js (Tcl)、find.js (名前の検索)、upf.js、sdc.js、weave.js (図への反映)、link.js (図と記述の対応)、text.js (記述タブ)、panes.js (電源と制約のタブ)、ui.js、viewer.html |
-| `sample/` | サンプル RTL、UPF、SDC、filelist、ログ書式例、作成済み Schematic、DMA をまとめた表示設定 (`soc_top_view.json`)、規則の例 (`legacy_axi_ifdef.json`) |
+| `src/` | rtlsch.py (抽出)、core.js (接続、まとめ、文字の大きさ)、level.js (高さの計算)、layout.js (配置と配線)、tcl.js (Tcl)、find.js (名前の検索)、upf.js、sdc.js、weave.js (図への反映)、link.js (図と記述の対応)、text.js (記述タブ)、panes.js (電源と制約のタブ)、draw.js (描画データと SVG)、drawio.js、pdf.js、font.js (PDF の文字)、office.js (PowerPoint、Excel、Word)、pack.js (ZIP と画像の解像度)、export.js (出力の画面)、look.js (枠線と文字の指定)、ui.js、viewer.html |
+| `sample/` | サンプル RTL、UPF、SDC、filelist、ログ書式例、作成済み Schematic、DMA をまとめて色、枠線、文字を変えた表示設定 (`soc_top_view.json`)、各形式で出力した図 (`export/`)、規則の例 (`legacy_axi_ifdef.json`) |
 | `doc/` | 本書の図 (SVG と draw.io)、端子表、サンプルの DMA と PMU の説明と波形 |
-| `tests/` | 試験。Node.js と `pip install playwright yowasp-yosys` が必要。test_states.py は Verilator 5 も使う |
-| `tools/` | build.py (src から dist を作成)、make_doc.js (doc の図と端子表を作成)、make_waves.py (doc の波形を作成) |
+| `tests/` | 試験。Node.js と `pip install playwright yowasp-yosys` が必要。test_states.py は Verilator 5 も使う。test_apps.py は numpy と Pillow が必要で、LibreOffice、Poppler、draw.io (環境変数 `DRAWIO` に実行ファイルを指定) のうち、あるもので確認する |
+| `tools/` | build.py (src から dist を作成)、make_doc.js (doc の図と端子表を作成)、make_waves.py (doc の波形を作成)、make_sample.py (作成済み Schematic と `sample/export/` を作成)、make_font.py (font.js を作成) |
 
-外部のライブラリは同梱していません。
+外部のライブラリは同梱していません。PDF の文字のために、DejaVu Sans Mono の ASCII と一部の記号だけを `src/font.js` に入れています。著作権表示とライセンス文も同じファイルにあります。

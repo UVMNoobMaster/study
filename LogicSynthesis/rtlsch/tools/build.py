@@ -5,7 +5,7 @@ import shutil
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # every script only uses those before it when the page is loaded
-SCRIPTS = ("core", "level", "layout", "tcl", "find", "upf", "sdc", "weave", "link", "text", "panes", "ui")
+SCRIPTS = ("core", "level", "layout", "tcl", "find", "upf", "sdc", "weave", "link", "text", "panes", "draw", "drawio", "pack", "font", "pdf", "office", "export", "look", "ui")
 
 
 def read(*parts):

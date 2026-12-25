@@ -105,6 +105,7 @@ module.exports = function check( V, G, strict ) {
     var box = G.n[e.box];
     var i;
     var s;
+    var d;
     var inX;
     var inY;
     if( !atPort( e.a, e.box, pts[0] )||!atPort( e.b, e.box, pts[pts.length-1] ) ) {
@@ -123,6 +124,13 @@ module.exports = function check( V, G, strict ) {
       inY = s.y>=box.y&&s.y+s.h<=box.y+box.h;
       if( !inX||!inY ) {
         bad( 'wire leaves its block', e.id );
+      }
+      // a border that is drawn thicker takes its room inside the block
+      d = Math.max( 0, ( V.nodes[e.box].bw||0 )-0.6 )+2;
+      inX = s.flat||( s.x>=box.x+d&&s.x<=box.x+box.w-d );
+      inY = !s.flat||( s.y>=box.y+d&&s.y<=box.y+box.h-d );
+      if( !inX||!inY ) {
+        bad( 'wire on the border', e.id+' / '+e.box );
       }
       through( s );
       ( lines[e.box] = lines[e.box]||[] ).push( s );
@@ -160,10 +168,16 @@ module.exports = function check( V, G, strict ) {
     return a.b===b.b||a.a===b.b||a.b===b.a;
   }
 
-  // 6. texts of wires and outer ports are readable
+  // 6. texts of wires and outer ports are readable. A signal or a block can
+  // have a text size of its own: the texts stand on their wire and grow upwards
   V.edges.forEach( function ( e ) {
+    var level = G.e[e.id].pts[0][0][1];
     G.e[e.id].lab.forEach( function ( q ) {
-      ( texts[e.box] = texts[e.box]||[] ).push( { t: q.t, x: q.x+3, y: q.y+2, w: q.w-6, h: 8 } );
+      var z = e.z||1;
+      if( Math.abs( q.y+q.h-level )>0.6||q.w<RC.cols( q.t )*5.44*z+6 ) {
+        bad( 'text does not fit its wire', q.t );
+      }
+      ( texts[e.box] = texts[e.box]||[] ).push( { t: q.t, x: q.x+3, y: level-2-8*z, w: q.w-6, h: 8*z } );
     } );
   } );
   V.order.forEach( function ( id ) {
@@ -173,9 +187,11 @@ module.exports = function check( V, G, strict ) {
     V.nodes[id].ports.forEach( function ( p ) {
       var q = G.p[p];
       var t = V.ports[p].text;
-      var w = RC.cols( t )*TEXT;
+      var z = V.ports[p].z||1;
+      var w = RC.cols( t )*TEXT*z;
+      var d = 3+Math.max( 0, ( V.nodes[id].bw||0 )-1.2 );
       if( t ) {
-        ( texts[id] = texts[id]||[] ).push( { t: t, x: q.side==='W' ? q.x+q.w+3 : q.x-3-w, y: q.y+q.h/2-11, w: w, h: 8 } );
+        ( texts[id] = texts[id]||[] ).push( { t: t, x: q.side==='W' ? q.x+q.w+d : q.x-d-w, y: q.y+q.h/2-3-8*z, w: w, h: 8*z } );
       }
     } );
   } );
@@ -198,5 +214,61 @@ module.exports = function check( V, G, strict ) {
       } );
     } );
   } );
+  inks();
   return out;
+
+  /** 7. what is really drawn: no two texts touch each other, and no text
+      leaves its block, lies on a border or on a block inside */
+  function inks() {
+    var all = [];
+    var s = RD.scene( V, G );
+    function add( t, b ) {
+      var w = RC.cols( t.s )*0.602*t.size;
+      var q = { t: t.s, x: t.x-t.at*w/2, y: t.y-0.73*t.size, w: w, h: 0.93*t.size, b: b };
+      all.push( q );
+      return q;
+    }
+    s.blocks.forEach( function ( b ) {
+      b.parts.forEach( function ( p ) {
+        // the mark of a kept flip-flop sits on the edge
+        if( p.k==='text'&&p.s!=='RET' ) {
+          within( add( p, b ), b );
+        }
+      } );
+      b.ports.forEach( function ( p ) {
+        if( p.label ) {
+          within( add( p.label, b ), b );
+        }
+      } );
+    } );
+    s.wires.forEach( function ( w ) {
+      if( w.label ) {
+        add( w.label, null );
+      }
+    } );
+    all.sort( function ( a, b ) { return a.y-b.y; } );
+    all.forEach( function ( a, i ) {
+      var k = i+1;
+      while( k<all.length&&all[k].y<a.y+a.h ) {
+        if( meet( a, all[k], -0.3 ) ) {
+          bad( 'texts touch', a.t+' / '+all[k].t );
+        }
+        k += 1;
+      }
+    } );
+    function within( q, b ) {
+      var d = b.box.lw/2;
+      var o = b.box;
+      var inX = q.x>=o.x+d-0.1&&q.x+q.w<=o.x+o.w-d+0.1;
+      var inY = q.y>=o.y+d-0.1&&q.y+q.h<=o.y+o.h-d+0.1;
+      if( !inX||!inY ) {
+        bad( 'text leaves its block', q.t+' / '+b.id );
+      }
+      ( kids[b.id]||[] ).forEach( function ( k ) {
+        if( meet( q, G.n[k], 0 ) ) {
+          bad( 'text lies on a block', q.t+' / '+k );
+        }
+      } );
+    }
+  }
 };
