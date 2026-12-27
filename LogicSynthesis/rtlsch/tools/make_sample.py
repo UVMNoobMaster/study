@@ -2,7 +2,8 @@
 """Make sample/soc_top_schematic.html from the sample RTL, UPF and SDC, and
 save its figure in every format through the page, as a user does it: with the
 stored view, arranged for 16:9. The files are written to sample/export/.
-Make sample/testbench_schematic.html from the sample project, too.
+Make sample/testbench_schematic.html from the sample project, and
+sample/isp_top_stages.html from the sample with stages, too.
 
 usage: pip install playwright && python3 tools/make_sample.py
 """
@@ -30,6 +31,7 @@ def main():
   os.makedirs(out, exist_ok=True)
   rtlsch("--top", "soc_top", "sample/rtl", "--upf", "sample/upf/soc_top.upf", "--sdc", "sample/sdc/soc_top.sdc", "-o", PAGE)
   rtlsch("-F", SIM+"bulid/design_rtl.f", "-F", SIM+"bulid/testbench.f", "+UVM_TESTNAME=img_ss__crop", "--upf", SIM+"upf/testbench.upf", "--title", "img_ss testbench", "-o", os.path.join(SAMPLE, "testbench_schematic.html"))
+  rtlsch("sample/flow/rtl", "--flow", "sample/flow/isp_top_flow.tcl", "-o", os.path.join(SAMPLE, "isp_top_stages.html"))
   with sync_playwright() as play:
     browser = play.chromium.launch()
     page = browser.new_page(viewport={"width": 1500, "height": 900})

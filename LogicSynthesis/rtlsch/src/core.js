@@ -460,6 +460,9 @@ var RC = ( function () {
      ,test: '', tlm: true, vif: true, han: true
       // modules that are bound to those of the design
      ,bound: true
+      // stage of the flow ('' the first one, - none), its mode, treatment of
+      // the modules in the figure, RTL of the stage, stage to compare with
+     ,stage: '', mode: '', syn: true, 'var': false, vs: ''
     };
   }
 
@@ -512,6 +515,15 @@ var RC = ( function () {
   // what a component of a testbench is, as a mark in its block. OVR in front:
   // the factory made it instead of another class, !: something to look at
   var TAG = { test: 'TEST', env: 'ENV', agent: 'AGENT', driver: 'DRV', monitor: 'MON', sequencer: 'SQR', vsequencer: 'VSQR', scoreboard: 'SB', subscriber: 'SUB', predictor: 'PRED', fifo: 'FIFO', iface: 'IF' };
+
+  /** Levels that a block shows inside of a parent with n levels, 0 for a
+      closed one. A cell, a macro and what is left out are boxes for the
+      synthesis: they open only when they have been given levels of their own. */
+  function levels( M, S, path, mid, n ) {
+    var id = pkey( path );
+    var r = S.syn&&M.role&&!has( S.ex, id ) ? M.role( S, path, mid ) : null;
+    return has( S.ex, id ) ? S.ex[id] : ( r&&r.k!=='keep' ? 0 : n-1 );
+  }
 
   function isBB( M, S, path, mid ) {
     return !!( M.mod( mid ).bb||S.bbM[M.mod( mid ).name]||S.bbI[pkey( path )] );
@@ -606,6 +618,10 @@ var RC = ( function () {
         node.u = { k: 'bind', o: 'own' };
         node.tag = 'BIND';
       }
+      node.role = S.syn&&M.role ? M.role( S, path, at.mid ) : null;
+      if( node.role ) {
+        node.tag = node.role.tag;
+      }
       node.can = !node.bb&&expandable( mod );
       var clk = {};
       var rst = {};
@@ -660,7 +676,7 @@ var RC = ( function () {
         }
         k = instNode( path, { mid: inst.m, inst: inst }, node.mid, node.id );
         id = k.id;
-        n = has( S.ex, id ) ? S.ex[id] : rem-1;
+        n = levels( M, S, path, inst.m, rem );
         node.kids.push( id );
         sub[i] = k;
         if( n>0&&!k.bb ) {
@@ -1741,7 +1757,7 @@ var RC = ( function () {
   return {
     Model: Model, domText: domText, cellText: cellText, cols: cols, room: room, defaults: defaults, build: build, texts: texts, title: title, score: score, num: num
    ,WIDTH: WIDTH, BORDER: BORDER, THIN: THIN, THICK: THICK, SMALL: SMALL, LARGE: LARGE, inset: inset, borderOf: borderOf, nameLine: nameLine, nameEnd: nameEnd, lift: lift, over: over
-   ,TAG: TAG, isBench: isBench, lookOf: lookOf, looks: looks, upfName: upfName, pkey: pkey, isBB: isBB, regShown: regShown, expandable: expandable, ends: ends, pairs: pairs, head: head, links: links, guess: guess, bind: bind, alive: alive, prefix: prefix, kinds: kinds, signals: signals, spread: spread, HANDS: HANDS, bits: bits, esc: esc, has: has, group: group, sigTable: sigTable, PROTO: PROTO, FAMILY: FAMILY
+   ,TAG: TAG, isBench: isBench, lookOf: lookOf, looks: looks, upfName: upfName, pkey: pkey, levels: levels, isBB: isBB, regShown: regShown, expandable: expandable, ends: ends, pairs: pairs, head: head, links: links, guess: guess, bind: bind, alive: alive, prefix: prefix, kinds: kinds, signals: signals, spread: spread, HANDS: HANDS, bits: bits, esc: esc, has: has, group: group, sigTable: sigTable, PROTO: PROTO, FAMILY: FAMILY
   };
 }() );
 if( typeof module!=='undefined' ) {

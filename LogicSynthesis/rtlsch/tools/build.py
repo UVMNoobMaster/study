@@ -7,7 +7,7 @@ import shutil
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # every script only uses those before it when the page is loaded
-SCRIPTS = ("core", "level", "layout", "tcl", "find", "upf", "sdc", "weave", "link", "text", "panes", "draw", "drawio", "pack", "font", "pdf", "office", "export", "look", "keep", "bench", "ui")
+SCRIPTS = ("core", "level", "layout", "tcl", "find", "upf", "sdc", "weave", "link", "text", "panes", "draw", "drawio", "pack", "font", "pdf", "office", "export", "look", "keep", "bench", "stage", "ui")
 
 
 def read(*parts):
@@ -25,7 +25,7 @@ def main():
   os.makedirs(os.path.join(ROOT, "dist"), exist_ok=True)
   with open(os.path.join(ROOT, "dist", "rtlsch_viewer.html"), "w", encoding="utf-8") as fh:
     fh.write(page)
-  for name in ("rtlsch", "rtlsch.py", "rtlsch_uvm.py"):
+  for name in ("rtlsch", "rtlsch.py", "rtlsch_tcl.py", "rtlsch_flow.py", "rtlsch_uvm.py"):
     shutil.copy(os.path.join(ROOT, "src", name), os.path.join(ROOT, "dist", name))
   print("built dist/rtlsch_viewer.html", len(page))
 

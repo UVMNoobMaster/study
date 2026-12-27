@@ -435,6 +435,10 @@ var RW = ( function () {
         var k = V.nodes[kid];
         var list;
         var split;
+        if( k.role&&k.role.k==='out' ) {
+          // no part of the netlist, so nothing to supply
+          return;
+        }
         if( k.kind==='inst' ) {
           list = needs( k.path );
           list.forEach( function ( q ) { strand( box, take( q.r ), supplyPort( kid, q.r, 'i', padName( q.r, k.path ) ), q.r ); } );

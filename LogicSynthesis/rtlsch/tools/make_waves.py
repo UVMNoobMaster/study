@@ -12,7 +12,7 @@ import re
 import subprocess
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DOCS = ("doc/*.md", "sample/*/design/ip/*/doc/*.md")
+DOCS = ("doc/*.md", "sample/*/doc/*.md", "sample/*/design/ip/*/doc/*.md")
 
 
 def main():

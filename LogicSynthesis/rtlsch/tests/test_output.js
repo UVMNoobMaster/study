@@ -551,9 +551,11 @@ function pdf( name, f ) {
   var N = load.model( B );
   var views = load.views( M, D );
   var benches = load.benches();
-  return Object.keys( views ).concat( Object.keys( benches ) ).reduce( function ( job, name ) {
+  var F = load.flow();
+  var stages = load.stages();
+  return Object.keys( views ).concat( Object.keys( benches ), Object.keys( stages ) ).reduce( function ( job, name ) {
     return job.then( function () {
-      var f = benches[name] ? load.figure( N, B, benches[name], 16/9, 0.2 ) : load.figure( M, D, views[name], name==='limits' ? 0 : 16/9, 0.2 );
+      var f = benches[name] ? load.figure( N, B, benches[name], 16/9, 0.2 ) : ( stages[name] ? load.figure( load.model( F, stages[name] ), F, stages[name], 16/9, 0.2 ) : load.figure( M, D, views[name], name==='limits' ? 0 : 16/9, 0.2 ) );
       same( check( f.V, f.G, f.S.sup==='only' ? 'io' : f.S.strict ), [], name+': drawing rules' );
       svg( name, f );
       drawio( name, f );

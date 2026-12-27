@@ -12,11 +12,23 @@ var D = load.sample();
 var M = load.model( D );
 var B = load.bench();
 var N = load.model( B );
+var F = load.flow();
+var stage = load.stages()['stage open'];
 var views = load.views( M, D );
 
-Object.keys( views ).concat( 'bench' ).reduce( function ( job, name ) {
+function figure( name ) {
+  if( name==='bench' ) {
+    return load.figure( N, B, load.benches()['bench open'], 16/9, 0.2 );
+  }
+  if( name==='stage' ) {
+    return load.figure( load.model( F, stage ), F, stage, 16/9, 0.2 );
+  }
+  return load.figure( M, D, views[name], name==='limits' ? 0 : 16/9, 0.2 );
+}
+
+Object.keys( views ).concat( 'bench', 'stage' ).reduce( function ( job, name ) {
   return job.then( function () {
-    var f = name==='bench' ? load.figure( N, B, load.benches()['bench open'], 16/9, 0.2 ) : load.figure( M, D, views[name], name==='limits' ? 0 : 16/9, 0.2 );
+    var f = figure( name );
     var s = f.s;
     var o = { title: s.name, tool: 'rtlsch', time: new Date( Date.UTC( 2026, 11, 25 ) ), kind: 'shapes', size: [338.667, 190.5] };
     var page = s.w>=s.h ? [297, 210] : [210, 297];

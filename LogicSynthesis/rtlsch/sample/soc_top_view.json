@@ -236,6 +236,11 @@
   "tlm": true,
   "vif": true,
   "han": true,
-  "bound": true
+  "bound": true,
+  "stage": "",
+  "mode": "",
+  "syn": true,
+  "var": false,
+  "vs": ""
  }
 }

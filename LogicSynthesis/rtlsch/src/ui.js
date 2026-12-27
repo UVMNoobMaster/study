@@ -46,12 +46,15 @@
   var saved = { name: '', sure: '' };   // window for saved views
   var shell = null;                     // the page as it was loaded
   var size = { panel: 340, code: 0, part: 0.58 };
+  var readAs = '';                      // what of UPF, SDC and RTL is read now
+  var shelf = {};                       // readings of the stages of a flow
 
   // ---------------------------------------------------------------- layout
   /** The view of the present state. A testbench begins with the chosen test. */
   function viewOf() {
     var was = D.tops[0][1];
     RM.apply( D, S );
+    reread();
     if( D.tops[0][1]!==was ) {
       insts = listInsts();
     }
@@ -1271,6 +1274,12 @@
         out.push( '<b class="dead" style="background:'+RD.GROUND[k][0]+'"></b>'+( k==='iface' ? 'interface' : RM.ORIGIN[k] ) );
       }
     } );
+    // what the synthesis makes of the modules
+    RH.ORDER.forEach( function ( k ) {
+      if( V.order.some( function ( id ) { return !!V.nodes[id].role&&V.nodes[id].role.k===k; } ) ) {
+        out.push( '<b class="dead" style="background:'+RD.GROUND[k][0]+'"></b>'+RH.KIND[k].n );
+      }
+    } );
     // single signals and bundles, as far as they are in the figure
     Object.keys( V.ports ).forEach( function ( k ) { seen[V.ports[k].tint] = 1; } );
     [S.grp, S.paint].forEach( function ( list ) {
@@ -1602,19 +1611,48 @@
     return k==='upf' ? M.U : M.C;
   }
 
+  function gone( k ) {
+    var t = k==='rtl' ? null : RH.stageOf( D, S );
+    return t ? 'この段階 ('+t.n+') では '+NAME[k]+' を読みません' : GONE[k];
+  }
+
+  /** What the reader makes of a set of files of the flow. */
+  function readSet( k, n ) {
+    var key = k+'|'+n+'|'+D.tops[0][1];
+    if( n<0 ) {
+      return null;
+    }
+    if( !has( shelf, key ) ) {
+      shelf[key] = RU.open( k==='upf' ? RU.Power : RS.Times, M, RH.filesOf( D.flow, n ) );
+    }
+    return shelf[key];
+  }
+
+  /** Read UPF and SDC again when the stage or the mode has changed. */
+  function reread() {
+    var now = RH.apply( D, S );
+    if( now!==readAs ) {
+      readAs = now;
+      attach();
+    }
+  }
+
   /** Read UPF and SDC of the design and make the text tabs. */
   function attach() {
     function read( k, Kind ) {
+      var set;
       if( !D[k]||!D[k].length ) {
         return null;
       }
       try {
-        return RU.open( Kind, M, D[k] );
+        set = D.flow ? D.flow.sets.map( function ( q, i ) { return i; } ).filter( function ( i ) { return RH.filesOf( D.flow, i )===D[k]; } )[0] : undefined;
+        return set===undefined ? RU.open( Kind, M, D[k] ) : readSet( k, set );
       } catch( err ) {
         toast( NAME[k]+' を解釈できませんでした: '+err.message );
         return null;
       }
     }
+    M.role = RH.roles( D );
     M.U = read( 'upf', RU.Power );
     M.C = read( 'sdc', RS.Times );
     docs = {};
@@ -1666,7 +1704,7 @@
       var b = $( 'bar' ).querySelector( '[data-doc='+k+']' );
       b.setAttribute( 'aria-pressed', String( seen[k] ) );
       b.classList.toggle( 'none', !docs[k] );
-      b.title = docs[k] ? NAME[k]+' の記述を右側に表示する' : GONE[k];
+      b.title = docs[k] ? NAME[k]+' の記述を右側に表示する' : gone( k );
     } );
     columns();
     list.forEach( function ( k ) { docs[k].wake(); } );
@@ -1688,7 +1726,7 @@
 
   function showDoc( k, on ) {
     if( !docs[k] ) {
-      toast( GONE[k] );
+      toast( gone( k ) );
       return;
     }
     panel( function () {
@@ -1975,7 +2013,7 @@
   function reflect( k, on ) {
     var follow;
     if( on&&!model( k ) ) {
-      toast( GONE[k] );
+      toast( gone( k ) );
       return;
     }
     follow = on&&!small()&&!hidden( 'side' )&&tab!=='info';
@@ -1990,6 +2028,11 @@
     var v;
     if( d.op==='test' ) {
       takeTest( el.value );
+    } else if( d.op==='mode' ) {
+      takeStage( S.stage, el.value );
+    } else if( d.op==='vs' ) {
+      S.vs = el.value;
+      side();
     } else if( d.op==='pw' ) {
       v = el.value.split( ':' );
       setPower( v[0]==='row' ? { t: 'row', tab: Number( v[1] ), row: Number( v[2] ) } : ( v[0]==='fsm' ? { t: 'fsm', at: {} } : null ) );
@@ -2001,7 +2044,7 @@
           s.sup = d.v;
         } else if( d.op==='upc' ) {
           s.upc = el.checked ? 'line' : 'label';
-        } else if( ['gnd', 'tlm', 'vif', 'han', 'bound'].indexOf( d.op )>=0 ) {
+        } else if( ['gnd', 'tlm', 'vif', 'han', 'bound', 'syn', 'var'].indexOf( d.op )>=0 ) {
           s[d.op] = el.checked;
         } else if( d.op==='sdk' ) {
           s.sdk = Object.assign( {}, s.sdk );
@@ -2018,12 +2061,59 @@
     commit( function ( s ) { s.test = name; }, null, true ).then( function () { trail( 'stay' ); } );
   }
 
-  /** Select parts of a testbench by their names, uvm_test_top.env.agent, and
-      open the levels in which they lie. */
+  /** Show another stage of the flow, or another mode of it. A power state
+      stays when the UPF of the stage has it, too. */
+  function takeStage( id, mode ) {
+    var pw = S.pw&&S.pw.t==='row'&&M.U ? S.pw : null;
+    var tab = pw ? M.U.tabs[pw.tab] : null;
+    var row = tab ? tab.rows[pw.row] : null;
+    only( null );
+    commit( function ( s ) {
+      s.stage = id;
+      s.mode = mode;
+      reread();
+      if( row ) {
+        s.pw = null;
+        ( M.U ? M.U.tabs : [] ).forEach( function ( t, i ) {
+          t.rows.forEach( function ( r, j ) { s.pw = t.n===tab.n&&r.n===row.n ? { t: 'row', tab: i, row: j } : s.pw; } );
+        } );
+      } else if( s.pw&&!M.U ) {
+        s.pw = null;
+      }
+    }, whole() ? null : V.root ).then( function () { trail( 'stay' ); } );
+  }
+
+  /** Open a file of the flow, in the present stage if that one reads it. */
+  function openFile( text ) {
+    var k = text.split( ':' )[0];
+    var at = RH.readerOf( D, S, k, Number( text.split( ':' )[1] ) );
+    var t = RH.stageOf( D, S );
+    var m = RH.modeOf( D, S );
+    var here = !!t&&!!at&&at[0]===t.id&&at[1]===m.id;
+    function open() {
+      linkClick( { dataset: { ln: k+':'+at[2]+':1' } } );
+    }
+    if( at&&here ) {
+      open();
+    } else if( at ) {
+      only( null );
+      commit( function ( s ) {
+        s.stage = at[0];
+        s.mode = at[1];
+        s.pw = null;
+      }, whole() ? null : V.root ).then( open );
+    }
+  }
+
+  /** Select parts of a testbench by their names: uvm_test_top.env.agent */
   function showParts( names ) {
-    var list = names.map( function ( n ) { return RM.find( D, n ); } ).filter( Boolean );
+    showList( names.map( function ( n ) { return RM.find( D, n ); } ).filter( Boolean ), names[0] );
+  }
+
+  /** Select blocks, [{ p: path, o: port }], and open the levels in which they lie. */
+  function showList( list, name ) {
     if( !list.length ) {
-      toast( 'この図にはありません: '+names[0] );
+      toast( 'この図にはありません: '+name );
       return;
     }
     if( list.length===1 ) {
@@ -2052,8 +2142,8 @@
   /** Levels that a state shows inside of a block, 0 for a closed one. */
   function levelsOf( s, path ) {
     return path.slice( s.root.length ).reduce( function ( n, name, i ) {
-      var k = path.slice( 0, s.root.length+i+1 ).join( '/' );
-      return n<1 ? 0 : ( has( s.ex, k ) ? s.ex[k] : n-1 );
+      var p = path.slice( 0, s.root.length+i+1 );
+      return n<1 ? 0 : RC.levels( M, s, p, M.at( p ).mid, n );
     }, Math.max( 1, has( s.ex, s.root.join( '/' ) ) ? s.ex[s.root.join( '/' )] : s.depth ) );
   }
 
@@ -2093,7 +2183,7 @@
   /** The bar below the tool bar. A list that is in use keeps the focus. */
   function options() {
     var box = $( 'opts' );
-    var html = RM.bar( D, S )+RP.bar( M, S );
+    var html = RM.bar( D, S )+RH.bar( D, S )+RP.bar( M, S );
     var a = document.activeElement;
     var at = a&&box.contains( a ) ? '[data-op="'+a.dataset.op+'"]'+( a.dataset.m ? '[data-m="'+a.dataset.m+'"]' : '' )+( a.dataset.v ? '[data-v="'+a.dataset.v+'"]' : '' ) : '';
     var el;
@@ -2101,8 +2191,8 @@
     $( 'bSdc' ).setAttribute( 'aria-pressed', String( !!( S.sdc&&M.C ) ) );
     $( 'bUpf' ).classList.toggle( 'none', !M.U );
     $( 'bSdc' ).classList.toggle( 'none', !M.C );
-    $( 'bUpf' ).title = M.U ? '電源ドメイン、アイソレーション、リテンション、電源の供給を図に示す' : GONE.upf;
-    $( 'bSdc' ).title = M.C ? 'クロック、入出力遅延、タイミング例外を図に示す' : GONE.sdc;
+    $( 'bUpf' ).title = M.U ? '電源ドメイン、アイソレーション、リテンション、電源の供給を図に示す' : gone( 'upf' );
+    $( 'bSdc' ).title = M.C ? 'クロック、入出力遅延、タイミング例外を図に示す' : gone( 'sdc' );
     if( box.innerHTML_!==html ) {
       box.innerHTML_ = html;
       box.innerHTML = html;
@@ -2127,6 +2217,10 @@
       reflect( d.on, true );
     } else if( d.um ) {
       showParts( d.um.split( '|' ) );
+    } else if( d.fx ) {
+      openFile( d.fx );
+    } else if( d.rp ) {
+      showList( RH.paths( D, S, d.rp ).map( function ( p ) { return { p: p, o: '' }; } ), '' );
     } else if( d.far ) {
       unfold();
     } else if( d.ln ) {
@@ -2481,7 +2575,7 @@
       } else if( n.kind==='inst' ) {
         inst = M.at( n.path ).inst;
         h = '<h3>'+esc( n.name )+'</h3><p>module <code>'+esc( n.mod )+'</code>'+( n.unk ? ' (ソースなし。方向は接続からの推定)' : '' )+( inst&&inst.b ? ' (bind で追加)' : '' )+'<br><code>'+esc( n.path.join( '.' ) )+'</code></p>';
-        h += '<p class="note">'+( n.unk ? '' : '定義 '+where( mod.loc )+'<br>' )+( inst ? 'インスタンス '+where( inst.loc )+'<br>' : '' )+'子モジュール '+mod.insts.length+' / FF '+mod.regs.length+' / 組合せ '+mod.comb.length+'</p>'+RP.brief( M, V, n )+blockBox()+stated();
+        h += '<p class="note">'+( n.unk ? '' : '定義 '+where( mod.loc )+'<br>' )+( inst ? 'インスタンス '+where( inst.loc )+'<br>' : '' )+'子モジュール '+mod.insts.length+' / FF '+mod.regs.length+' / 組合せ '+mod.comb.length+'</p>'+RH.brief( D, S, n )+RP.brief( M, V, n )+blockBox()+stated();
         if( mod.par.length ) {
           h += '<h3>パラメータ</h3>'+table( ['名前', '値'], mod.par );
         }
@@ -2671,19 +2765,25 @@
     return n ? '<span class="bd">'+n+'</span>' : '';
   }
 
+  /** The same for the stage */
+  function mark2() {
+    var n = RH.checks( D, S, readSet ).length;
+    return n ? '<span class="bd">'+n+'</span>' : '';
+  }
+
   function side() {
-    var tabs = [['info', '詳細'], ['uvm', 'UVM'], ['upf', '電源'], ['sdc', '制約'], ['grp', 'まとめ'], ['col', '見た目'], ['ff', 'FF'], ['view', '表示'], ['data', '設計']].filter( function ( t ) {
-      return ( t[0]!=='upf'||M.U )&&( t[0]!=='sdc'||M.C )&&( t[0]!=='uvm'||D.uvm );
+    var tabs = [['info', '詳細'], ['uvm', 'UVM'], ['flow', '段階'], ['upf', '電源'], ['sdc', '制約'], ['grp', 'まとめ'], ['col', '見た目'], ['ff', 'FF'], ['view', '表示'], ['data', '設計']].filter( function ( t ) {
+      return ( t[0]!=='upf'||M.U )&&( t[0]!=='sdc'||M.C )&&( t[0]!=='uvm'||D.uvm )&&( t[0]!=='flow'||D.flow );
     } );
     var top = $( 'pane' ).scrollTop;
     var same = $( 'pane' ).dataset.t===tab;
     if( !tabs.some( function ( t ) { return t[0]===tab; } ) ) {
       tab = 'info';
     }
-    $( 'tabs' ).innerHTML = tabs.map( function ( t ) { return '<button role="tab" data-t="'+t[0]+'" class="'+( t[0]===tab ? 'sel' : '' )+'" aria-selected="'+( t[0]===tab )+'">'+t[1]+( t[0]==='uvm' ? badge() : '' )+'</button>'; } ).join( '' );
+    $( 'tabs' ).innerHTML = tabs.map( function ( t ) { return '<button role="tab" data-t="'+t[0]+'" class="'+( t[0]===tab ? 'sel' : '' )+'" aria-selected="'+( t[0]===tab )+'">'+t[1]+( t[0]==='uvm' ? badge() : ( t[0]==='flow' ? mark2() : '' ) )+'</button>'; } ).join( '' );
     // on a phone these two leave the upper half of the figure visible
-    $( 'side' ).classList.toggle( 'sheet', tab==='grp'||tab==='col'||tab==='upf'||tab==='sdc'||tab==='uvm' );
-    $( 'pane' ).innerHTML = { info: infoPane, uvm: function () { return RM.pane( D, S, umText, spotOf ); }, grp: bondPane, col: colourPane, ff: ffPane, view: viewPane, data: dataPane, upf: function () { return RP.power( M, S ); }, sdc: function () { return RP.timing( M, S ); } }[tab]();
+    $( 'side' ).classList.toggle( 'sheet', tab==='grp'||tab==='col'||tab==='upf'||tab==='sdc'||tab==='uvm'||tab==='flow' );
+    $( 'pane' ).innerHTML = { info: infoPane, uvm: function () { return RM.pane( D, S, umText, spotOf ); }, flow: function () { return RH.pane( D, S, readSet ); }, grp: bondPane, col: colourPane, ff: ffPane, view: viewPane, data: dataPane, upf: function () { return RP.power( M, S ); }, sdc: function () { return RP.timing( M, S ); } }[tab]();
     if( sel&&sel.t==='s' ) {
       $( 'pane' ).querySelectorAll( '[data-st]' ).forEach( function ( b ) { b.classList.toggle( 'cur', b.dataset.st===sel.src+':'+sel.ids.join( ',' ) ); } );
     }
@@ -2699,11 +2799,13 @@
   function tree() {
     function row( path, mid, inst ) {
       var mod = M.mod( mid );
+      var r = S.syn ? RH.role( D, S, path, mid ) : null;
+      var dot = r ? r.k : ( mod.u&&mod.u.k!=='root' ? ( mod.u.k==='iface' ? 'iface' : mod.u.o ) : '' );
       var key = path.join( '/' );
       var kids = mod.insts;
       var open = has( openT, key ) ? openT[key] : path.length<2;
       var cur = key===S.root.join( '/' ) ? ' cur' : '';
-      return '<li><div class="row"><button class="tw" data-o="'+esc( key )+'" aria-label="開閉">'+( kids.length ? ( open ? '▾' : '▸' ) : '' )+'</button><button class="nm'+cur+'" data-g="'+esc( key )+'" title="最上位として表示">'+( mod.u&&mod.u.k!=='root' ? '<b class="dot" style="background:'+RD.GROUND[mod.u.k==='iface' ? 'iface' : mod.u.o][0]+'"></b>' : '' )+esc( inst )+' <i>'+esc( mod.name===inst ? '' : mod.name )+'</i></button></div>'
+      return '<li><div class="row"><button class="tw" data-o="'+esc( key )+'" aria-label="開閉">'+( kids.length ? ( open ? '▾' : '▸' ) : '' )+'</button><button class="nm'+cur+'" data-g="'+esc( key )+'" title="最上位として表示">'+( dot ? '<b class="dot" style="background:'+RD.GROUND[dot][0]+'"></b>' : '' )+esc( inst )+' <i>'+esc( mod.name===inst ? '' : mod.name )+'</i></button></div>'
        +( open&&kids.length ? '<ul>'+kids.map( function ( i ) { return row( path.concat( [i.n] ), i.m, i.n ); } ).join( '' )+'</ul>' : '' )+'</li>';
     }
     $( 'tree' ).innerHTML = '<ul>'+D.tops.map( function ( t ) { return row( [t[0]], t[1], t[0] ); } ).join( '' )+'</ul>';
@@ -2896,6 +2998,10 @@
         own.forEach( function ( f ) { f.env = RT.folders( f.t ); } );
         // a file that another one reads is no start of its own
         RT.inner( own, /^(load_upf|load_upf_protected|read_upf|read_sdc)$/ ).forEach( function ( i ) { own[i].by = 1; } );
+        if( D.flow ) {
+          RH.drop( D, S, k, own );
+          return;
+        }
         D[k] = own;
         D.late = D.late||{};
         D.late[k] = true;
@@ -2905,6 +3011,7 @@
         return;
       }
       only( null );
+      readAs = RH.apply( D, S );
       attach();
       ['upf', 'sdc'].forEach( function ( k ) {
         var got = files.some( function ( f ) { return kindOfFile( f )===k; } )&&model( k );
@@ -2962,6 +3069,8 @@
     M = new RC.Model( D );
     RM.apply( D, rec ? rec.state : D.view||{} );
     S = rec ? revive( rec.state ) : first();
+    shelf = {};
+    readAs = RH.apply( D, S );
     undo = [];
     redo = [];
     only( null );
@@ -3089,6 +3198,10 @@
 
   /** UPF and SDC that were opened in the page when the view was saved. */
   function takeLate( rec ) {
+    if( D.flow ) {
+      D.flow.late = rec.late&&rec.late.stages ? rec.late.stages : D.flow.late;
+      return;
+    }
     ['upf', 'sdc'].forEach( function ( k ) {
       if( rec.late&&rec.late[k] ) {
         D[k] = rec.late[k];
@@ -3112,6 +3225,7 @@
     if( rec.late ) {
       takeLate( rec );
       attach();
+      readAs = '?';
     }
     settle( rec.ui );
     commit( function () { S = revive( rec.state ); } ).then( function () {
@@ -3188,7 +3302,7 @@
 
   /** The page itself as a file that begins with the present view. */
   function savePage() {
-    var all = Object.assign( {}, D, { view: S, desk: desk() } );
+    var all = Object.assign( {}, D, RH.plain( D ), { view: S, desk: desk() } );
     var name = decodeURIComponent( location.pathname.split( '/' ).pop() ).replace( /(_view)?\.html?$/i, '' )||V.nodes[V.root].mod;
     delete all.late;
     save( name+'_view.html', '<!DOCTYPE html>\n<html lang="ja">\n<head>'+shell.head+'</head>\n<body>\n'+shell.body.map( function ( el ) {
@@ -3478,7 +3592,7 @@
       only( null );
       // bundles, colours and sizes were given with care: they have buttons of
       // their own that take them back
-      commit( function () { S = Object.assign( first(), { grp: S.grp, colK: S.colK, paint: S.paint, look: S.look, test: S.test } ); } );
+      commit( function () { S = Object.assign( first(), { grp: S.grp, colK: S.colK, paint: S.paint, look: S.look, test: S.test, stage: S.stage, mode: S.mode } ); } );
       if( Object.keys( S.grp ).length+Object.keys( S.colK ).length+Object.keys( S.paint ).length+RY.count( S ) ) {
         toast( '手動のまとめと見た目の指定は残しています' );
       }
@@ -3558,9 +3672,11 @@
       }
     } );
     $( 'opts' ).addEventListener( 'click', function ( ev ) {
-      var b = ev.target.closest( 'button[data-op]' );
-      if( b ) {
+      var b = ev.target.closest( 'button' );
+      if( b&&b.dataset.op ) {
         setOption( b.dataset, b );
+      } else if( b&&b.dataset.sg ) {
+        takeStage( b.dataset.sg, S.mode );
       }
     } );
     $( 'opts' ).addEventListener( 'change', function ( ev ) {
@@ -3717,6 +3833,8 @@
         colourClick( t, t.value );
       } else if( t.dataset.lv ) {
         typed( t );
+      } else if( t.dataset.op ) {
+        setOption( t.dataset, t );
       } else if( t.id==='bproto' ) {
         bond.proto = t.value;
         bond.mine.proto = true;

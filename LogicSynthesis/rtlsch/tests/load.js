@@ -10,7 +10,7 @@ var ROOT = path.join( __dirname, '..' );
 var tmp = '';
 var count = 0;
 
-[['RC', 'core'], ['RN', 'level'], ['RL', 'layout'], ['RT', 'tcl'], ['RF', 'find'], ['RU', 'upf'], ['RS', 'sdc'], ['RW', 'weave'], ['RK', 'link'], ['RX', 'text'], ['RP', 'panes'], ['RD', 'draw'], ['RB', 'drawio'], ['RZ', 'pack'], ['RG', 'font'], ['RQ', 'pdf'], ['RO', 'office'], ['RE', 'export'], ['RY', 'look'], ['RV', 'keep'], ['RM', 'bench']].forEach( function ( q ) {
+[['RC', 'core'], ['RN', 'level'], ['RL', 'layout'], ['RT', 'tcl'], ['RF', 'find'], ['RU', 'upf'], ['RS', 'sdc'], ['RW', 'weave'], ['RK', 'link'], ['RX', 'text'], ['RP', 'panes'], ['RD', 'draw'], ['RB', 'drawio'], ['RZ', 'pack'], ['RG', 'font'], ['RQ', 'pdf'], ['RO', 'office'], ['RE', 'export'], ['RY', 'look'], ['RV', 'keep'], ['RM', 'bench'], ['RH', 'stage']].forEach( function ( q ) {
   global[q[0]] = require( path.join( ROOT, 'src', q[1]+'.js' ) );
 } );
 
@@ -44,9 +44,19 @@ exports.bench = function () {
   return exports.extract( ['-F', path.join( dir, 'bulid', 'design_rtl.f' ), '-F', path.join( dir, 'bulid', 'testbench.f' ), '--upf', path.join( dir, 'upf', 'testbench.upf' )] );
 };
 
-/** Model of a design, with UPF and SDC as the page attaches them. */
-exports.model = function ( D ) {
-  var M = new RC.Model( D );
+/** The sample with stages and modes. */
+exports.flow = function () {
+  var dir = path.join( ROOT, 'sample', 'flow' );
+  return exports.extract( [path.join( dir, 'rtl' ), '--flow', path.join( dir, 'isp_top_flow.tcl' )] );
+};
+
+/** Model of a design, with UPF and SDC as the page attaches them. change: view
+    with the stage and the mode */
+exports.model = function ( D, change ) {
+  var M;
+  RH.apply( D, Object.assign( RC.defaults( D ), change ) );
+  M = new RC.Model( D );
+  M.role = RH.roles( D );
   M.U = D.upf ? RU.open( RU.Power, M, D.upf ) : null;
   M.C = D.sdc ? RU.open( RS.Times, M, D.sdc ) : null;
   return M;
@@ -65,6 +75,7 @@ exports.figure = function ( M, D, change, ratio, effort ) {
   var S = Object.assign( RC.defaults( D ), change );
   var V;
   RM.apply( D, S );
+  RH.apply( D, S );
   V = RC.build( M, S );
   var run = RL.search( V, S, ratio, { seed: 1, effort: effort } );
   var r = run.next();
@@ -98,6 +109,17 @@ exports.benches = function () {
    ,'bench open': { depth: 9, ex: {}, clk: 'line', upf: true }
    ,'bench scale': { test: 'img_ss__scale', depth: 4, ex: { '$root/hw_top': 0 }, bound: false }
    ,'bench without wires': { tlm: false, vif: false, han: false, depth: 4, ex: { '$root/hw_top/u_img_ss': 0 } }
+  };
+};
+
+/** Views of the stages: change for exports.model and exports.figure. */
+exports.stages = function () {
+  return {
+    'stage first': {}
+   ,'stage open': { stage: 'dft', mode: 'scan_shift', depth: 9, sdc: true, clk: 'line' }
+   ,'stage power': { stage: 'place', depth: 2, upf: true, sup: 'add' }
+   ,'stage cells': { stage: 'sta', 'var': true, depth: 3, ex: { 'isp_top/u_clk_rst_ctrl/u_gate_filter': 1, 'isp_top/u_isp_core/u_line_buf/g_line[0].u_sram': 1 } }
+   ,'stage none': { stage: '-', depth: 2 }
   };
 };
 

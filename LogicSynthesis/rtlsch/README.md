@@ -1,6 +1,6 @@
-# rtlsch: RTL Schematic ビューア 0.7.0
+# rtlsch: RTL Schematic ビューア 0.8.0
 
-RTL と xrun ログのどちらか、または両方から、ブラウザで操作する Schematic (HTML 1 ファイル) を作ります。UVM テストベンチのソースも渡すと、テストベンチと DUT を 1 つの図にします。UPF と SDC も渡すと、電源とタイミング制約を図に重ねて表示します。
+RTL と xrun ログのどちらか、または両方から、ブラウザで操作する Schematic (HTML 1 ファイル) を作ります。UVM テストベンチのソースも渡すと、テストベンチと DUT を 1 つの図にします。UPF と SDC も渡すと、電源とタイミング制約を図に重ねて表示します。論理合成、DFT、P&R、STA の段階とモードごとに、読む SDC と UPF を分けて入れ、画面で切り替えることもできます。
 作成した HTML は外部通信をせず、オフラインで開けます。**RTL、UVM、UPF、SDC の本文と構造情報が HTML に入る**ため、RTL と同じ扱いで管理してください (RTL と UVM の本文は `--no-source` で外せます)。
 
 ```mermaid
@@ -9,6 +9,7 @@ flowchart LR
   T[UVM テストベンチ] --> C
   B[xrun ログ] -->|ファイル一覧 define incdir top| C
   U[UPF / SDC] --> C
+  W[定義ファイル: 段階とモード、モジュールの扱い] --> C
   C -->|slang でエラボレーション| D[接続データと電源制御の状態]
   C -->|build と connect を解釈| V[コンポーネント TLM virtual interface]
   D --> E[schematic.html]
@@ -22,30 +23,28 @@ flowchart LR
 
 上図は同梱サンプルを本ツールで描き、DMA の AXI 21 本を手動でまとめて紫にし、16:9 に再配置したものです。編集用は `doc/soc_top.drawio`、端子表は `doc/soc_top_ports.md` です。
 
-### 0.7.0 の変更点
+### 0.8.0 の変更点
 
-- **状態の保存と再読み込み** (3.12): 開いた階層、表示と非表示、まとめ、色、並び、位置を、ブラウザの中に自動で保存し、次に開いたときに続きから始めます。名前を付けて何通りも保存でき、ファイルや HTML にも書き出せます
-- **UVM テストベンチ** (3.13): テストベンチと DUT を 1 つの図にします。コンポーネントの階層、TLM 接続、virtual interface、`uvm_config_db`、シーケンスを、シミュレーションをせずにソースから読み取ります
-- **動くサンプルの UVM 環境**: `sample/project/`。Verilator で実行でき、説明は [`verif/project/doc/README.md`](sample/project/verif/project/doc/README.md) にあります
-- **`rtlsch` だけで起動** (2.1): `python3` も `.py` も要りません
-- **使い方の一覧** (2 章): 動作を確かめた書き方を、すべて載せました
-- **PowerPoint、Excel、Word の線** (3.11): カギ線コネクタをやめ、図形に固定しない直線にしました。線もブロックも、1 つずつ自由に動かせます
-- 画面のボタン「パネル」を「制御パネル」に改めました
-- xrun のオプション `-override_timescale` と `-history_file` をコマンドに書くと、`-o` や `-h` と取り違える不具合を直しました
-- 0.6.1 までに作った HTML には古い画面が入っています。同じコマンドで作り直してください。保存済みの表示設定 (JSON) はそのまま読めます
+- **段階とモード** (2.5、3.14): 論理合成、DFT、P&R、STA のどの段階で、どのモードの SDC と UPF を読むかを、定義ファイルに書きます。画面で段階とモードを切り替えると、図、記述、一覧がその内容に変わります
+- **ツールのスクリプトを読む** (2.5): `create_constraint_mode` のある MMMC ファイル、Genus、Innovus、Tempus のスクリプト、Innovus の foundation flow の設定から、モードと SDC の組をそのまま取り込みます
+- **段階ごとの違い** (3.14): どのファイルをどの段階で読むかの表と、前の段階から増えた記述、値の変わった記述、無くなった記述を出します
+- **論理合成での扱い** (3.15): 標準セルになるラッパー、SRAM などのハードマクロ、合成の対象外、別に合成するブロックを、図の色と名札で示します。定義ファイルに書くほか、ライブラリ、RTL の `` `ifdef SYNTHESIS ``、属性からも判断します
+- **ひな形** (2.5): `rtlsch --flow-template` で、段階ごとに読むものを書いた定義ファイルを出します
+- 段階を試すサンプルを足しました: `sample/flow/`、作成済みの HTML は `sample/isp_top_stages.html`
+- 0.7.0 までに作った HTML には古い画面が入っています。段階を使うときは、同じコマンドに `--flow` を足して作り直してください。保存済みの表示設定 (JSON) はそのまま読めます
 
 以前の変更点は [`doc/CHANGES.md`](doc/CHANGES.md) にあります。
 
 ## 1. 準備
 
 - Python 3.11 以降と `pyslang`。確認した版は Python 3.13 と pyslang 12.3.0 です
-- `dist/` の中の 5 つのファイルは、同じフォルダに置いたままにしてください
+- `dist/` の中の 7 つのファイルは、同じフォルダに置いたままにしてください
 
 ```console
 $ python3.11 -m pip install --user pyslang
 $ export PATH=/tools/rtlsch/dist:$PATH       # 展開した場所に合わせる。~/.bashrc に書くと毎回有効になる
 $ rtlsch --version
-rtlsch 0.7.0
+rtlsch 0.8.0
 ```
 
 - システムの Python に入れたくないときは、`dist/` の中に専用の環境を作ります。`rtlsch` は、これがあれば最初に使います
@@ -191,7 +190,81 @@ rtlsch --log sample/xrun_format_example.log --sdc sample/sdc/soc_top.sdc -o out/
 
 `load_upf`、`source`、`read_sdc` で読まれるファイルも一緒に入るので、一番上のファイルだけを渡します。
 
-### 2.5 UVM テストベンチも含める
+### 2.5 段階とモードごとに SDC と UPF を渡す
+
+論理合成、DFT、P&R、STA で読むものが違うときは、**定義ファイル** (Tcl) に「どの段階の、どのモードで、何を読むか」を書いて `--flow` で渡します。画面では、段階とモードをボタンで切り替えます (3.14)。モジュールを論理合成でどう扱うかも、同じファイルに書きます (3.15)。
+
+```sh
+# 定義ファイルを渡す
+rtlsch sample/flow/rtl --flow sample/flow/isp_top_flow.tcl -o out/isp.html
+# 定義ファイルのひな形を作る。段階ごとに読むものの説明が入っている
+rtlsch --flow-template > out/my_flow.tcl
+# Innovus や Tempus の MMMC ファイルだけを渡す。モードごとの SDC に分かれる
+rtlsch sample/flow/rtl --upf sample/flow/upf/isp_top_impl.upf --mmmc sample/flow/innovus/mmmc.tcl -o out/isp.html
+# 定義ファイルを作らずに、コマンドに書く。--stage のあとに書いた --sdc、--upf、--mmmc が、その段階のものになる
+SDC=sample/flow/sdc
+UPF=sample/flow/upf
+rtlsch sample/flow/rtl --upf $UPF/isp_top.upf \
+       --stage syn --sdc $SDC/clocks.sdc --sdc $SDC/func.sdc --sdc $SDC/syn.sdc \
+       --stage sta:func --sdc $SDC/clocks.sdc --sdc $SDC/func.sdc --sdc $SDC/signoff.sdc \
+       --stage sta:scan_shift --sdc $SDC/scan.sdc --sdc $SDC/scan_shift.sdc --sdc $SDC/signoff.sdc \
+       --stage pnr --upf $UPF/isp_top_impl.upf --mmmc sample/flow/innovus/mmmc.tcl -o out/isp.html
+# 定義ファイルに、段階やファイルを足す
+echo 'set_false_path -from [get_ports test_mode]' > out/more.sdc
+rtlsch sample/flow/rtl --flow sample/flow/isp_top_flow.tcl --stage sta:func --sdc out/more.sdc -o out/isp.html
+```
+
+定義ファイルの例 (`sample/flow/isp_top_flow.tcl` を短くしたもの):
+
+```tcl
+# モジュールの扱い
+stdcell prim_clk_gate -cell EX_ICG_X4 -note {クロックゲート}
+macro   sram_1rw_*    -note {メモリコンパイラで作る}
+exclude perf_monitor  -note {シミュレーションと FPGA 評価用}
+library lib/*.lib
+define  SYNTHESIS
+
+# 段階とモード
+stage syn {論理合成} {
+  upf upf/isp_top.upf
+  mode func { sdc sdc/clocks.sdc sdc/io.sdc sdc/exceptions.sdc sdc/func.sdc sdc/syn.sdc }
+}
+stage place {P&R (CTS 前)} {
+  upf    upf/isp_top_impl.upf
+  source innovus/mmmc.tcl
+}
+```
+
+| 書き方 | 内容 |
+|---|---|
+| `stage 名前 ?表示名? { ... }` | 段階。書いた順に画面に並ぶ。同じ名前をもう一度書くと、続きになる |
+| `mode 名前 ?表示名? { ... }` | 段階の中のモード。段階の外に `mode 名前 表示名` と書くと、全段階の表示名になる |
+| `sdc ファイル ...`、`sdc -mode モード ファイル ...` | 読む SDC。読む順に書く。モードの中、段階の中 (その段階の全モード)、外 (全段階) に書ける |
+| `upf ファイル ...` | 読む UPF。段階の中か、外 (全段階) に書く。`load_upf` で読まれるものは書かなくてよい |
+| `define マクロ ...` | RTL を読むときのマクロ。段階の中か、外 (全段階) に書く |
+| `source ファイル` | ツールのスクリプトや、別の定義ファイルを読む |
+| `tool 名前`、`note 説明` | 画面に出す説明 |
+| `stdcell`、`macro`、`exclude`、`blackbox`、`keep`、`library` | モジュールの扱い (3.15) |
+
+- 相対パスは、書いてあるファイルのフォルダから数えます。`*` と `?`、`$変数`、`foreach`、`proc`、`[file dirname [info script]]` も使えます
+- ファイルが無いとき、知らないコマンドがあるときは、行番号を付けて警告し、残りを読みます
+- `source` で読むスクリプト、`--mmmc` で渡すファイルの中では、次のコマンドから SDC、UPF、マクロ、ライブラリを拾い、ほかは読み飛ばします: `create_constraint_mode`、`update_constraint_mode`、`create_analysis_view`、`set_analysis_view`、`init_design`、`create_mode`、`current_mode`、`set_mode`、`create_scenario`、`current_scenario`、`read_sdc`、`read_power_intent`、`read_upf`、`load_upf`、`read_hdl`、`analyze`、`create_library_set`、`read_libs`、`set_dont_touch`、`read_mmmc`、`read_view_definition`、`source`
+- Innovus の foundation flow の `setup.tcl` も `source` で読めます。`vars(モード,pre_cts_sdc)` と `vars(モード,post_cts_sdc)` を、段階が CTS の前か後かで使い分けます
+- 変数をほかのスクリプトで決めている MMMC ファイルは、先に `set` で値を書くか、そのスクリプトを `source` してから読みます (例 `stage place { set sdc sdc/top.sdc; source innovus/mmmc.tcl }`)。値の無い変数は警告に出ます
+
+**どの段階で何を読むか** (ひな形の考え方):
+
+| 段階 | SDC | UPF | モード |
+|---|---|---|---|
+| 論理合成 | クロック、入出力遅延、例外。クロックは理想とし、ツリーの遅延とスキューは `set_clock_latency` と `set_clock_uncertainty` で見込む。合成だけの余裕を足すこともある | 電源ドメイン、アイソレーション、リテンション。電源の端子とネットまで書いたものを、ここから読む流れもある | 通常動作 |
+| DFT 挿入 | 論理合成のものに、スキャンシフトとスキャンキャプチャが加わる。テストのクロックと、`set_case_analysis` による固定値 | 論理合成と同じ | 通常動作とテスト |
+| P&R (CTS 前) | クロックは理想のまま。見込みの値だけを P&R 用に変える | 電源の端子、ネット、スイッチまで書いたもの | 通常動作が中心。必要ならスキャンも加える |
+| P&R (CTS 後) | `set_propagated_clock`。`set_clock_uncertainty` からスキューの分を除く | 同上 | 同上 |
+| STA | `set_propagated_clock` と、サインオフの余裕 (uncertainty、derate) | P&R と同じ | すべて |
+
+根拠は 6 章にあります。社内やファウンドリの手順がある場合は、そちらに合わせてください。
+
+### 2.6 UVM テストベンチも含める
 
 UVM のソースを渡すと、テストベンチと DUT を 1 つの図にします。特別なオプションは要りません。
 
@@ -228,7 +301,7 @@ UVM_HOME=$PWD/out/uvm-core rtlsch -F $SIM/bulid/design_rtl.f -F $SIM/bulid/testb
 
 xrun のログだけでも作れます (`rtlsch --log run.log`)。ログに載ったテストベンチのソースと、`+UVM_TESTNAME` を使います。
 
-### 2.6 HTML の中身を変える
+### 2.7 HTML の中身を変える
 
 ```sh
 # ページの題名
@@ -245,7 +318,7 @@ rtlsch --top soc_top sample/rtl --if-def sample/legacy_axi_ifdef.json -o out/soc
 rtlsch --top soc_top sample/rtl --json out/soc.json -o out/soc.html
 ```
 
-### 2.7 組み合わせ、まとめて作る、Makefile
+### 2.8 組み合わせ、まとめて作る、Makefile
 
 ```sh
 # ログ、UPF、SDC、保存した状態を合わせる
@@ -268,7 +341,7 @@ out/soc.html: $(wildcard sample/rtl/*.sv) sample/upf/soc_top.upf
 | 1 | Python か `pyslang` が無い、書き込めない、UVM ライブラリが見つからない |
 | 2 | オプションの間違い、読める RTL が無い、トップが見つからない |
 
-### 2.8 オプション一覧
+### 2.9 オプション一覧
 
 | オプション | 内容 |
 |---|---|
@@ -282,8 +355,12 @@ out/soc.html: $(wildcard sample/rtl/*.sv) sample/upf/soc_top.upf
 | `--path-map OLD=NEW` | ログ、filelist、UPF、SDC の中のパスの先頭を置き換える。複数指定できる |
 | `--upf FILE` | UPF (IEEE 1801)。複数指定できる (2.4) |
 | `--sdc FILE` | トップに対する SDC。複数指定できる (2.4) |
-| `--test NAME` | 入れる UVM のテスト。最初に書いたものが初期表示になる。複数指定できる。省くと、`+UVM_TESTNAME`、ログ、`run_test` の順に最初のテストを決め、ほかのテストと合わせて 12 個まで入れる (2.5) |
-| `--uvm-home DIR` | UVM ライブラリのフォルダ (2.5) |
+| `--flow FILE` | 段階、モード、モジュールの扱いの定義ファイル。複数指定できる (2.5) |
+| `--flow-template` | 定義ファイルのひな形を標準出力に出して終わる |
+| `--stage NAME`、`--stage NAME:MODE` | このあとに書いた `--sdc`、`--upf`、`--mmmc` を、その段階とモードのものにする (2.5) |
+| `--mmmc FILE` | `create_constraint_mode` のあるファイルから、モードごとの SDC を読む (2.5) |
+| `--test NAME` | 入れる UVM のテスト。最初に書いたものが初期表示になる。複数指定できる。省くと、`+UVM_TESTNAME`、ログ、`run_test` の順に最初のテストを決め、ほかのテストと合わせて 12 個まで入れる (2.6) |
+| `--uvm-home DIR` | UVM ライブラリのフォルダ (2.6) |
 | `--no-uvm` | UVM のコンポーネントを出さない |
 | `--if-def FILE` | 独自インタフェースのまとめ規則 (3.6) |
 | `--view FILE` | 画面で保存した状態を初期表示にする |
@@ -308,6 +385,9 @@ out/soc.html: $(wildcard sample/rtl/*.sv) sample/upf/soc_top.upf
 | 文字を大きく、小さくする | ブロック、ポート、線を右クリック →「文字の大きさ」の − ＋。まとめて変えるときは「見た目」(3.10) |
 | 図をファイルに出力 | 「出力」→ 形式を選ぶ →「保存」(3.11) |
 | 次に開いたとき、続きから始める | 自動。名前を付けて残す、ファイルに保存する、最初の表示に戻すのは「状態」(3.12) |
+| 段階とモードを切り替える | 上の「段階」のボタンと「モード」。`--flow` を付けて作った HTML で使える (3.14) |
+| 段階ごとの違いを見る | 「段階」タブ。読むファイルの表と、ほかの段階との違い (3.14) |
+| 論理合成での扱いを見る | 自動。標準セル、マクロ、対象外に色と名札が付く。上の「モジュールの扱い」で消せる (3.15) |
 | UVM テストベンチを見る | UVM のソースも渡して作る。テストと線の種類は、上の「UVM」の行で切り替える (3.13) |
 | クロックとリセットの線 | 「クロック線」「リセット線」で線と名前だけを切り替える (3.3) |
 | FF の表示、非表示 | 「FF」タブのチェック、または `*state*` のような絞り込みで一括指定 |
@@ -591,7 +671,7 @@ flowchart LR
 | 何通りかを切り替える | 「状態」→ 名前を入れて「保存」。一覧の名前を押すと開き、× を 2 回押すと消える |
 | ほかの人やほかの PC で同じ表示にする | 「状態」→「この状態の HTML を保存」。開くといつもその状態から始まる HTML ができる |
 | ファイルで残す | 「状態」→「ファイルに保存」(JSON)。「ファイルを開く」か、画面へのドロップで戻る |
-| 作る HTML の最初の表示にする | 保存した JSON を `--view` で渡す (2.6) |
+| 作る HTML の最初の表示にする | 保存した JSON を `--view` で渡す (2.7) |
 | 最初の表示に戻す | 「状態」→「最初の表示に戻す」。「元に戻す」で取り消せる |
 
 - 自動の保存は、HTML の場所とトップの名前ごとです。同じ場所に作り直した HTML にも引き継ぎます。設計が変わっていて、無くなったブロックや信号があるときは、残っているものだけを引き継ぎ、そのことを表示します
@@ -603,7 +683,7 @@ flowchart LR
 
 ![テストベンチと DUT を 1 つにした図](doc/testbench.svg)
 
-同梱の UVM 環境 (`sample/project`、シナリオ `img_ss__crop`) を本ツールで描いたものです。作成済みの HTML は `sample/testbench_schematic.html`、作り方は 2.5 です。
+同梱の UVM 環境 (`sample/project`、シナリオ `img_ss__crop`) を本ツールで描いたものです。作成済みの HTML は `sample/testbench_schematic.html`、作り方は 2.6 です。
 
 | 図の要素 | 内容 |
 |---|---|
@@ -645,6 +725,85 @@ flowchart LR
 - **ソースの無い VIP** (暗号化されたもの) も、クラス名と置き場所が分かれば箱にします。中のコンポーネントは見えません。virtual interface は、`uvm_config_db` の設定の範囲から相手を推定し、粗い破線で示します
 - `bind` で DUT に付けたモジュール (アサーションなど) は、上の「UVM」の行の「bind したモジュール」で出し入れします。UVM の無い設計では、「表示」タブにあります
 
+### 3.14 段階とモード
+
+![P&R の段階の UPF を反映した図](doc/isp_top_place.svg)
+
+同梱サンプル (`sample/flow`) の「P&R (CTS 前)」です。作成済みの HTML は `sample/isp_top_stages.html`、回路と制約の説明は [`sample/flow/doc/isp_top.md`](sample/flow/doc/isp_top.md) にあります。
+
+```mermaid
+flowchart LR
+  A[定義ファイル] --> B[段階とモードごとの SDC と UPF]
+  M[MMMC ファイル] --> A
+  B --> C{画面で選ぶ}
+  C -->|段階| D[UPF と RTL のマクロ]
+  C -->|モード| E[SDC]
+  D --> F[図、記述、電源と制約のタブ]
+  E --> F
+  B --> G[段階タブ: 読むファイルの表と違い]
+```
+
+- 上の「段階」のボタンと「モード」で切り替えます。図に反映した UPF と SDC、「記述」の本文、「電源」と「制約」のタブが、すべてその段階のものに変わります。「RTL」を選ぶと、段階を付けない元の RTL になります
+- 「`SYNTHESIS` の RTL」をチェックすると、`define` に書いたマクロを付けて読んだ RTL に切り替わります。ラッパーの中の標準セルが見え、合成で消えるブロックが無くなります
+
+**「段階」タブ** (制御パネル):
+
+| 項目 | 内容 |
+|---|---|
+| ビュー | MMMC の解析ビューとコーナー、setup と hold のどちらに使うか |
+| 確認事項 | 見つからないファイル、設計に無い名前、FF になる大きな配列、その段階で足りないと思われる記述 (下の表) |
+| 段階ごとに読むファイル | どのファイルを、どの段階の、いくつのモードで読むか。名前を押すと本文を開く |
+| モジュールの扱い | 種類ごとの一覧と、合成する FF のビット数 (3.15) |
+| ほかの段階との違い | 増えた記述、値の変わった記述、無くなった記述。比べる相手は選べる。記述を押すと本文へ移る |
+
+段階の種類は、名前、表示名、ツール名から判断し、次のことを確かめます。
+
+| 確かめること | 対象 |
+|---|---|
+| ほかの段階で読んでいる SDC、UPF を、この段階でも読んでいるか | シミュレーション以外 |
+| `create_clock` があるか | SDC のある段階 |
+| モードが 2 つ以上あるとき、`set_case_analysis` があるか | 同上 |
+| CTS の前なのに `set_propagated_clock` が無いか | 論理合成、DFT、P&R (CTS 前) |
+| `set_propagated_clock` があるか | STA |
+| UPF に、電源の端子かネットがあるか | P&R、STA |
+
+![スキャンシフトのモード](doc/isp_top_scan.svg)
+
+STA の「スキャンシフト」です。`test_mode` と `scan_en` が 1 に固定され、`clk_test` (50 MHz) が全体に届いています。
+
+- 画面に SDC をドロップすると、いま表示している段階とモードのものと入れ替わります。UPF は、その段階の全モードで入れ替わります
+- 段階、モード、比べる相手は、状態の保存 (3.12) に入ります
+
+### 3.15 論理合成での扱い
+
+![標準セル、マクロ、対象外を示した図](sample/flow/doc/isp_top.svg)
+
+| 名札 | 図での表示 | 定義ファイルの書き方 | 意味 |
+|---|---|---|---|
+| CELL | 水色 | `stdcell 名前 ... -cell セル名` | 中身が標準セルになるラッパー (クロックゲート、同期化など) |
+| MACRO | 桃色 | `macro 名前 ...` | 合成しないで、できあがったものを置く (SRAM、PLL、PHY など) |
+| 対象外 | 灰色、点線の枠、灰色の名前 | `exclude 名前 ...` | 合成に入れない (SVA、性能の測定、デバッグ用など)。電源の線も引かない |
+| BBOX | 青灰色 | `blackbox 名前 ...` | 別に合成し、ここでは箱として扱う |
+| KEEP | 薄い黄 | `keep 名前 ...` | 最適化で変えない |
+
+- 名前はモジュール名です。`*` が使え、`u_a/u_b` のように `/` を含む名前は、トップから見たインスタンスの場所になります。`-note 説明` は詳細に出ます。`-stage {syn dft}` を付けるか、段階の中に書くと、その段階だけになります
+- **CELL、MACRO、対象外、BBOX は、「表示階層」を増やしても開きません。** 合成から見て中身の無い箱だからです。＋ を押すと開きます
+- 書かなくても分かるもの:
+
+| 手がかり | 判断 |
+|---|---|
+| `library` で渡した `.lib`、`.lib.gz`、`.lef`、`.v` にあるセル | CELL。`is_macro_cell`、`memory`、LEF の `CLASS BLOCK` があれば MACRO |
+| `define` を付けて読んだ RTL で、中身がライブラリのセルだけになるモジュール | CELL か MACRO (ラッパー) |
+| `define` を付けて読んだ RTL から無くなるブロック (`` `ifndef SYNTHESIS `` の中、`// synopsys translate_off` から `translate_on` まで) | 対象外 |
+| 属性 `black_box`、`syn_black_box`、`blackbox`、`box_type` | BBOX |
+| 属性 `keep`、`keep_hierarchy`、`dont_touch`、スクリプトの `set_dont_touch` | KEEP |
+
+判断が重なったときは、定義ファイル、ライブラリ、上のブロック、`define` を付けた RTL、属性の順に優先します。
+
+- 「段階」タブの「モジュールの扱い」に、種類ごとの一覧が出ます。押すと図でまとめて示します。ブロックを選ぶと、詳細に、扱いと、そう判断した理由 (定義ファイルの行など) が出ます
+- SRAM の指定を忘れて FF になる大きな配列 (2,048 bit 以上) と、どの扱いにも入っていないソースの無いモジュールは、「確認事項」に出ます
+- 段階を使わないときは、定義ファイルに扱いだけを書いて `--flow` で渡せば、同じ表示になります
+
 ## 4. 確認した内容
 
 | 試験 | 結果 |
@@ -657,23 +816,28 @@ flowchart LR
 | `tests/test_input.py`: フォルダ、filelist、ログ、両方、パス変更、UPF と SDC、UPF が読む UPF、RTL なし、`--view`、`--if-def` | 121 件合格。`load_upf` で読むファイル名を決める Tcl の結果が `tclsh` 8.6 と一致すること (193 件の名前)、同じ名前のファイルの区別、環境変数、見つからないファイルの警告を含む |
 | `tests/test_bundle.js`: 手動のまとめ、種類の推定、色、階層と別インスタンスへの追従 | 71 件合格。まとめる前後で、図に描いた信号の一覧が一致することを含む |
 | `tests/test_ui.py`: 0.4.0 までの機能を Chromium で要望ごとに操作 | 160 件合格。再配置の前後で、画面上のブロック、ポート、線、文字の一覧が一致することを含む |
-| `tests/test_output.js`: 枠線と文字の指定、出力するファイルの中身 | 611 件合格。10 種類の図 (線 951 本) を SVG、PDF、draw.io、PowerPoint、Excel、Word で書き、線の道筋、文字、枠線が図と一致。PowerPoint、Excel、Word にはコネクタと固定先が無く、線がすべて独立した直線であることを含む |
+| `tests/test_flow.py`: 定義ファイル、MMMC ファイル、`--stage`、ライブラリ、RTL の切り替え、属性、書き間違い | 102 件合格。サンプルの 5 段階、合わせて 13 のモードで、読むファイルが定義どおりであること、書き間違いを行番号付きで知らせて残りを読むことを含む |
+| `tests/test_stage.js`、`tests/test_stage_ui.py`: 段階の切り替え、違いの抽出、論理合成での扱い、確認事項 | 76 件と 47 件合格。後者は Chromium で操作。段階ごとの本文の入れ替わり、元に戻す、状態の保存、HTML の保存、UVM テストベンチとの組み合わせ、スマートフォンの幅を含む |
+| サンプルの `isp_top` を Verilator 5.054 で、RTL のままと、`SYNTHESIS` を定義してセルのモデルを付けたものの 2 通りで実行 | どちらも 333 画素すべてが期待値と一致 (テストベンチとセルのモデルは同梱していない) |
+| `tests/test_output.js`: 枠線と文字の指定、出力するファイルの中身 | 896 件合格。15 種類の図 (線 1,218 本) を SVG、PDF、draw.io、PowerPoint、Excel、Word で書き、線の道筋、文字、枠線が図と一致。PowerPoint、Excel、Word にはコネクタと固定先が無く、線がすべて独立した直線であることを含む |
 | `tests/test_output.py`: 枠線、文字、出力の画面を Chromium で操作 | 146 件合格。すべての形式と選択肢で保存し、画像の大きさと解像度、PDF の日本語の検索、Office ファイルの構造を確認 |
-| `tests/test_apps.py`: 出力したファイルをほかのソフトで開き、図と比較 | 120 件合格。LibreOffice 24.2 (PowerPoint、Excel、Word)、draw.io 24.7、Poppler 24.02 (PDF) で開き、7 種類の図のすべての線が図と同じ場所に出た |
+| `tests/test_apps.py`: 出力したファイルをほかのソフトで開き、図と比較 | 137 件合格。LibreOffice 24.2 (PowerPoint、Excel、Word)、draw.io 24.7、Poppler 24.02 (PDF) で開き、8 種類の図のすべての線が図と同じ場所に出た |
 | 公開されているスキーマで検査 | PowerPoint、Excel、Word は ISO/IEC 29500、draw.io は公式スキーマで、エラーなし (検査スクリプトは同梱していない) |
 | `tests/test_uvm.py`: ソースから求めたテストベンチの構成を、シミュレーションの出力と比較 | 73 件合格。サンプルの 4 シナリオと、書き方を変えたテストベンチの 3 テストで、コンポーネントの名前と型、TLM の接続が、Verilator 5.054 で動かした `print_topology` などの出力とすべて一致。ソースの無い VIP、UVM 1.1 の書き方、設定の間違いの検出、テストとライブラリの選び方を含む |
 | `tests/test_bench.js`、`tests/test_uvm_ui.py`: UVM の図と「UVM」タブ | 40 件と 35 件合格。後者は Chromium で操作 |
 | `tests/test_keep.js`、`tests/test_keep.py`: 状態の保存と再読み込み | 49 件と 71 件合格。ブラウザを閉じて開き直したとき、設計を変えて作り直したとき、保存場所がいっぱいのとき、保存を禁止したブラウザを含む |
-| `tests/test_manual.py`: 2 章に書いたコマンドと起動のしかた | 238 件合格。48 個のコマンドを 1 つずつ実行し、設計の入った HTML ができることを確認。bash と tcsh からの起動、使う Python の選び方、終了コードを含む |
+| `tests/test_manual.py`: 2 章に書いたコマンドと起動のしかた | 260 件合格。53 個のコマンドを 1 つずつ実行し、設計の入った HTML (またはひな形) ができることを確認。bash と tcsh からの起動、使う Python の選び方、終了コードを含む |
 | サンプルの UVM 環境 (`sample/project`) を、何も作っていないフォルダから Verilator 5.054 で実行 | 4 シナリオとも合格。期待値モデルの出力と全画素が一致 |
 | 公開されている UVM テストベンチ (一部だけを取り出し、足りないファイルのある状態): OpenHW [core-v-verif](https://github.com/openhwgroup/core-v-verif) の CV32E40P、lowRISC [OpenTitan](https://github.com/lowRISC/opentitan) の UART | 途中で止まらずに読めた。CV32E40P は 4 テスト、最大 80 コンポーネント、10 interface で 2.5 秒。UART は 2 テスト、最大 19 コンポーネント。シミュレーションの結果とは比べていない |
 | `tests/test_layout.js`: サンプルと乱数で作った 400 設計を、枠なしと 9 種類の枠で配置。半分は枠線と文字の大きさも乱数で変更 | 1,335 件合格。まっすぐな線の本数が目標以上 (サンプル 1 階層で、理論上まっすぐにできる本数の 85% 以上)、縦横比の誤差 1% 未満、欠落なし、ブロックの重なりなし、線がブロックを横切らない、別の信号の線が重ならない、文字が線やブロックに隠れない |
 | `tests/test_level.js`: 高さを決める計算を、総当たりの結果と比較 | 422 件合格 |
-| WebKitGTK 2.52.6 (Safari と同じ WebKit 系) で操作 | 再配置、まとめる、色、枠線、文字、クロック線、リセット線、UPF、電源状態、SDC、記述タブ、状態の保存、UVM の切り替え、全形式の出力が動き、スクリプトエラーなし (試験スクリプトは同梱していない) |
+| WebKitGTK 2.52.6 (Safari と同じ WebKit 系) で操作 | 再配置、まとめる、色、枠線、文字、クロック線、リセット線、UPF、電源状態、SDC、記述タブ、状態の保存、UVM の切り替え、段階とモードの切り替え、全形式の出力が動き、スクリプトエラーなし (試験スクリプトは同梱していない) |
 | サンプル RTL を Verilator 5.020 で実行 | DMA が 459 word をコピーし、受信ストリーム 1,139 beat が欠けずに届いた。アイソレーション、退避、リセット、電源の順序に違反なし (テストベンチは同梱していない) |
 | 公開 RTL: lowRISC Ibex | 39 インスタンス、0.1 秒で抽出。1 から 3 階層を描画、再配置。手書きの UPF と SDC を付けて表示。CPU の制御ステートマシンは 10 状態を 6 秒で抽出 |
 | 公開 RTL: PULP axi の AXI 遮断回路 (axi_isolate) | 2 つのステートマシンの 8 状態を抽出し、Verilator の結果と矛盾なし |
 | 公開 RTL: PULP axi (axi_synth_bench) | 17,566 インスタンス、固有 1,146 モジュール、約 4 秒で抽出。1 階層 (268 ブロック) と 3 階層 (2,903 ブロック、線 5,930 本) を描画。3 階層の配置は約 10 秒 |
+| 公開スクリプト: TILOS [MacroPlacement](https://github.com/TILOS-AI-Institute/MacroPlacement) の ariane133 (Genus と Innovus のスクリプト、MMMC ファイル、RTL) | スクリプトを `source` する定義ファイルから、SDC、モード、解析ビューを読めた。SRAM のライブラリを渡すと、133 個の SRAM をマクロとして図に示した (20,106 インスタンス、約 12 秒) |
+| 公開スクリプト: [mflowgen](https://github.com/mflowgen/mflowgen) の Genus の読み込みと、Innovus foundation flow の `setup.tcl` | マクロの定義、モード、解析ビュー、CTS の前と後の SDC を読めた (RTL は同梱サンプルを使用) |
 | 公開 SDC: PULP common_cells の合成スクリプト (cdc_2phase_synth.tcl) | クロックと最大遅延を読み、クロックをまたぐ 3 本の線に表示 |
 | サンプル、Ibex、PULP axi で、「まとめる」の候補を順にまとめる | 295 組。図から消えた信号は、同じ束へ戻る折り返し (5 章) だけ (試験スクリプトは同梱していない) |
 
@@ -693,6 +857,12 @@ Yosys との比較に、SystemVerilog interface を使う img_ss 系と、Yosys 
 - 線が 1,000 本を超えると配置に数秒かかり、まっすぐな線の割合も下がります
 - ブロックを手で動かす機能はありません。手で直すときは、draw.io か PowerPoint に出力してください
 - **UVM の図は、シミュレーションをせずに、build から connect までを解釈した結果です。** 実際のプロジェクトのテストベンチと、Cadence などの市販 VIP では未確認です。実行結果のログに `print_topology` があれば、`--log` で照合してください
+- **製品の開発で使っている Genus、Innovus、Tempus のスクリプトでは未確認**です。公開されているスクリプト 2 種類 (4 章) で確認しました。ツールの内部の値を調べて (`get_db` など) ファイル名を作っているスクリプトは、読めないことがあります
+- スクリプトに直接書いた制約 (`set_interactive_constraint_modes` のあとの `set_propagated_clock` など) は読みません。SDC のファイルに分けて、定義ファイルに書いてください
+- 段階ごとのネットリストは読みません。どの段階でも RTL の図に、その段階の SDC と UPF を重ねます。合成のあとに名前が変わるもの (`_reg` 以外) を指した SDC は、図の対象が見つからないことがあります
+- 「論理合成での扱い」は、定義ファイルなどから分かることを示すもので、合成の結果ではありません
+- `define` で切り替わる RTL は、UVM テストベンチを含む HTML では使えません
+- `create_constraint_mode` の `-ilm_sdc_files` は読みません。UPF の代わりの CPF も読みません
 - UVM の `run_phase` は、起動するシーケンスと、interface の信号の使い方だけを読みます。いつ、何を、どの値で送るかは分かりません
 - DPI (C の関数) の戻り値で決まるものは「不明」になります。`program` や、UVM を使わないクラスのテストベンチは、モジュールの階層だけを描きます
 - **実際の PowerPoint、Excel、Word では未確認**です。公開されているスキーマの検査と、LibreOffice で開いた結果で確認しました
@@ -731,6 +901,16 @@ Yosys との比較に、SystemVerilog interface を使う img_ss 系と、Yosys 
 | [Low Power with UPF (IEEE P1801 作業部会の講習資料、2013)](https://www.vhdl.org/images/resources/videos/Low_Power_with_UPF_2013.pdf) | テストベンチの UPF から、環境変数で組み立てたパスと `-scope` で DUT の UPF を読む書き方 | `src/upf.js` load_upf, fitting()、`src/rtlsch.py` Tcl, gather()、`sample/upf/testbench.upf` |
 | [Low Power SoC Verification: IP Reuse and Hierarchical Composition using UPF (DVCon)](https://dvcon-proceedings.org/wp-content/uploads/low-power-soc-verification-ip-reuse-and-hierarchical-composition-using-upf-presentation.pdf) | IP の UPF を `load_upf -scope` で読み、そのあと上の階層で電源をつなぐ書き方 | `src/upf.js` load_upf、`sample/upf/soc_top.upf` |
 | [xrun の `-lps_1801` の使用例 (Cadence Community)](https://community.cadence.com/cadence_technology_forums/f/functional-verification/56942/error-lps_1801-elaboration-e-mtomdu-more-than-one-unit-matches-testbench) | ログから UPF のファイル名を取るオプション、`set_design_top` の `-testbench` | `src/rtlsch.py` parse_log()、`src/upf.js` set_design_top |
+| [UPF Successive Refinement (DVCon)](https://dvcon-proceedings.org/wp-content/uploads/successive-refinement-a-methodology-for-incremental-specification-of-power-intent-presentation.pdf) | アイソレーションとリテンションまでの UPF と、電源の端子、ネット、スイッチを足した実装用の UPF に分ける進め方。実装用は論理合成と P&R で使う | 2.5 の表、`src/rtlsch_flow.py` TEMPLATE、`src/stage.js` needs()、`sample/flow/upf/` |
+| [Update Clock Latency (blogs.cuit.columbia.edu)](https://blogs.cuit.columbia.edu/p/update_clock_latency/) | CTS の前は理想クロックで、uncertainty はスキューとジッタ。CTS のあとは伝搬クロックで、主にジッタ | 2.5 の表、`src/stage.js` needs()、`sample/flow/sdc/` |
+| [テストと通常動作のモードの制約 (Physical Design Interview Guide)](https://physical-design-interview-guide.github.io/posts/test-func-mode-constraints/) | モードごとに SDC を分けて `create_constraint_mode` で定義すること。P&R は通常動作が中心で、STA は全モードを確認すること | 2.5 の表、`src/rtlsch_flow.py`、`sample/flow/isp_top_flow.tcl` |
+| [SDC の種類 (Intel Quartus)](https://www.intel.com/content/www/us/en/docs/programmable/683236/25-3/types-of-sdc-files-used-in-the-software.html)、[LibreLane の変数 (FABulous)](https://fabulous.readthedocs.io/en/latest/generated_doc/gds_variable.html) | 論理合成だけで読む SDC、P&R だけで使う SDC (`PNR_SDC_FILE`) を分けている例 | 2.5 の表 |
+| [Innovus foundation flow の設定例 (mflowgen)](https://github.com/mflowgen/mflowgen/blob/main/steps/cadence-innovus-flowsetup/setup.tcl) | CTS の前と後で別の SDC を指定する欄 (`pre_cts_sdc`、`post_cts_sdc`) があること | 2.5 の表、`src/rtlsch_flow.py` foundation() |
+| [Hammer の Cadence 用プラグイン](https://github.com/ucb-bar/hammer/blob/master/hammer/common/cadence/__init__.py) | `read_mmmc`、`create_constraint_mode`、`set_analysis_view`、`read_power_intent -1801` の使い方 | `src/rtlsch_flow.py` TOOLS |
+| [MMMC の記述例 (Cadence Community)](https://community.cadence.com/cadence_technology_forums/f/digital-implementation/11116/mmmc-in-encounter/13173)、[Genus の create_mode と read_sdc (Cadence Community)](https://community.cadence.com/cadence_technology_forums/f/digital-implementation/40757/multimode-timing-with-create_mode-and-read_sdc-docs-conflicting) | `create_constraint_mode`、`create_analysis_view`、`create_mode`、`read_sdc -mode` の書き方 | `src/rtlsch_flow.py` do_create_constraint_mode() など、`sample/flow/innovus/` |
+| [Verilog の合成規格の提案書 (Accellera)](https://www.accellera.org/images/eda/vlog-synth/att-0314/01-D1_7_Section6_Proposal_20011206_markup.pdf) | 合成ツールが定義するマクロ `SYNTHESIS`、`translate_off` と `translate_on`、属性 `black_box` | `src/rtlsch.py` other_rtl(), PRAGMAS, MARKS |
+| [Yosys の Verilog 属性](https://yosyshq.readthedocs.io/projects/yosys/en/latest/using_yosys/verilog.html) | `blackbox`、`keep`、`keep_hierarchy` の意味 | `src/rtlsch.py` MARKS、`src/stage.js` find() |
+| [Liberty の is_macro_cell (DVCon)](https://dvcon-proceedings.org/wp-content/uploads/addressing-the-challenges-of-generically-specifying-power-intent-with-multi-rail-macros_paper.pdf)、[Liberty の memory (liberty-db)](https://docs.rs/liberty-db/latest/src/liberty_db/cell/items.rs.html)、[LEF の CLASS (LEF/DEF 5.8)](https://coriolis.lip6.fr/doc/lefdef/lefdefref/LEFSyntax.html) | ライブラリのセルが、標準セルかマクロかの見分け方 | `src/rtlsch_flow.py` cells_of() |
 | [VTR の SDC コマンド](https://docs.verilogtorouting.org/en/v9.0.0/vpr/sdc_commands/)、[STA の制約の解説 (VLSIDA)](https://vlsida.github.io/chip-tutorials/sta-constraints.html)、[SDC の例 (Intel)](https://www.intel.com/content/www/us/en/docs/programmable/683243/25-3/example-circuit-and-conventional-sdc-file.html) | クロック、入出力遅延、例外の意味 | `src/sdc.js` CMD、`sample/sdc/soc_top.sdc` |
 | [コレクションのコマンド (Intel)](https://www.intel.com/content/www/us/en/docs/programmable/683068/18-1/collection-commands.html) | `foreach_in_collection` などの動作 | `src/sdc.js`、`src/tcl.js` |
 | [ECMA-376 (Office Open XML)](https://ecma-international.org/publications-and-standards/standards/ecma-376/) | PowerPoint、Excel、Word のファイルの構造、図形、線 | `src/office.js` |
@@ -749,9 +929,9 @@ UPF と SDC の対応範囲は上の公開資料と一般的な使い方に合�
 
 | 場所 | 内容 |
 |---|---|
-| `dist/` | 実行に必要なファイル。`rtlsch` (起動用)、rtlsch.py、rtlsch_uvm.py、rtlsch_viewer.html、uvm-core.zip (UVM ライブラリ) |
-| `src/` | rtlsch (起動用のシェルスクリプト)、rtlsch.py (抽出)、rtlsch_uvm.py (UVM の解釈)、core.js (接続、まとめ、文字の大きさ)、level.js (高さの計算)、layout.js (配置と配線)、tcl.js (Tcl)、find.js (名前の検索)、upf.js、sdc.js、weave.js (図への反映)、link.js (図と記述の対応)、text.js (記述タブ)、panes.js (電源と制約のタブ)、draw.js (描画データと SVG)、drawio.js、pdf.js、font.js (PDF の文字)、office.js (PowerPoint、Excel、Word)、pack.js (ZIP と画像の解像度)、export.js (出力の画面)、look.js (枠線と文字の指定)、keep.js (状態の保存)、bench.js (UVM)、ui.js、viewer.html |
-| `sample/` | サンプル RTL、UPF (テストベンチ用の `testbench.upf` を含む)、SDC、filelist、ログ書式例、作成済みの HTML 2 つ (`soc_top_schematic.html`、`testbench_schematic.html`)、UVM 環境 (`project/`)、DMA をまとめて色、枠線、文字を変えた表示設定 (`soc_top_view.json`)、各形式で出力した図 (`export/`)、規則の例 (`legacy_axi_ifdef.json`) |
+| `dist/` | 実行に必要なファイル。`rtlsch` (起動用)、rtlsch.py、rtlsch_tcl.py、rtlsch_flow.py、rtlsch_uvm.py、rtlsch_viewer.html、uvm-core.zip (UVM ライブラリ) |
+| `src/` | rtlsch (起動用のシェルスクリプト)、rtlsch.py (抽出)、rtlsch_tcl.py (Tcl)、rtlsch_flow.py (段階の定義)、rtlsch_uvm.py (UVM の解釈)、core.js (接続、まとめ、文字の大きさ)、level.js (高さの計算)、layout.js (配置と配線)、tcl.js (Tcl)、find.js (名前の検索)、upf.js、sdc.js、weave.js (図への反映)、link.js (図と記述の対応)、text.js (記述タブ)、panes.js (電源と制約のタブ)、draw.js (描画データと SVG)、drawio.js、pdf.js、font.js (PDF の文字)、office.js (PowerPoint、Excel、Word)、pack.js (ZIP と画像の解像度)、export.js (出力の画面)、look.js (枠線と文字の指定)、keep.js (状態の保存)、bench.js (UVM)、stage.js (段階と、論理合成での扱い)、ui.js、viewer.html |
+| `sample/` | サンプル RTL、UPF (テストベンチ用の `testbench.upf` を含む)、SDC、filelist、ログ書式例、作成済みの HTML 3 つ (`soc_top_schematic.html`、`testbench_schematic.html`、`isp_top_stages.html`)、UVM 環境 (`project/`)、段階のサンプル (`flow/`。RTL、SDC、UPF、MMMC ファイル、定義ファイル、説明)、DMA をまとめて色、枠線、文字を変えた表示設定 (`soc_top_view.json`)、各形式で出力した図 (`export/`)、規則の例 (`legacy_axi_ifdef.json`) |
 | `doc/` | 本書の図 (SVG と draw.io)、端子表、サンプルの DMA と PMU の説明と波形 |
 | `tests/` | 試験。Node.js と `pip install playwright yowasp-yosys` が必要。test_states.py は Verilator 5 も使う。test_manual.py は、2 章のコマンドをすべて実行する。test_apps.py は numpy と Pillow が必要で、LibreOffice、Poppler、draw.io (環境変数 `DRAWIO` に実行ファイルを指定) のうち、あるもので確認する |
 | `tools/` | build.py (src から dist を作成)、make_doc.js (doc の図と端子表を作成)、make_waves.py (doc の波形を作成)、make_sample.py (作成済み Schematic と `sample/export/` を作成)、make_font.py (font.js を作成)、make_uvm_pack.py (uvm-core.zip を作成) |

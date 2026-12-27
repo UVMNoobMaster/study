@@ -25,7 +25,9 @@ var RD = ( function () {
   // ground of a component by its origin, closed and open: written for this
   // project, UVM library, verification IP, and the interfaces between them and
   // the design. Light blue and light red are left to analogue and mixed blocks
-  var GROUND = { own: ['#e9f6ea', '#f6fbf6'], uvm: ['#eceef2', '#f7f8fa'], vip: ['#fdf0d3', '#fffaef'], iface: ['#f1ebfd', '#faf8ff'] };
+  // own, uvm, vip, iface: parts of a testbench; the others: what the synthesis
+  // makes of a module
+  var GROUND = { cell: ['#dff1f5', '#f3fafb'], macro: ['#fbe4ec', '#fdf5f8'], out: ['#f3f4f6', '#fafbfc'], box: ['#dfe2e8', '#f3f4f6'], keep: ['#f4f3d9', '#fbfaf0'], own: ['#e9f6ea', '#f6fbf6'], uvm: ['#eceef2', '#f7f8fa'], vip: ['#fdf0d3', '#fffaef'], iface: ['#f1ebfd', '#faf8ff'] };
   // blocks without power: diagonal lines on a light ground
   var HATCH = { ground: '#eceef1', line: '#c3c8d0', step: 7, lw: 1.5, flat: '#e3e6ea' };
 
@@ -90,7 +92,9 @@ var RD = ( function () {
     var d;
     o.line = INK;
     o.lw = n.bw||RC.borderOf( n );
-    if( part ) {
+    if( n.role ) {
+      o.fill = GROUND[n.role.k][n.open&&!n.semi ? 1 : 0];
+    } else if( part ) {
       o.fill = GROUND[n.u.k==='iface' ? 'iface' : n.u.o][n.open&&!n.semi ? 1 : 0];
     } else if( n.open&&!n.semi ) {
       o.fill = depthOf( V, n )%2 ? '#f6f7f9' : WHITE;
@@ -106,7 +110,9 @@ var RD = ( function () {
     } else if( n.kind==='psw' ) {
       Object.assign( o, { r: 4, fill: '#fff5f5', line: COL.pwr } );
     }
-    if( n.unk ) {
+    if( n.role&&n.role.k==='out' ) {
+      o.dash = [1.5, 3];
+    } else if( n.unk ) {
       o.dash = [5, 3];
     } else if( n.u&&n.u.maybe ) {
       o.dash = [2, 3];
@@ -132,10 +138,11 @@ var RD = ( function () {
     var t = RC.title( n );
     var z = n.tz||1;
     var i = RC.inset( n );
-    var ink = n.pw==='off' ? SUB : INK;
+    var ink = n.pw==='off'||( n.role&&n.role.k==='out' ) ? SUB : INK;
     var x = g.x+7+i;
     var y = g.y+RC.nameLine( n, 1 );
     var parts = thing.parts;
+    var marked = !!n.tag&&( !n.bb||!!n.role );
     var dom;
     var at;
     var ck;
@@ -158,13 +165,13 @@ var RD = ( function () {
       if( n.pd ) {
         parts.push( thing.dom );
       }
-      if( n.bb ) {
+      if( n.bb&&!n.role ) {
         parts.push( text( g.x+g.w-6-i, g.y+13+i, 'BB', 10, SUB, 2 ) );
       } else if( n.id!==V.root&&n.can ) {
         // only on the screen: the button that opens and closes the block
         thing.toggle = { x: g.x+g.w-20-i, y: g.y+5+i, open: !!n.open&&!n.semi };
       }
-      if( n.tag&&!n.bb ) {
+      if( marked ) {
         parts.push( text( g.x+g.w-6-i-( thing.toggle ? 19 : 0 ), g.y+14.5+i, n.tag, 9, { error: '#b42318', warn: '#b45309' }[n.flag]||SUB, 2, true ) );
       }
       return;

@@ -11,13 +11,13 @@ var D = load.sample();
 var M = load.model( D );
 var doc = path.join( __dirname, '..', 'doc' );
 var root = M.at( RC.defaults( D ).root ).mid;
-var out = '# soc_top 端子表\n\nrtlsch の抽出結果から作成。信号仕様は、信号名から分かったものと、手動でまとめたもの (`dma_*` など) です。\n';
 var dma = load.dma( M, D );
 var look = sizes( { grp: dma } );
 
-function table( mid, title ) {
+/** Table of the ports of a module, for a manual */
+function table( M, mid, title ) {
   var mod = M.mod( mid );
-  out += '\n## '+title+'\n\n| 信号名 | 入出力 | 信号仕様 | ビット幅 | 極性 |\n|---|---|---|---|---|\n';
+  var out = '\n## '+title+'\n\n| 信号名 | 入出力 | 信号仕様 | ビット幅 | 極性 |\n|---|---|---|---|---|\n';
   mod.ports.forEach( function ( p ) {
     var isClk = mod.clk.indexOf( p.n )>=0;
     var isRst = mod.rst.indexOf( p.n )>=0;
@@ -27,8 +27,9 @@ function table( mid, title ) {
     if( spec==='Serial lanes' ) {
       pol = '差動';
     }
-    out += '| '+p.n+' | '+{ i: '入力', o: '出力', io: '双方向' }[p.d]+' | '+spec+' | '+p.w+' | '+pol+' |\n';
+    out += '| '+p.n+' | '+{ i: '入力', o: '出力', io: '双方向', u: '不明' }[p.d]+' | '+spec+' | '+p.w+' | '+pol+' |\n';
   } );
+  return out;
 }
 
 /** Borders and text sizes for an example, set as the buttons of the page do:
@@ -65,6 +66,7 @@ function arrange( D, M, file, change, w, h, page ) {
   var ratio = h ? w/h : 0;
   var V;
   RM.apply( D, S );
+  RH.apply( D, S );
   V = RC.build( M, S );
   var g = RL.search( V, S, ratio, { seed: 1, effort: 2 } );
   var r = g.next();
@@ -88,6 +90,31 @@ function project() {
   arrange( B, N, path.join( doc, 'testbench' ), { test: 'img_ss__crop' }, 16, 9 );
 }
 
+/** The figures of the sample with stages, and its port tables */
+function flow() {
+  var F = load.flow();
+  var dir = path.join( __dirname, '..', 'sample', 'flow', 'doc' );
+  var place = { stage: 'place', depth: 2 };
+  var power = { stage: 'place', upf: true, sup: 'add' };
+  var limits = { stage: 'sta', mode: 'scan_shift', sdc: true, ex: { 'isp_top/u_clk_rst_ctrl': 1 } };
+  var N;
+  var seen = {};
+  var out = '# isp_top の端子表\n\nrtlsch の抽出結果から作成しました。信号仕様と極性は、信号名から判断したものです。PLL の RTL は無いため、ビット幅は接続から分かったものです。\n';
+  arrange( F, load.model( F, place ), path.join( dir, 'isp_top' ), place, 16, 9 );
+  arrange( F, load.model( F, power ), path.join( doc, 'isp_top_place' ), power, 16, 9 );
+  arrange( F, load.model( F, limits ), path.join( doc, 'isp_top_scan' ), limits, 16, 9 );
+  N = load.model( F, { stage: '-' } );
+  N.use( {} );
+  ( function walk( mid ) {
+    if( !seen[mid] ) {
+      seen[mid] = true;
+      out += table( N, mid, N.mod( mid ).name );
+      N.mod( mid ).insts.forEach( function ( i ) { walk( i.m ); } );
+    }
+  }( F.tops[0][1] ) );
+  fs.writeFileSync( path.join( dir, 'isp_top_ports.md' ), out );
+}
+
 figure( 'soc_top_unbundled', {}, 16, 9 );
 figure( 'soc_top_fixed_sides', { strict: 'io' }, 16, 9 );
 figure( 'soc_top', { grp: dma }, 16, 9 );
@@ -99,8 +126,9 @@ figure( 'soc_top_upf', { grp: dma, upf: true }, 16, 9 );
 figure( 'soc_top_supply', { grp: dma, upf: true, sup: 'only', pw: { t: 'row', tab: 0, row: 2 } }, 16, 9 );
 figure( 'soc_top_sdc', { grp: dma, sdc: true }, 16, 9 );
 project();
+flow();
 fs.writeFileSync( path.join( doc, '..', 'sample', 'soc_top_view.json' ), JSON.stringify( { fmt: 'rtlsch-view-1', state: Object.assign( RC.defaults( D ), { grp: dma, colK: { 'AXI-Stream': '#0891b2', APB: '#a16207' }, look: look } ) }, null, 1 ) );
 M.use( { grp: dma } );
-table( root, 'soc_top' );
-M.mod( root ).insts.forEach( function ( i ) { table( i.m, i.n+' ('+M.mod( i.m ).name+')' ); } );
-fs.writeFileSync( path.join( doc, 'soc_top_ports.md' ), out );
+fs.writeFileSync( path.join( doc, 'soc_top_ports.md' ), M.mod( root ).insts.reduce( function ( t, i ) {
+  return t+table( M, i.m, i.n+' ('+M.mod( i.m ).name+')' );
+}, '# soc_top 端子表\n\nrtlsch の抽出結果から作成。信号仕様は、信号名から分かったものと、手動でまとめたもの (`dma_*` など) です。\n'+table( M, root, 'soc_top' ) ) );

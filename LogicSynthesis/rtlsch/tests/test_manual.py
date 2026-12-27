@@ -95,6 +95,9 @@ for block in blocks:
     res = shell(before+line)
     ok(res.returncode==0, line.strip()+": "+(res.stderr or res.stdout)[-300:])
     ok("warning" not in res.stderr and "error:" not in res.stderr, line.strip()+": "+res.stderr[:300])
+    if( "--flow-template" in line ):
+      ok("\nstage syn " in text_of(os.path.join(COPY, line.split(">")[1].strip())), line.strip()+": a definition file")
+      continue
     ok(res.stdout.count("rtlsch: top=")==len(pages), line.strip()+": says what it did")
     for page in pages:
       data = design_of(os.path.join(COPY, page.replace("../", "")))
@@ -115,6 +118,20 @@ _ = shell("rtlsch --top soc_top sample/rtl/soc_top.sv -y sample/rtl +libext+.sv 
 _ = shell("rtlsch --top soc_top sample/rtl -o out/b.html")
 one, two = (design_of(os.path.join(COPY, "out", n)) for n in ("a.html", "b.html"))
 ok(one["meta"]["instances"]==two["meta"]["instances"]==30, "library folder: the whole design")
+runs = [t for t in re.sub(r"\\\n *", "", "\n".join(blocks)).split("\n") if t.startswith("rtlsch sample/flow/rtl")]
+got = []
+for run in runs:
+  _ = shell("mkdir -p out\necho > out/more.sdc\nSDC=sample/flow/sdc\nUPF=sample/flow/upf\n"+re.sub(r"-o \S+", "-o out/a.html", run))
+  got.append({t["id"]: [m["id"] for m in t["modes"]] for t in design_of(os.path.join(COPY, "out", "a.html"))["flow"]["stages"]})
+three = ["func", "scan_shift", "scan_capture"]
+whole = {"syn": ["func"], "dft": three, "place": three, "route": three, "sta": three}
+ok(got==[whole, {"mmmc": three}, {"syn": [""], "sta": ["func", "scan_shift"], "pnr": three}, whole], "stages and modes: "+str(got))
+sys.path.insert(0, os.path.join(ROOT, "src"))
+import rtlsch_flow as flows
+words = part[part.index("### 2.5 "):part.index("### 2.6 ")]
+listed = re.findall(r"`([\w$]+)`", next(t for t in words.split("\n") if "create_constraint_mode`、" in t).split(": ", 1)[1])
+ok(sorted(listed)==sorted(flows.TOOLS), "commands of the tools in the manual: "+str(set(listed)^set(flows.TOOLS)))
+ok(all(re.search(r"^\| .*`"+w+r"\b", words, re.M) for w in flows.OWN), "words of the definition file in the manual")
 SIM = "sample/project/verif/project/sim"
 LISTS = "-F "+SIM+"/bulid/design_rtl.f -F "+SIM+"/bulid/testbench.f"
 for more, names in (("+UVM_TESTNAME=img_ss__crop", 5), ("--test img_ss__crop", 1), ("--test img_ss__crop --test img_ss__lpi", 2)):
@@ -137,7 +154,7 @@ ok(first.returncode==0 and "rtlsch: top=soc_top" in first.stdout and "up to date
 
 # ---------------------------------------------------------------- list of the options
 told = subprocess.run([sys.executable, os.path.join(COPY, "dist", "rtlsch.py"), "-h"], capture_output=True, text=True).stdout
-table = part[part.index("### 2.8 "):]
+table = part[part.index("### 2.9 "):]
 options = set(re.findall(r"(?<![\w-])(--[a-z][a-z-]+)", told[told.index("options:"):told.index("INPUT, in")]))
 ok(options==set(re.findall(r"`(--[a-z][a-z-]+)", table)), "options in the manual and in the help: "+str(options^set(re.findall(r"`(--[a-z][a-z-]+)", table))))
 ok("rtlsch.py" not in told, "the help speaks of rtlsch")

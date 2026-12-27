@@ -199,7 +199,7 @@ var RV = ( function () {
   // ---- records ----
   /** UPF and SDC that were opened in the page, unless they are very long. */
   function late( D ) {
-    var out = {};
+    var out = D.flow&&D.flow.late ? { stages: D.flow.late } : {};
     ['upf', 'sdc'].forEach( function ( k ) {
       if( D.late&&D.late[k] ) {
         out[k] = D[k];
