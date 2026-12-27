@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Draw the WaveDrom descriptions of doc/<name>.md as <name>_wave.svg, the
-second one of a file as <name>_wave2.svg and so on.
+"""Draw the WaveDrom descriptions of doc/<name>.md, and of the documents of the
+sample projects, as <name>_wave.svg beside the document. The second one of a
+file becomes <name>_wave2.svg and so on.
 
 usage: pip install yowasp-wavedrom && python3 tools/make_waves.py
 """
@@ -10,11 +11,12 @@ import os
 import re
 import subprocess
 
-DOC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "doc")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DOCS = ("doc/*.md", "sample/*/design/ip/*/doc/*.md")
 
 
 def main():
-  for path in sorted(glob.glob(os.path.join(DOC, "*.md"))):
+  for path in sorted(p for d in DOCS for p in glob.glob(os.path.join(ROOT, d))):
     with open(path, encoding="utf-8") as fh:
       found = re.findall(r"```wavedrom\n(.*?)```", fh.read(), re.S)
     for i, text in enumerate(found):

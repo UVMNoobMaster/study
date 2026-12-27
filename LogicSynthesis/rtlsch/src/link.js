@@ -763,7 +763,11 @@ var RK = ( function () {
       }
       list.slice().sort( function ( x, y ) { return at( x )-at( y ); } ).forEach( function ( x ) {
         var q = mod.sig[x]||[];
-        if( q[2] ) {
+        if( q[4] ) {
+          // a wire of a testbench: the statements that make the connection
+          ( q[5]||[] ).forEach( function ( l ) { add( l, true ); } );
+          list = list.filter( function ( y ) { return y!==x; } );
+        } else if( q[2] ) {
           decl[q[2]] = 1;
           add( [mod.loc[0], q[2]], true );
         }
@@ -821,6 +825,17 @@ var RK = ( function () {
         var mod = M.mod( x.mid );
         var at = M.at( x.path );
         var defined;
+        if( p.src&&p.src.k ) {
+          // a port of a component: its variable and the wires at it
+          if( p.src.at ) {
+            add( p.src.at, true );
+          }
+          nets( mod, [p.src.n] );
+          if( at.inst&&at.inst.c[p.src.n] ) {
+            nets( M.mod( at.parent ), ( at.inst.c[p.src.n].p||[] ).map( function ( s ) { return s[2]; } ) );
+          }
+          return;
+        }
         ( x.unk ? [] : ( p.members||[p.src] ).slice().sort( function ( a, b ) { return a.l-b.l; } ) ).forEach( function ( m ) { add( [mod.loc[0], m.l||mod.loc[1]], true ); } );
         if( at.inst ) {
           search( M, at.inst.loc[0], at.inst.loc[1], at.inst.loc[2]||at.inst.loc[1], names( p ), '\\.\\s*' ).forEach( function ( l ) { add( [at.inst.loc[0], l], true ); } );
@@ -942,7 +957,7 @@ var RK = ( function () {
     return out;
   }
 
-  return { onto: onto, from: from, about: about, code: code, codeOf: codeOf, word: word, count: count, names: names, nearest: nearest, none: none };
+  return { onto: onto, from: from, about: about, code: code, codeOf: codeOf, word: word, count: count, names: names, nearest: nearest, none: none, locate: locate, deeper: deeper, wires: wires };
 }() );
 if( typeof module!=='undefined' ) {
   module.exports = RK;

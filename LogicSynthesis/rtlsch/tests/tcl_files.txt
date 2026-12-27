@@ -1,0 +1,334 @@
+set a 5; load_upf $a; load_upf "x$a.upf"; load_upf ${a}b; load_upf {$a}
+----
+5
+x5.upf
+5b
+$a
+====
+set env(FOO) bar
+load_upf $env(FOO)/x.upf
+load_upf $::env(FOO)
+load_upf [info exists env(FOO)][info exists env(NOPE)][info exists ::env(FOO)][info exists nope]
+----
+bar/x.upf
+bar
+1010
+====
+set dir [file dirname [info script]]
+load_upf [file join a b c.upf]
+load_upf [file join a /b c.upf]
+load_upf [file dirname a/b/c.upf]; load_upf [file dirname c.upf]; load_upf [file dirname /c]; load_upf [file tail a/b/c.upf]; load_upf [file rootname a/b.c/d.upf]; load_upf [file extension a.b/c.upf]
+----
+a/b/c.upf
+/b/c.upf
+a/b
+.
+/
+c.upf
+a/b.c/d
+.upf
+====
+foreach b {a b c} { load_upf ${b}.upf -scope u_$b }
+foreach {ip inst} {isp u_isp cpu u_cpu odd} { load_upf $ip/upf/design_rtl.upf -scope $inst }
+foreach a {1 2 3} b {x y} { load_upf $a$b }
+----
+a.upf
+b.upf
+c.upf
+isp/upf/design_rtl.upf
+cpu/upf/design_rtl.upf
+odd/upf/design_rtl.upf
+1x
+2y
+3
+====
+proc sub {f {s u_def} args} { load_upf $f -scope $s; load_upf [llength $args]; return $f-$s }
+sub a.upf; sub b.upf u_b 1 2 3
+load_upf [sub c.upf u_c]
+----
+a.upf
+0
+b.upf
+3
+c.upf
+0
+c.upf-u_c
+====
+array set u {img img_ss.upf cpu cpu_ss.upf}
+load_upf $u(img); set k cpu; load_upf $u($k)
+load_upf [array size u]; load_upf [lsort [array names u]]; load_upf [array names u c*]; load_upf [array exists u][array exists v]
+foreach {n v} [array get u img] { load_upf $n=$v }
+array unset u img; load_upf [array names u]
+----
+img_ss.upf
+cpu_ss.upf
+2
+cpu img
+cpu
+10
+img=img_ss.upf
+cpu
+====
+if { 1 } { load_upf a } else { load_upf b }
+if { 0 } { load_upf a } elseif { 2 > 1 } { load_upf c } else { load_upf b }
+if 0 then {load_upf a} else {load_upf d}
+if {[info exists x] && $x} { load_upf no } else { load_upf yes }
+if {![info exists x] || $x} { load_upf yes }
+----
+a
+c
+d
+yes
+yes
+====
+load_upf [expr 1+2*3]; load_upf [expr {(1+2)*3}]; load_upf [expr {7/2}]; load_upf x[expr {-7/2}]; load_upf [expr {-7%3}]; load_upf [expr {7.0/2}]; load_upf [expr {2**10}]; load_upf [expr {1 ? "a" : "b"}]
+load_upf [expr {"abc" eq "abc"}][expr {"abc" ne "abc"}][expr {1 == 1.0}][expr {"a" < "b"}][expr {10 > 9}][expr {"10" > "9"}]
+load_upf [expr {3 in {1 2 3}}][expr {4 ni {1 2 3}}][expr {!0}][expr {~5}][expr {5 & 3}][expr {5 | 3}][expr {5 ^ 3}][expr {1 << 4}][expr {16 >> 2}]
+load_upf [expr {0x10 + 1}]; load_upf [expr {int(3.7)}]; load_upf [expr {round(3.5)}]; load_upf [expr {max(1,5,3)}]; load_upf [expr {min(4,2)}]; load_upf [expr {abs(-3)}]; load_upf [expr {double(2)}]
+load_upf [expr {1 && 0 || 1}][expr {0 && [nosuch]}][expr {true}][expr {!true}]
+load_upf [expr {1.5 + 1.5}]; load_upf [expr {0.1 + 0.2}]; load_upf [expr {1e3}]; load_upf [expr {10 % 4 == 2}]
+----
+7
+9
+3
+x-4
+2
+3.5
+1024
+a
+101111
+111-6176164
+17
+3
+4
+5
+2
+3
+2.0
+10true0
+3.0
+0.30000000000000004
+1000.0
+1
+====
+set x 0
+while { $x < 5 } { incr x; if { $x == 2 } { continue }; if { $x == 4 } { break }; load_upf $x }
+for { set i 0 } { $i < 3 } { incr i } { load_upf i$i }
+for { set i 10 } { $i > 0 } { incr i -4 } { load_upf i$i }
+----
+1
+3
+i0
+i1
+i2
+i10
+i6
+i2
+====
+set l {a b {c d} e}
+load_upf [llength $l]; load_upf [lindex $l 2]; load_upf [lindex $l end]; load_upf [lindex $l end-1]; load_upf [lindex $l 2 1]; load_upf [lrange $l 1 2]; load_upf [lrange $l 2 end]; load_upf [lindex $l 9]; load_upf [lreverse $l]
+lappend l "f g" h; load_upf $l; load_upf [concat $l {x y}]; load_upf [list a "b c" {} \$x]; load_upf [join $l /]; load_upf [split a/b/c /]; load_upf [split "a b  c"]; load_upf [split abc ""]
+lappend n 1; lappend n 2; load_upf $n; append s ab cd; load_upf $s
+load_upf [lsearch $l e]; load_upf x[lsearch $l zz]; load_upf [lsearch -exact {a* ab} a*]; load_upf [lsearch -glob {xx ab ac} a*]; load_upf [lsearch -all -inline {xx ab ac} a*]; load_upf [lsearch -regexp {xx ab ac} {^a}]
+load_upf [lsort {b a c}]; load_upf [lsort -decreasing {b a c}]; load_upf [lsort -integer {10 9 2}]; load_upf [lsort -unique {b a b}]; load_upf [lsort -dictionary {a10 a9 a1}]
+lassign {1 2 3} p q; load_upf $p$q; load_upf [lassign {1 2 3 4} p q]
+----
+4
+c d
+e
+c d
+d
+b {c d}
+{c d} e
+
+e {c d} b a
+a b {c d} e {f g} h
+a b {c d} e {f g} h x y
+a {b c} {} {$x}
+a/b/c d/e/f g/h
+a b c
+a b {} c
+a b c
+1 2
+abcd
+3
+x-1
+0
+1
+ab ac
+1
+a b c
+c b a
+2 9 10
+a b
+a1 a9 a10
+12
+3 4
+====
+load_upf [string tolower ABC][string toupper abc][string length abcd]; load_upf [string range abcdef 1 3]; load_upf [string range abcdef 2 end]; load_upf [string range abcdef 0 end-1]; load_upf [string index abc 1]; load_upf [string trim "  ab  "]; load_upf [string trimleft xxabxx x]; load_upf [string trimright xxabxx x]
+load_upf [string equal a a][string compare a b][string match a* abc][string match {[a-c]x} bx][string match -nocase A* abc][string first b abcb][string last b abcb]
+load_upf [string map {a 1 b 2} abcab]; load_upf [string repeat ab 3]; load_upf [string is integer 12][string is integer x]
+load_upf [format %03d 7]; load_upf [format "%s_%02d.upf" img 3]; load_upf [format %x 255]; load_upf [format %.2f 1.005]; load_upf [format {%5s|%-5s|} ab cd]
+----
+abcABC4
+bcd
+cdef
+abcde
+b
+ab
+abxx
+xxab
+1-111113
+12c12
+ababab
+10
+007
+img_03.upf
+ff
+1.00
+   ab|cd   |
+====
+load_upf [regexp {(\w+)_(\w+)} img_ss.upf all a b]; load_upf $all/$a/$b; load_upf [regsub {\.upf$} img.upf {_x.upf}]; regsub -all {[ab]} abcab {<&>} r; load_upf [regsub -all a banana o]; load_upf [regexp -nocase IMG img_ss]
+load_upf [regsub {(\w+)_(\w+)} a_b {\2_\1}]
+----
+1
+img_ss/img/ss
+img_x.upf
+bonono
+1
+b_a
+====
+switch $argv0x { default { load_upf no } }
+switch abc { a { load_upf 1 } abc { load_upf 2 } default { load_upf 3 } }
+switch -glob abc { x* { load_upf 1 } a* { load_upf 2 } default { load_upf 3 } }
+switch -regexp -- abc { {^x} { load_upf 1 } {c$} { load_upf 4 } }
+switch zz { a - b { load_upf 1 } default { load_upf d } }
+switch b { a - b { load_upf ab } default { load_upf d } }
+switch q a {load_upf 1} q {load_upf 2}
+----
+2
+2
+4
+d
+ab
+2
+====
+catch { error oops } msg; load_upf $msg; load_upf [catch { set nope }]; load_upf [catch { set ok 1 } v]$v
+load_upf [catch {return 5} v]$v
+----
+oops
+1
+01
+25
+====
+proc f {} { global g; set g 3; set l 4; load_upf $g; variable w; upvar #0 z zz; set zz 9; load_upf [info exists l] }
+set g 1; f; load_upf $g; load_upf $z; load_upf [info exists l]
+proc h {name} { upvar $name v; append v x }
+set y a; h y; h y; load_upf $y
+proc up {} { uplevel { set fromup 1 } }; up; load_upf $fromup
+----
+3
+1
+3
+9
+0
+axx
+1
+====
+namespace eval ns { set v 5; load_upf $v }
+eval load_upf e.upf; eval {load_upf e2.upf}; set c "load_upf c.upf"; eval $c
+load_upf {*}[list z.upf -scope a]
+----
+5
+e.upf
+e2.upf
+c.upf
+z.upf
+====
+# comment with { brace
+load_upf a.upf ;# trailing
+# comment \
+load_upf hidden.upf
+load_upf \
+  b.upf -scope \
+  u_b
+load_upf "q\ttab"; load_upf a\ b; load_upf "x[string toupper y]z"; load_upf "br\[ack\]"; load_upf "\$a"
+----
+a.upf
+b.upf
+q	tab
+a b
+xYz
+br[ack]
+$a
+====
+set nope2 $undefined
+load_upf after
+if { $undefined } { load_upf no }
+load_upf [set v 3]$v
+return
+load_upf never
+----
+after
+33
+====
+dict set d a 1; dict set d b 2; load_upf [dict get $d b]; load_upf [dict exists $d a][dict exists $d z]; load_upf [dict keys $d]; dict for {k v} $d { load_upf $k$v }
+set e [dict create x 1 y 2]; load_upf [dict values $e]
+----
+2
+10
+a b
+a1
+b2
+1 2
+====
+set ::top 4; load_upf $top; load_upf $::top; proc p {} { load_upf $::top; set ::top 5 }; p; load_upf $top
+set a(b,c) 7; set i b; load_upf $a($i,c); load_upf [set a(b,c)]; unset a(b,c); load_upf [info exists a(b,c)][info exists a]
+----
+4
+4
+4
+5
+7
+7
+01
+====
+set list {}
+foreach x $list { load_upf no }
+foreach x {} { load_upf no }
+load_upf -hide_globals x.upf; load_upf -scope {a b} y.upf; load_upf y.upf -version 2.0
+set f "a b.upf"; load_upf $f
+----
+x.upf
+y.upf
+y.upf
+a b.upf
+====
+proc rec {n} { if {$n > 0} { load_upf r$n; rec [expr {$n-1}] } }; rec 3
+proc noargs {} { return }; load_upf "<[noargs]>x"
+proc multi {a args} { load_upf $a:[join $args ,] }; multi 1; multi 1 2 {3 4}
+load_upf [expr {[llength {a b}] == 2 && [string match u_* u_x]}]
+----
+r3
+r2
+r1
+<>x
+1:
+1:2,3 4
+1
+====
+load_upf [incr cnt]; load_upf [incr cnt 5]; load_upf [incr cnt -2]
+set s "a,b;c"; load_upf [split $s ",;"]; load_upf [lindex [split $s ,] 0]
+load_upf [string totitle hello]; load_upf [string reverse abc]
+load_upf [lrange {a b c} 0 end-1]; load_upf [llength {}]; load_upf [lindex {} 0]
+----
+1
+6
+4
+a b c
+a
+Hello
+cba
+a b
+0
+

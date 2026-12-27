@@ -192,12 +192,14 @@ var RU = ( function () {
     return lo+1;
   }
 
-  /** Reader that both UPF and SDC are built on. table: { command: function } */
-  function Reader( M, files, table ) {
+  /** Reader that both UPF and SDC are built on. table: { command: function }
+      how: where names begin, as for the finder */
+  function Reader( M, files, table, how ) {
     var self = this;
+    var short = RT.tails( files.map( function ( f ) { return f.n; } ) );
     this.M = M;
-    this.F = new RF.Finder( M );
-    this.files = files.map( function ( f ) { return { n: f.n, t: f.t, by: f.by, at: lines( f.t ) }; } );
+    this.F = new RF.Finder( M, how );
+    this.files = files.map( function ( f, i ) { return { n: f.n, s: short[i], t: f.t, by: f.by, env: f.env, at: lines( f.t ) }; } );
     this.stmts = [];
     this.warns = [];
     this.unknown = {};
@@ -250,6 +252,10 @@ var RU = ( function () {
     if( q ) {
       return '読み込むファイルがありません: '+q[1];
     }
+    q = /^can't read "(?:::)?env\((.*)\)": no such variable$/.exec( m );
+    if( q ) {
+      return '環境変数が決まっていません: '+q[1]+' (値を設定してから、この HTML を作り直してください)';
+    }
     q = /^can't read "(.*)": no such variable$/.exec( m );
     if( q ) {
       return '変数が決まっていません: '+q[1];
@@ -260,8 +266,19 @@ var RU = ( function () {
   // ------------------------------------------------------------------------
   // power intent
   // ------------------------------------------------------------------------
-  function Power( M, files ) {
-    this.scope = [M.D.tops[0][0]];
+  /** how: { root: top module of the figure or path of the design in it, at:
+      path of the design in a testbench that the figure lacks }. Without it,
+      the files are read in the way that fits. */
+  function Power( M, files, how ) {
+    var self = this;
+    if( !how ) {
+      return fitting( M, files );
+    }
+    this.at = how.at||null;
+    this.scope = [].concat( this.at ? RF.OUTSIDE : how.root );
+    this.sure = false;   // the outermost file names the top of the figure as its own
+    this.claim = 0;      // does the file for the design name it as its top? 1 yes, -1 another
+    this.astray = [];    // scopes that the design lacks: { p: path, s: only that of load_upf -scope }
     this.version = null; // that of the file being read
     this.doms = {};
     this.up = {};
@@ -279,40 +296,135 @@ var RU = ( function () {
     this.memo = {};
     this.sm = {};
     this.og = {};
-    Reader.call( this, M, files, CMD );
+    Reader.call( this, M, files, CMD, how );
     this.finish();
-    this.complete();
+    // how well this reading suits the design: names that it finds, domains
+    this.fits = Object.keys( this.F.hits ).length+CHANCE*( this.claim+( this.at&&this.named() ? 1 : 0 ) );
+    this.shows = Object.keys( this.doms ).filter( function ( k ) { return self.doms[k].els.length>0; } ).length;
   }
 
   var P = Power.prototype = Object.create( Reader.prototype );
+  var CHANCE = 3; // so many names of a design are found by chance
+
+  /** Blocks at which the names of a file can begin. With a testbench: the
+      design under test, then the testbench as a whole and its modules. */
+  function starts( M ) {
+    var top = M.D.tops[0];
+    if( !M.D.uvm ) {
+      return M.D.tops.slice( 0, 20 ).map( function ( t ) { return [t[0]]; } );
+    }
+    return [[top[0]].concat( M.D.uvm.dut ), [top[0]]].concat( M.mod( top[1] ).insts.filter( function ( i ) { return !M.mod( i.m ).u; } ).map( function ( i ) { return [top[0], i.n]; } ) );
+  }
+
+  /** The reading that suits the design. First names begin in the first top
+      module of the figure, then in the others, and at last in a testbench that
+      the figure lacks: load_upf dut.upf -scope tb/u_dut
+      A design that lacks one of its blocks looks alike, but then most names are
+      found all the same, and it has power domains of its own. */
+  function fitting( M, files ) {
+    var roots = starts( M );
+    var best = new Power( M, files, { root: roots[0] } );
+    var other = null;
+    var more;
+    var suits;
+    if( best.fits<=CHANCE ) {
+      roots.slice( 1 ).forEach( function ( root ) {
+        var next = new Power( M, files, { root: root } );
+        best = next.fits>best.fits ? next : best;
+      } );
+    }
+    best.astray.filter( function ( q ) { return q.p.length>0&&( q.s ? best.fits<=CHANCE : !best.sure ); } ).map( function ( q ) { return join( q.p ); } ).filter( uniq ).slice( 0, 8 ).forEach( function ( path ) {
+      ( best.fits<=CHANCE ? roots : [best.F.root] ).forEach( function ( root ) {
+        var next = new Power( M, files, { root: root, at: path.split( '/' ) } );
+        other = !other||next.fits>other.fits ? next : other;
+      } );
+    } );
+    // names that it must find in addition when the first reading shows something
+    more = best.fits ? CHANCE : CHANCE-1;
+    suits = other&&other.shows&&other.fits>=best.fits+( best.shows ? more : 0 );
+    best = suits ? other : best;
+    best.complete();
+    return best;
+  }
+
+  /** Does the instance in the testbench have the name of the design, or dut? */
+  P.named = function () {
+    var name = this.F.mod( this.F.root ).name.replace( /\W/g, '\\$&' );
+    return new RegExp( '(^|_)(dut|'+name+')\\d*(_|$)', 'i' ).test( this.at[this.at.length-1] );
+  };
+
+  P.outside = function ( scope ) {
+    return scope[0]===RF.OUTSIDE;
+  };
+
+  /** Is a supply, by its key 'n:soc_top/VDD', part of the figure? */
+  P.inside = function ( k ) {
+    return k.slice( 2, 2+RF.OUTSIDE.length+1 )!==RF.OUTSIDE+'/';
+  };
+
+  /** What is said outside of the figure has nothing that could be missing. For
+      a block whose RTL was not read, the reason is told. */
+  P.miss = function ( st, text, scope ) {
+    var at = scope||this.scope;
+    var mod = this.outside( at ) ? null : this.F.mod( at );
+    var closed = mod&&mod.bb&&/^(設計|制御信号)/.test( text );
+    if( !this.outside( at ) ) {
+      Reader.prototype.miss.call( this, st, closed ? text+' ('+at[at.length-1]+' の RTL を読んでいないため)' : text );
+    }
+  };
+
+  /** Scope for the name that set_scope gives. One that the figure lacks lies
+      outside: what is said there changes nothing in the figure. */
+  P.move = function ( name ) {
+    var F = this.F;
+    var path = F.going( this.scope, name==='.'||name==='..' ? '' : name );
+    var hit;
+    if( name==='..' ) {
+      // a file cannot leave the block that it was loaded for
+      path = path.length>F.base().length ? path.slice( 0, -1 ) : path;
+      hit = F.reach( path, ['inst'] )[0];
+    } else {
+      hit = F.find( this.scope, name==='.' ? '' : name, ['inst'], true )[0];
+    }
+    return hit ? hit.p : [RF.OUTSIDE].concat( path );
+  };
 
   // ---- names ----
   /** Full name of an object that lives in a scope of the design. */
   P.full = function ( name, scope ) {
     var i = name.lastIndexOf( '/' );
     var at = scope||this.scope;
+    var where;
     var hit;
     if( i<0 ) {
       return join( at )+'/'+name;
     }
-    hit = this.F.find( at, name.slice( 0, i )||'/', ['inst'] )[0];
-    return join( hit ? hit.p : at.concat( [name.slice( 0, i )] ) )+'/'+name.slice( i+1 );
+    where = name.slice( 0, i )||'/';
+    hit = this.F.find( at, where, ['inst'], true )[0];
+    // not a block: a switch, as in SW/out, or one that the design lacks
+    return join( hit ? hit.p : ( i&&name[0]!=='/' ? at.concat( [where] ) : [RF.OUTSIDE].concat( this.F.going( at, where ) ) ) )+'/'+name.slice( i+1 );
   };
 
-  /** Name in a table, first in this scope and then in those above it. */
+  /** Name in a table, first in this scope and then in those above it. One with
+      / in front that the block of the file lacks may be meant from the chip. */
   P.look = function ( table, name ) {
     var at = this.scope.slice();
     var k = this.full( name );
-    while( !has( table, k )&&at.length>1 ) {
+    var least = this.outside( at ) ? 1 : this.F.root.length;
+    while( !has( table, k )&&at.length>least ) {
       at.pop();
       k = this.full( name, at );
+    }
+    if( !has( table, k )&&name[0]==='/' ) {
+      k = this.full( name.slice( 1 ), this.F.root );
     }
     return has( table, k ) ? k : '';
   };
 
   P.short = function ( full ) {
-    var top = this.F.top[0]+'/';
-    return full.indexOf( top )===0 ? full.slice( top.length ) : full;
+    var top = join( this.F.root )+'/';
+    var out = RF.OUTSIDE+'/';
+    return full.indexOf( top )===0 ? full.slice( top.length ) : ( full.indexOf( out )===0 ? full.slice( out.length ) : full );
   };
 
   // ---- supplies: nets and ports that are connected are one rail ----
@@ -606,13 +718,28 @@ var RU = ( function () {
     }
    ,set_design_top: function ( a, n ) {
       var st = this.note( n, 'other' );
-      var name = ( a[0]||'' ).split( '/' ).pop();
+      // set_design_top TB -testbench: an option of some simulators
+      var name = ( a.filter( function ( s ) { return s[0]!=='-'; } )[0]||'' ).split( '/' ).pop();
       var M = this.M;
       var hit = null;
       var F = this.F;
-      if( name===M.mod( M.D.tops[0][1] ).name||name===M.D.tops[0][0] ) {
+      var out = this.outside( this.scope );
+      var here = F.mod( this.scope );
+      var own = !!here&&here.name===name; // a file that was loaded for this block
+      var known = !out&&( name===F.mod( F.root ).name||name===F.root[F.root.length-1] );
+      var top;
+      this.sure = this.sure||( known&&!this.F.deep );
+      top = !!this.at&&!out&&this.scope.length===F.root.length;
+      if( top ) {
+        // the instance in a testbench can have another name: tb/u_dut
+        this.claim = own||name===this.at[this.at.length-1] ? 1 : ( /\//.test( a.join( ' ' ) ) ? this.claim : -1 );
+      }
+      if( known&&!own ) {
         this.scope = F.top.slice();
-      } else {
+      }
+      if( own||known ) {
+        F.hits['top|'+join( this.scope )] = 1;
+      } else if( !this.F.deep&&!out ) {
         // the power intent of a block that is part of this design
         F.each( F.top, function ( p, mod ) {
           if( !hit&&mod.name===name ) {
@@ -625,44 +752,87 @@ var RU = ( function () {
         }
       }
       st.say = '対象の最上位: '+name+( hit ? ' (この図では '+join( hit )+')' : '' );
-      st.refs.push( 'inst|'+join( this.scope )+'|' );
+      if( !this.outside( this.scope ) ) {
+        st.refs.push( 'inst|'+join( this.scope )+'|' );
+      }
     }
    ,set_scope: function ( a, n ) {
-      var was = join( this.scope );
+      var F = this.F;
+      var was = this.scope;
+      var back = '/'+join( F.path( was ).slice( F.base().length ) );
       var name = a[0]||'/';
-      var hit = name==='..' ? { p: this.scope.length>this.F.top.length ? this.scope.slice( 0, -1 ) : this.scope } : this.F.find( this.scope, name==='.' ? '' : name, ['inst'] )[0];
-      var st;
-      if( hit ) {
-        this.scope = hit.p;
+      var st = this.note( n, 'other' );
+      var path;
+      var lost;
+      this.scope = this.move( name );
+      path = F.path( this.scope );
+      if( !this.outside( this.scope ) ) {
+        st.say = '以降の名前の基準: '+join( this.scope );
+        st.refs.push( 'inst|'+join( this.scope )+'|' );
+        return back;
       }
-      st = this.note( n, 'other', ['inst|'+join( this.scope )+'|'] );
-      st.say = '以降の名前の基準: '+join( this.scope );
-      if( !hit ) {
-        this.miss( st, '設計に見つかりません: '+name );
+      // a place that the design should have, and not one of the testbench
+      lost = F.within( path );
+      st.say = '以降の名前の基準: '+( lost ? '図に無い ' : 'テストベンチの ' )+( join( path )||'最上位' );
+      if( lost ) {
+        this.miss( st, '設計に見つかりません: '+name, name[0]==='/' ? F.top : was );
       }
-      return '/'+this.short( was );
+      if( !this.F.deep ) {
+        this.astray.push( { p: path, s: false } );
+      }
+      return back;
     }
    ,load_upf: function ( a, n ) {
       var o = options( n, a );
       var was = this.scope;
+      var top = this.F.top;
       var st = this.note( n, 'other' );
       var self = this;
+      var version = this.version;
+      var bench = this.at&&!this.F.deep;
+      function load( scope ) {
+        self.scope = scope;
+        try {
+          if( !self.T.include( o._[0]||'' ) ) {
+            Reader.prototype.miss.call( self, st, '読み込むファイルがありません: '+o._[0] );
+          }
+        } finally {
+          self.scope = was;
+          self.version = version;
+          self.F.top = top;
+        }
+      }
       st.say = 'UPF を読み込む: '+o._[0]+( o['-scope'] ? ' (対象 '+one( o, '-scope' )+')' : '' );
-      ( o['-scope'] ? list( one( o, '-scope' ) ) : ['.'] ).forEach( function ( name ) {
-        var hit = self.F.find( was, name==='.' ? '' : name, ['inst'] );
+      if( !o['-scope'] ) {
+        // as if the text stood here
+        load( was );
+        return;
+      }
+      list( one( o, '-scope' ) ).forEach( function ( name ) {
+        var hit = self.F.find( was, name==='.' ? '' : name, ['inst'], true );
         if( !hit.length ) {
+          if( !self.F.deep ) {
+            self.astray.push( { p: self.F.going( was, name ), s: true } );
+          }
           self.miss( st, '設計に見つかりません: '+name );
+          st.say += self.outside( was ) ? ' 図の外' : '';
           return;
         }
+        // names that begin with / are those of the block now
         hit.forEach( function ( q ) {
           st.refs.push( 'inst|'+join( q.p )+'|' );
-          self.scope = q.p;
-          if( !self.T.include( o._[0]||'' ) ) {
-            self.miss( st, '読み込むファイルがありません: '+o._[0] );
+          self.F.top = q.p;
+          self.F.deep += 1;
+          try {
+            load( q.p );
+          } finally {
+            self.F.deep -= 1;
           }
         } );
+        if( bench&&hit[0].p.length===self.F.root.length ) {
+          st.say = 'UPF を読み込む: '+o._[0]+' (対象 '+name+' = この図の '+hit[0].p[hit[0].p.length-1]+')';
+        }
       } );
-      this.scope = was;
     }
    ,create_power_domain: function ( a, n ) {
       var self = this;
@@ -672,6 +842,7 @@ var RU = ( function () {
       var full = this.full( o._[0]||'?', scope );
       var d = this.doms[full];
       var bare;
+      var whole;
       if( !d ) {
         d = { n: o._[0], full: full, scope: scope, els: [], ex: [], st: [], k: Object.keys( this.doms ).length };
         this.doms[full] = d;
@@ -688,7 +859,8 @@ var RU = ( function () {
         self.elements( t, st, ['inst'], scope ).forEach( function ( q ) { d.ex.push( q.p ); } );
       } );
       bare = !o['-elements']&&!yes( o, '-update' );
-      if( bare||yes( o, '-include_scope' ) ) {
+      whole = ( bare||yes( o, '-include_scope' ) )&&!this.outside( scope );
+      if( whole ) {
         d.els.push( scope );
         st.refs.push( 'inst|'+join( scope )+'|' );
       }
@@ -703,7 +875,7 @@ var RU = ( function () {
         h.same = k||h.same;
         st.refs.push( 'set|'+( k||h.n ) );
       } );
-      st.say = '電源ドメイン '+d.n+' を作る。対象: '+( d.els.map( function ( p ) { return p.length>self.F.top.length ? p.slice( self.F.top.length ).join( '/' ) : p[p.length-1]; } ).filter( uniq ).join( ', ' )||'なし' );
+      st.say = '電源ドメイン '+d.n+' を作る。対象: '+( d.els.map( function ( p ) { return p.length>self.F.top.length ? p.slice( self.F.top.length ).join( '/' ) : p[p.length-1]; } ).filter( uniq ).join( ', ' )||( this.outside( scope ) ? '図の外' : 'なし' ) );
       return o._[0]||'';
     }
    ,create_supply_port: function ( a, n ) {
@@ -893,7 +1065,7 @@ var RU = ( function () {
       var o = options( n, a );
       var st = this.note( n, 'state', ['pst|'+o._[0]] );
       var names = list( one( o, '-supplies' ).replace( /,/g, ' ' ) );
-      this.psts.push( { n: o._[0], cols: names.map( function ( x ) { return { n: x, k: self.supply( x, st ) }; } ), rows: [], st: st.id } );
+      this.psts.push( { n: o._[0], cols: names.map( function ( x ) { return { n: x, k: self.supply( x, st ) }; } ), rows: [], st: st.id, scope: this.scope } );
       this.psts[this.psts.length-1].cols.forEach( function ( c ) { st.refs.push( 'sup|'+c.k ); } );
       st.say = '電源状態の表 '+o._[0]+' (列: '+names.join( ', ' )+')';
       return o._[0]||'';
@@ -1069,7 +1241,11 @@ var RU = ( function () {
       };
     }
   } );
-  CMD.load_upf_protected = CMD.load_upf;
+  // the variables of the loaded file stay in it
+  CMD.load_upf_protected = function ( a, n ) {
+    var self = this;
+    this.T.apart( function () { CMD.load_upf.call( self, a, n ); } );
+  };
   CMD.add_supply_state = CMD.add_port_state;
 
   var TO = { inputs: '入力', outputs: '出力', both: '入力と出力' };
@@ -1111,11 +1287,35 @@ var RU = ( function () {
   // commands that came with UPF 2.0
   var MODERN = /^(create_supply_set|associate_supply_set|connect_supply_set|add_power_state|load_upf|find_objects|use_interface_cell)$/;
 
+  /** Power intent of the testbench, or of a block that the design lacks, has
+      no place in the figure. Supplies stay, they can feed the design. */
+  P.forget = function () {
+    var self = this;
+    function here( q ) {
+      return !self.outside( ( q.dom||q ).scope );
+    }
+    Object.keys( this.doms ).forEach( function ( k ) {
+      if( !here( self.doms[k] ) ) {
+        delete self.doms[k];
+      }
+    } );
+    ['sw', 'iso', 'ls', 'ret'].forEach( function ( k ) { self[k] = self[k].filter( here ); } );
+    this.psts = this.psts.filter( function ( t ) {
+      return here( t )||t.cols.some( function ( c ) { return c.k&&self.rail( c.k ).mem.some( function ( m ) { return self.inside( m ); } ); } );
+    } );
+    this.stmts.forEach( function ( st ) {
+      st.refs = st.refs.filter( function ( r ) { return !/^(dom|sw|iso|ls|ret|lg)\|\.\.\//.test( r ); } );
+    } );
+  };
+
   P.complete = function () {
     var self = this;
-    var top = this.F.top;
+    var depth;
+    var pads;
     var modern = this.modern||this.stmts.some( function ( st ) { return MODERN.test( st.n ); } );
     this.roots = {};
+    this.rails = {};
+    this.forget();
     // without upf_version the commands tell which rules hold
     this.iso.concat( this.ls, this.ret ).forEach( function ( s ) { s.old = s.ver===null ? !modern : s.ver<2; } );
     this.iso.forEach( function ( s ) { s.st.forEach( function ( i ) { self.stmts[i].say = sayIso( s ); } ); } );
@@ -1138,7 +1338,6 @@ var RU = ( function () {
       } );
     } );
     // rails: one object for everything that is connected
-    this.rails = {};
     Object.keys( this.up ).forEach( function ( k ) { self.rail( k ); } );
     Object.keys( this.doms ).forEach( function ( k ) {
       var d = self.doms[k];
@@ -1162,14 +1361,17 @@ var RU = ( function () {
       } );
       s.ins.forEach( function ( q ) { self.rail( q.k ).to.push( s ); } );
     } );
+    // terminals of the chip, or of the block the power intent is written for
+    pads = Object.keys( this.sports ).filter( function ( k ) {
+      var p = self.sports[k];
+      return !p.sw&&p.d!=='out'&&!self.outside( p.scope );
+    } );
+    depth = Math.min.apply( null, pads.map( function ( k ) { return self.sports[k].scope.length; } ) );
+    pads = pads.filter( function ( k ) { return self.sports[k].scope.length===depth; } ).map( function ( k ) { return 'p:'+k; } );
     Object.keys( this.rails ).forEach( function ( id ) {
       var r = self.rails[id];
       r.gate = r.from.length>0;
-      // a terminal of the chip, or of the block the power intent is written for
-      r.pads = r.mem.filter( function ( k ) {
-        var p = k.slice( 0, 2 )==='p:' ? self.sports[k.slice( 2 )] : null;
-        return p&&!p.sw&&join( p.scope )===join( top )&&p.d!=='out';
-      } );
+      r.pads = r.mem.filter( function ( k ) { return pads.indexOf( k )>=0; } );
     } );
     [this.iso, this.ret].forEach( function ( table ) {
       table.forEach( function ( s ) {
@@ -1242,7 +1444,7 @@ var RU = ( function () {
       } );
       // the net that lies highest gives the name
       names = r.mem.filter( function ( x ) { return x[0]==='n'; } ).concat( r.mem.filter( function ( x ) { return x[0]==='p'; } ) );
-      names.sort( function ( a, b ) { return a.split( '/' ).length-b.split( '/' ).length; } );
+      names.sort( function ( a, b ) { return self.inside( b )-self.inside( a )||a.split( '/' ).length-b.split( '/' ).length; } );
       r.n = names.length ? names[0].slice( 2 ).split( '/' ).pop() : this.short( id.slice( 2 ) ).replace( /\.(primary\.)?power$/, '' );
       r.key = ( names[0]||id ).slice( 2 );
       r.set = !names.length;
@@ -2079,7 +2281,19 @@ var RU = ( function () {
     return out;
   };
 
-  return { Power: Power, Reader: Reader, options: options, one: one, yes: yes, logic: logic, clampOf: clampOf, target: target, idOf: idOf, bitOf: bitOf, start: start, join: join, uniq: uniq, lineOf: lineOf };
+  /** UPF or SDC of a design. Kind: Power or RS.Times. A file that another one
+      reads is no start of its own. When that shows only now, because the name
+      was made from objects of the design, all is read once more. */
+  function open( Kind, M, files ) {
+    var out = new Kind( M, files );
+    var twice = Object.keys( out.T.first ).filter( function ( k ) { return out.T.inner[k]; } );
+    if( !twice.length ) {
+      return out;
+    }
+    return new Kind( M, files.map( function ( f, k ) { return twice.indexOf( String( k ) )<0 ? f : Object.assign( {}, f, { by: 1 } ); } ) );
+  }
+
+  return { Power: Power, Reader: Reader, open: open, options: options, one: one, yes: yes, logic: logic, clampOf: clampOf, target: target, idOf: idOf, bitOf: bitOf, start: start, join: join, uniq: uniq, lineOf: lineOf };
 }() );
 if( typeof module!=='undefined' ) {
   module.exports = RU;

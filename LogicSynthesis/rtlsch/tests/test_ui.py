@@ -29,6 +29,8 @@ subprocess.run([sys.executable, os.path.join(ROOT, "dist", "rtlsch.py"), "--top"
 with sync_playwright() as p:
   browser = p.chromium.launch()
   page = browser.new_page(viewport={"width": 1500, "height": 900})
+  # every visit begins with the first view (tests/test_keep.py is about the others)
+  page.add_init_script("try{localStorage.clear()}catch(e){}")
   errors = []
   page.on("pageerror", lambda e: errors.append(str(e)))
   page.goto("file://"+TMP+"/s.html")
@@ -69,8 +71,9 @@ with sync_playwright() as p:
 
   def view(path):
     page.locator("#tabs [data-t=view]").click()
+    page.locator("#pane [data-x=keep]").click()
     with page.expect_download() as info:
-      page.locator("#pane [data-x=view]").click()
+      page.locator("#keep [data-kp=file]").click()
     info.value.save_as(path)
 
   settle()
@@ -192,7 +195,7 @@ with sync_playwright() as p:
   page.locator("#pane [data-k=reg]").select_option("all")
   settle()
   want = page.evaluate("""()=>{const r=rtlsch.get();return r.V.order.map(i=>r.V.nodes[i]).filter(n=>n.kind==='inst'&&n.open).reduce((s,n)=>s+r.M.mod(n.mid).regs.length,0)}""")
-  ok(len(nodes("reg"))==want and want==2+2*1+2*3+3, "all registers shown: "+str(want))
+  ok(len(nodes("reg"))==want and want==2+2*1+2*2+3, "all registers shown: "+str(want))
   page.locator("#bInit").click()
   settle()
   # names and widths of single ports and signals

@@ -2,6 +2,7 @@
 """Make sample/soc_top_schematic.html from the sample RTL, UPF and SDC, and
 save its figure in every format through the page, as a user does it: with the
 stored view, arranged for 16:9. The files are written to sample/export/.
+Make sample/testbench_schematic.html from the sample project, too.
 
 usage: pip install playwright && python3 tools/make_sample.py
 """
@@ -14,15 +15,21 @@ from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SAMPLE = os.path.join(ROOT, "sample")
 PAGE = os.path.join(SAMPLE, "soc_top_schematic.html")
+SIM = "sample/project/verif/project/sim/"
 # format and options: number of the choice in the window
 FILES = (("svg", {}), ("png", {"scale": 1}), ("jpg", {"scale": 1}), ("pdf", {"paper": 0}), ("drawio", {"wrap": 0}), ("pptx", {"kind": 0, "slide": 0}), ("xlsx", {"kind": 0}), ("docx", {"kind": 0, "sheet": 0}))
+
+
+def rtlsch(*args):
+  """Paths in the page shall not depend on the place of this folder."""
+  subprocess.run([sys.executable, os.path.join(ROOT, "dist", "rtlsch.py"), *args], cwd=ROOT, check=True, env={k: v for k, v in os.environ.items() if k!="UVM_HOME"})
 
 
 def main():
   out = os.path.join(SAMPLE, "export")
   os.makedirs(out, exist_ok=True)
-  # paths in the page shall not depend on the place of this folder
-  subprocess.run([sys.executable, os.path.join(ROOT, "dist", "rtlsch.py"), "--top", "soc_top", "sample/rtl", "--upf", "sample/upf/soc_top.upf", "--sdc", "sample/sdc/soc_top.sdc", "-o", PAGE], cwd=ROOT, check=True)
+  rtlsch("--top", "soc_top", "sample/rtl", "--upf", "sample/upf/soc_top.upf", "--sdc", "sample/sdc/soc_top.sdc", "-o", PAGE)
+  rtlsch("-F", SIM+"bulid/design_rtl.f", "-F", SIM+"bulid/testbench.f", "+UVM_TESTNAME=img_ss__crop", "--upf", SIM+"upf/testbench.upf", "--title", "img_ss testbench", "-o", os.path.join(SAMPLE, "testbench_schematic.html"))
   with sync_playwright() as play:
     browser = play.chromium.launch()
     page = browser.new_page(viewport={"width": 1500, "height": 900})

@@ -25,6 +25,8 @@
   var drawn = 0;                        // ticket of the figure on the screen
   var timer = 0;
   var ffText = '';
+  var umText = '';                      // to look for in the lists of a testbench
+  var tails = null;                     // short names of the source files
   var insts = [];
   var others = null;                    // further arrangements for the frame
   var avoid = '';                       // arrangement the user wants to leave
@@ -39,12 +41,29 @@
   var front = '';                       // text tab in front
   var pile = false;                     // text tabs one above the other
   var spot = null;                      // block of the last selection
+  var keep = null;                      // views in the storage of the browser
+  var later = 0;                        // timer until the view is saved
+  var saved = { name: '', sure: '' };   // window for saved views
+  var shell = null;                     // the page as it was loaded
   var size = { panel: 340, code: 0, part: 0.58 };
 
   // ---------------------------------------------------------------- layout
+  /** The view of the present state. A testbench begins with the chosen test. */
+  function viewOf() {
+    var was = D.tops[0][1];
+    RM.apply( D, S );
+    if( D.tops[0][1]!==was ) {
+      insts = listInsts();
+    }
+    if( !M.at( S.root ) ) {
+      S.root = [D.tops[0][0]];
+    }
+    return RC.build( M, S );
+  }
+
   function redraw( keep, fit ) {
     var my = ++ticket;
-    var view = RC.build( M, S );
+    var view = viewOf();
     var before = null;
     var busy = setTimeout( function () { $( 'busy' ).classList.remove( 'off' ); }, 150 );
     var old = G;
@@ -163,6 +182,7 @@
 
   function move() {
     $( 'vp' ).setAttribute( 'transform', 'translate('+cam.x+','+cam.y+') scale('+cam.k+')' );
+    note();
   }
 
   function fitAll() {
@@ -733,7 +753,7 @@
   function wiresAt( hit ) {
     return V.edges.filter( function ( e ) {
       var at = hit.t==='e' ? e.id===hit.id : e.a===hit.id||e.b===hit.id;
-      return at&&e.cls!=='clk'&&e.cls!=='rst'&&!e.upf&&!!endsOf( e );
+      return at&&e.cls!=='clk'&&e.cls!=='rst'&&!e.upf&&!RC.isBench( e )&&!!endsOf( e );
     } );
   }
 
@@ -972,7 +992,7 @@
 
   // ----------------------------------------------------------------- colours
   var PAL = [['#1f5fd0', '青'], ['#0891b2', '水色'], ['#12893b', '緑'], ['#a16207', '黄土'], ['#d0312d', '赤'], ['#c026a3', '桃'], ['#7c3aed', '紫'], ['#6b7280', '灰'], ['#1b1d21', '黒']];
-  var KINDS = { clk: 'クロック', rst: 'リセット', dat: 'データ', sig: '1bit 信号', bus: '種類なしの IF', ctl: 'UPF の制御信号', pwr: '電源', gnd: 'グランド' };
+  var KINDS = { clk: 'クロック', rst: 'リセット', dat: 'データ', sig: '1bit 信号', bus: '種類なしの IF', ctl: 'UPF の制御信号', pwr: '電源', gnd: 'グランド', tlm: 'TLM 接続', vif: 'virtual interface', han: 'シーケンサの参照' };
 
   /** A row of colour buttons. attr: attribute that tells what is coloured. */
   function swatches( cur, attr, shown ) {
@@ -984,7 +1004,7 @@
   }
 
   function thick( kind ) {
-    return !has( RD.COL, kind )||kind==='bus';
+    return !has( RD.COL, kind )||kind==='bus'||kind==='vif';
   }
 
   function kindColour( kind ) {
@@ -1006,7 +1026,7 @@
   /** The same figure with the colours of the state. calm: a coloured signal
       is shown in its colour, not as a selection */
   function repaint( calm ) {
-    V = RC.build( M, S );
+    V = viewOf();
     RC.texts( V, S );
     if( sel&&calm ) {
       sel.calm = true;
@@ -1170,7 +1190,7 @@
 
   /** AMBA first, then other interfaces, then single signals. */
   function kindList( kinds ) {
-    var last = ['bus', 'clk', 'rst', 'dat', 'sig', 'ctl', 'pwr', 'gnd'];
+    var last = ['bus', 'clk', 'rst', 'dat', 'sig', 'tlm', 'vif', 'han', 'ctl', 'pwr', 'gnd'];
     function place( k ) {
       var hand = RC.HANDS.indexOf( k );
       return last.indexOf( k )>=0 ? 200+last.indexOf( k ) : ( hand>=0 ? hand : 100 );
@@ -1218,6 +1238,7 @@
     var kinds = RC.kinds( V );
     var out = [];
     var seen = {};
+    var from = {};
     function add( col, name, wide ) {
       out.push( '<b'+( wide ? ' class="if"' : '' )+' style="border-color:'+col+'"></b>'+esc( name ) );
     }
@@ -1233,9 +1254,21 @@
       add( RD.COL.bus, 'IF', true );
     }
     kindList( kinds ).forEach( function ( k ) {
-      var listed = ( thick( k )&&S.colK[k] )||k==='pwr'||k==='ctl';
+      var listed = ( thick( k )&&S.colK[k] )||/^(pwr|ctl|tlm|vif|han)$/.test( k );
       if( listed ) {
-        add( kindColour( k ), KINDS[k]||k, k!=='ctl' );
+        add( kindColour( k ), KINDS[k]||k, k!=='ctl'&&k!=='tlm'&&k!=='han' );
+      }
+    } );
+    // where the components of a testbench come from
+    V.order.forEach( function ( id ) {
+      var u = V.nodes[id].u;
+      if( u&&u.k!=='root' ) {
+        from[u.k==='iface' ? 'iface' : u.o] = 1;
+      }
+    } );
+    ['own', 'uvm', 'vip', 'iface'].forEach( function ( k ) {
+      if( from[k] ) {
+        out.push( '<b class="dead" style="background:'+RD.GROUND[k][0]+'"></b>'+( k==='iface' ? 'interface' : RM.ORIGIN[k] ) );
       }
     } );
     // single signals and bundles, as far as they are in the figure
@@ -1576,7 +1609,7 @@
         return null;
       }
       try {
-        return new Kind( M, D[k] );
+        return RU.open( Kind, M, D[k] );
       } catch( err ) {
         toast( NAME[k]+' を解釈できませんでした: '+err.message );
         return null;
@@ -1650,6 +1683,7 @@
     $( 'right' ).style.width = Math.max( 240, Math.min( w, innerWidth-300 ) )+'px';
     $( 'code' ).style.flexBasis = side ? 100*size.part+'%' : 'auto';
     $( 'bSide' ).setAttribute( 'aria-pressed', String( side ) );
+    note();
   }
 
   function showDoc( k, on ) {
@@ -1680,7 +1714,7 @@
   function targets() {
     if( sel.view!==V ) {
       sel.view = V;
-      sel.on = sel.t==='s' ? RK.onto( V, M, S, sel.src, sel.ids ) : RK.word( V, M, sel.f, sel.l, sel.w, sel.near, insts );
+      sel.on = sel.t==='s' ? RK.onto( V, M, S, sel.src, sel.ids ) : RM.word( V, M, S, sel.f, sel.l, sel.w, sel.near )||RK.word( V, M, sel.f, sel.l, sel.w, sel.near, insts );
     }
     return sel.on;
   }
@@ -1713,7 +1747,7 @@
       if( sel.t==='w' ) {
         return [{ f: sel.f, a: sel.l, b: sel.l, s: true }];
       }
-      return sel.t==='s' ? RK.codeOf( M, sel.src, sel.ids ) : RK.code( V, M, sel );
+      return sel.t==='s' ? RK.codeOf( M, sel.src, sel.ids ) : RK.code( V, M, sel ).concat( D.uvm ? RM.code( D, S, V, sel ) : [] );
     }
     r = facts( k );
     function at( strong ) {
@@ -1799,16 +1833,7 @@
       if( !inside ) {
         s.root = [D.tops[0][0]];
       }
-      list.forEach( function ( p ) {
-        var i;
-        var k;
-        for( i=s.root.length; i<p.length; i++ ) {
-          k = p.slice( 0, i+1 ).join( '/' );
-          if( !( s.ex[k]>0 ) ) {
-            s.ex[k] = 1;
-          }
-        }
-      } );
+      list.forEach( function ( p ) { openTo( s, p, true ); } );
       far.forEach( function ( q ) {
         if( q.o.t==='reg'&&M.at( q.p ) ) {
           setReg( s, M.mod( M.at( q.p ).mid ).name+':'+q.o.n, true );
@@ -1963,7 +1988,9 @@
   /** An option of the bar for UPF and SDC. */
   function setOption( d, el ) {
     var v;
-    if( d.op==='pw' ) {
+    if( d.op==='test' ) {
+      takeTest( el.value );
+    } else if( d.op==='pw' ) {
       v = el.value.split( ':' );
       setPower( v[0]==='row' ? { t: 'row', tab: Number( v[1] ), row: Number( v[2] ) } : ( v[0]==='fsm' ? { t: 'fsm', at: {} } : null ) );
     } else if( d.op==='at' ) {
@@ -1974,13 +2001,70 @@
           s.sup = d.v;
         } else if( d.op==='upc' ) {
           s.upc = el.checked ? 'line' : 'label';
-        } else if( d.op==='gnd' ) {
-          s.gnd = el.checked;
+        } else if( ['gnd', 'tlm', 'vif', 'han', 'bound'].indexOf( d.op )>=0 ) {
+          s[d.op] = el.checked;
         } else if( d.op==='sdk' ) {
           s.sdk = Object.assign( {}, s.sdk );
           s.sdk[d.v] = el.checked;
         }
       }, whole() ? null : V.root );
+    }
+  }
+
+  /** Show another test of the testbench. What is open stays open, as far as
+      the test has it. */
+  function takeTest( name ) {
+    only( null );
+    commit( function ( s ) { s.test = name; }, null, true ).then( function () { trail( 'stay' ); } );
+  }
+
+  /** Select parts of a testbench by their names, uvm_test_top.env.agent, and
+      open the levels in which they lie. */
+  function showParts( names ) {
+    var list = names.map( function ( n ) { return RM.find( D, n ); } ).filter( Boolean );
+    if( !list.length ) {
+      toast( 'この図にはありません: '+names[0] );
+      return;
+    }
+    if( list.length===1 ) {
+      reveal( { p: list[0].p, o: list[0].o } );
+      return;
+    }
+    commit( function ( s ) {
+      if( !list.every( function ( q ) { return s.root.every( function ( n, i ) { return q.p[i]===n; } ); } ) ) {
+        s.root = [D.tops[0][0]];
+      }
+      list.forEach( function ( q ) { openTo( s, q.p, false ); } );
+    }, null, false ).then( function () {
+      var hits = list.map( function ( q ) { return { t: 'n', id: q.p.join( '/' ) }; } ).filter( function ( h ) { return !!V.nodes[h.id]; } );
+      if( hits.length ) {
+        only( hits[0] );
+        also = hits.slice( 1 );
+        sel.calm = false;
+      }
+      fitAll();
+      mark();
+      side();
+      trail( 'first' );
+    } );
+  }
+
+  /** Levels that a state shows inside of a block, 0 for a closed one. */
+  function levelsOf( s, path ) {
+    return path.slice( s.root.length ).reduce( function ( n, name, i ) {
+      var k = path.slice( 0, s.root.length+i+1 ).join( '/' );
+      return n<1 ? 0 : ( has( s.ex, k ) ? s.ex[k] : n-1 );
+    }, Math.max( 1, has( s.ex, s.root.join( '/' ) ) ? s.ex[s.root.join( '/' )] : s.depth ) );
+  }
+
+  /** Open the levels above a block, so that it is seen, and with self also the
+      block. Levels that are open already stay as they are. */
+  function openTo( s, path, self ) {
+    var i;
+    for( i=s.root.length; i<path.length-( self ? 0 : 1 ); i++ ) {
+      if( levelsOf( s, path.slice( 0, i+1 ) )<1 ) {
+        s.ex[path.slice( 0, i+1 ).join( '/' )] = 1;
+      }
     }
   }
 
@@ -2009,7 +2093,7 @@
   /** The bar below the tool bar. A list that is in use keeps the focus. */
   function options() {
     var box = $( 'opts' );
-    var html = RP.bar( M, S );
+    var html = RM.bar( D, S )+RP.bar( M, S );
     var a = document.activeElement;
     var at = a&&box.contains( a ) ? '[data-op="'+a.dataset.op+'"]'+( a.dataset.m ? '[data-m="'+a.dataset.m+'"]' : '' )+( a.dataset.v ? '[data-v="'+a.dataset.v+'"]' : '' ) : '';
     var el;
@@ -2041,6 +2125,8 @@
       rowClick( d.pw );
     } else if( d.on ) {
       reflect( d.on, true );
+    } else if( d.um ) {
+      showParts( d.um.split( '|' ) );
     } else if( d.far ) {
       unfold();
     } else if( d.ln ) {
@@ -2314,8 +2400,18 @@
 
   // --------------------------------------------------------------- side panel
   function where( loc ) {
-    var text = esc( D.files[loc[0]]+':'+loc[1] );
-    return docs.rtl ? '<button class="lk" data-ln="rtl:'+loc[0]+':'+loc[1]+'">'+text+'</button>' : text;
+    return source( loc, D.files );
+  }
+
+  /** The same with the last part of the path, as far as it tells files apart. */
+  function spotOf( loc ) {
+    tails = tails||RT.tails( D.files );
+    return source( loc, tails );
+  }
+
+  function source( loc, names ) {
+    var text = esc( names[loc[0]]+':'+loc[1] );
+    return docs.rtl ? '<button class="lk" data-ln="rtl:'+loc[0]+':'+loc[1]+'" title="'+esc( D.files[loc[0]] )+'">'+text+'</button>' : text;
   }
 
   function table( head, rows ) {
@@ -2352,6 +2448,7 @@
     var inst;
     var r;
     var cell;
+    var real;
     if( also.length&&chosen().length ) {
       return '<h3>選んだものの見た目</h3>'+chosenBox();
     }
@@ -2375,14 +2472,22 @@
         return RP.cell( M, V, n )+blockBox()+stated();
       }
       mod = M.mod( n.mid );
-      if( n.kind==='inst' ) {
+      if( n.kind==='inst'&&mod.u ) {
         inst = M.at( n.path ).inst;
-        h = '<h3>'+esc( n.name )+'</h3><p>module <code>'+esc( n.mod )+'</code>'+( n.unk ? ' (ソースなし。方向は接続からの推定)' : '' )+'<br><code>'+esc( n.path.join( '.' ) )+'</code></p>';
+        h = RM.component( D, S, n, mod, inst, spotOf )+blockBox()+stated();
+        if( mod.par.length ) {
+          h += '<h3>パラメータ</h3>'+table( ['名前', '値'], mod.par );
+        }
+      } else if( n.kind==='inst' ) {
+        inst = M.at( n.path ).inst;
+        h = '<h3>'+esc( n.name )+'</h3><p>module <code>'+esc( n.mod )+'</code>'+( n.unk ? ' (ソースなし。方向は接続からの推定)' : '' )+( inst&&inst.b ? ' (bind で追加)' : '' )+'<br><code>'+esc( n.path.join( '.' ) )+'</code></p>';
         h += '<p class="note">'+( n.unk ? '' : '定義 '+where( mod.loc )+'<br>' )+( inst ? 'インスタンス '+where( inst.loc )+'<br>' : '' )+'子モジュール '+mod.insts.length+' / FF '+mod.regs.length+' / 組合せ '+mod.comb.length+'</p>'+RP.brief( M, V, n )+blockBox()+stated();
         if( mod.par.length ) {
           h += '<h3>パラメータ</h3>'+table( ['名前', '値'], mod.par );
         }
-        h += '<h3>ポート ('+mod.ports.length+')</h3>'+table( ['名前', '方向', '幅', '接続'], mod.ports.map( function ( q ) {
+        // what a testbench reaches without a port of the RTL is no port
+        real = mod.ports.filter( function ( q ) { return !q.k; } );
+        h += '<h3>ポート ('+real.length+')</h3>'+table( ['名前', '方向', '幅', '接続'], real.map( function ( q ) {
           return [q.n, q['if'] ? 'interface' : dirName( q.d ), q['if'] ? q['if']+( q.mp ? '.'+q.mp : '' ) : q.w, inst ? connText( inst.c[q.n] ) : '-'];
         } ) );
       } else if( n.kind==='reg' ) {
@@ -2411,6 +2516,9 @@
       n = V.nodes[p.node];
       inst = M.at( n.path ).inst;
       h = '<h3>'+esc( p.name )+'</h3><p><code>'+esc( n.path.join( '.' ) )+'</code></p>';
+      if( p.src&&p.src.k ) {
+        return h+RM.port( D, S, n, p )+signalBox()+stated();
+      }
       if( p.members ) {
         return h+'<p>'+esc( p.proto||'種類の指定なし' )+' / '+( p.d==='o' ? 'initiator 側' : 'target 側' )+' / '+p.members.length+' 信号'+( p.man ? ' / 手動でまとめた信号' : '' )+'</p>'+table( ['信号', '方向', '幅', '接続'], p.members.map( function ( q ) { return [q.n, dirName( q.d ), q.w, inst ? connText( inst.c[q.n] ) : '-']; } ) )+signalBox()+stated();
       }
@@ -2427,7 +2535,7 @@
     if( e.upf ) {
       return ( e.upf==='pwr' ? RP.supply( M, V, e.rail ) : RP.control( M, V, e.sig ) )+blockBox()+stated();
     }
-    return '<h3>接続</h3>'+table( ['端点', 'ポート'], [e.a, e.b].map( function ( q ) {
+    return '<h3>接続</h3>'+( RC.isBench( e ) ? RM.wire( e, V.ports[e.a], V.ports[e.b] ) : '' )+table( ['端点', 'ポート'], [e.a, e.b].map( function ( q ) {
       n = V.nodes[V.ports[q].node];
       return [n.kind==='inst' ? n.path.join( '.' ) : ( n.kind==='iso' ? RC.cellText( n )+' ('+n.name+')' : n.name||'logic' ), V.ports[q].name||( n.kind==='reg' ? 'D / Q' : '-' )];
     } ) )+'<h3>信号 ('+Object.keys( e.nets ).length+')</h3>'+table( ['名前', 'ビット'], Object.keys( e.nets ).map( function ( q ) { return [q, RC.bits( e.nets[q] )]; } ) )+signalBox()+stated();
@@ -2498,7 +2606,7 @@
   }
 
   function viewPane() {
-    var h = '<h3>まとめ方</h3>'+chk( 'bundle', 'AMBA などを信号名から自動でまとめる' )+chk( 'comb', '組合せ論理を個別に表示' )+chk( 'cloud', '隠した FF / 論理を記号で残す' );
+    var h = '<h3>まとめ方</h3>'+chk( 'bundle', 'AMBA などを信号名から自動でまとめる' )+chk( 'comb', '組合せ論理を個別に表示' )+chk( 'cloud', '隠した FF / 論理を記号で残す' )+( RM.hasBound( D ) ? chk( 'bound', 'bind したモジュール (SVA など)' ) : '' );
     h += '<h3>文字</h3>'+chk( 'name', 'ポート名' )+chk( 'width', 'ビット幅 / IF 種別' )+chk( 'net', '信号名' )+chk( 'nc', '未接続ポート' );
     h += '<h3>配線</h3>'+opt( 'clk', 'クロック', [['line', '線'], ['label', '名前だけ'], ['hide', '隠す']] )+opt( 'rst', 'リセット', [['line', '線'], ['label', '名前だけ'], ['hide', '隠す']] )+opt( 'fan', '分岐の多い信号', [[0, 'すべて線'], [4, '4 以上は名前だけ'], [8, '8 以上は名前だけ'], [16, '16 以上は名前だけ']] )+opt( 'strict', 'ポートの左右', [['', '線がまっすぐになる側'], ['io', '入力は左、出力は右']] )+opt( 'gap', '間隔', [[0, '狭い'], [1, '標準'], [2, '広い']] );
     h += '<h3>個別指定</h3>';
@@ -2511,7 +2619,7 @@
     if( h.slice( -5 )==='</h3>' ) {
       h += '<p class="note">右クリックで付けた指定がここに並び、個別に解除できます。</p>';
     }
-    h += '<h3>保存</h3><div class="btns"><button data-x="out">図を出力</button><button data-x="view">表示設定を保存</button><button data-x="load">表示設定を読込</button></div>';
+    h += '<h3>保存</h3><div class="btns"><button data-x="out">図を出力</button><button data-x="keep">表示の状態を保存 / 開く</button></div>';
     return h;
   }
 
@@ -2557,19 +2665,25 @@
     return h;
   }
 
+  /** How many things there are to look at in the testbench */
+  function badge() {
+    var n = RM.troubles( RM.testOf( D, S ) ).length;
+    return n ? '<span class="bd">'+n+'</span>' : '';
+  }
+
   function side() {
-    var tabs = [['info', '詳細'], ['upf', '電源'], ['sdc', '制約'], ['grp', 'まとめ'], ['col', '見た目'], ['ff', 'FF'], ['view', '表示'], ['data', '設計']].filter( function ( t ) {
-      return ( t[0]!=='upf'||M.U )&&( t[0]!=='sdc'||M.C );
+    var tabs = [['info', '詳細'], ['uvm', 'UVM'], ['upf', '電源'], ['sdc', '制約'], ['grp', 'まとめ'], ['col', '見た目'], ['ff', 'FF'], ['view', '表示'], ['data', '設計']].filter( function ( t ) {
+      return ( t[0]!=='upf'||M.U )&&( t[0]!=='sdc'||M.C )&&( t[0]!=='uvm'||D.uvm );
     } );
     var top = $( 'pane' ).scrollTop;
     var same = $( 'pane' ).dataset.t===tab;
     if( !tabs.some( function ( t ) { return t[0]===tab; } ) ) {
       tab = 'info';
     }
-    $( 'tabs' ).innerHTML = tabs.map( function ( t ) { return '<button role="tab" data-t="'+t[0]+'" class="'+( t[0]===tab ? 'sel' : '' )+'" aria-selected="'+( t[0]===tab )+'">'+t[1]+'</button>'; } ).join( '' );
+    $( 'tabs' ).innerHTML = tabs.map( function ( t ) { return '<button role="tab" data-t="'+t[0]+'" class="'+( t[0]===tab ? 'sel' : '' )+'" aria-selected="'+( t[0]===tab )+'">'+t[1]+( t[0]==='uvm' ? badge() : '' )+'</button>'; } ).join( '' );
     // on a phone these two leave the upper half of the figure visible
-    $( 'side' ).classList.toggle( 'sheet', tab==='grp'||tab==='col'||tab==='upf'||tab==='sdc' );
-    $( 'pane' ).innerHTML = { info: infoPane, grp: bondPane, col: colourPane, ff: ffPane, view: viewPane, data: dataPane, upf: function () { return RP.power( M, S ); }, sdc: function () { return RP.timing( M, S ); } }[tab]();
+    $( 'side' ).classList.toggle( 'sheet', tab==='grp'||tab==='col'||tab==='upf'||tab==='sdc'||tab==='uvm' );
+    $( 'pane' ).innerHTML = { info: infoPane, uvm: function () { return RM.pane( D, S, umText, spotOf ); }, grp: bondPane, col: colourPane, ff: ffPane, view: viewPane, data: dataPane, upf: function () { return RP.power( M, S ); }, sdc: function () { return RP.timing( M, S ); } }[tab]();
     if( sel&&sel.t==='s' ) {
       $( 'pane' ).querySelectorAll( '[data-st]' ).forEach( function ( b ) { b.classList.toggle( 'cur', b.dataset.st===sel.src+':'+sel.ids.join( ',' ) ); } );
     }
@@ -2578,6 +2692,7 @@
       $( 'pane' ).querySelector( '[data-k=reg]' ).value = S.reg;
     }
     $( 'pane' ).scrollTop = same ? top : 0;
+    note();
   }
 
   // -------------------------------------------------------------------- tree
@@ -2588,10 +2703,11 @@
       var kids = mod.insts;
       var open = has( openT, key ) ? openT[key] : path.length<2;
       var cur = key===S.root.join( '/' ) ? ' cur' : '';
-      return '<li><div class="row"><button class="tw" data-o="'+esc( key )+'" aria-label="開閉">'+( kids.length ? ( open ? '▾' : '▸' ) : '' )+'</button><button class="nm'+cur+'" data-g="'+esc( key )+'" title="最上位として表示">'+esc( inst )+' <i>'+esc( mod.name===inst ? '' : mod.name )+'</i></button></div>'
+      return '<li><div class="row"><button class="tw" data-o="'+esc( key )+'" aria-label="開閉">'+( kids.length ? ( open ? '▾' : '▸' ) : '' )+'</button><button class="nm'+cur+'" data-g="'+esc( key )+'" title="最上位として表示">'+( mod.u&&mod.u.k!=='root' ? '<b class="dot" style="background:'+RD.GROUND[mod.u.k==='iface' ? 'iface' : mod.u.o][0]+'"></b>' : '' )+esc( inst )+' <i>'+esc( mod.name===inst ? '' : mod.name )+'</i></button></div>'
        +( open&&kids.length ? '<ul>'+kids.map( function ( i ) { return row( path.concat( [i.n] ), i.m, i.n ); } ).join( '' )+'</ul>' : '' )+'</li>';
     }
     $( 'tree' ).innerHTML = '<ul>'+D.tops.map( function ( t ) { return row( [t[0]], t[1], t[0] ); } ).join( '' )+'</ul>';
+    note();
   }
 
   function chrome() {
@@ -2668,20 +2784,11 @@
   function reveal( h ) {
     var id = h.p.join( '/' );
     commit( function ( s ) {
-      var i;
-      var k;
-      var need;
       var inside = s.root.every( function ( n, j ) { return h.p[j]===n; } );
       if( !inside ) {
         s.root = [h.p[0]];
       }
-      for( i=s.root.length; i<h.p.length; i++ ) {
-        k = h.p.slice( 0, i+1 ).join( '/' );
-        need = ( i<h.p.length-1||h.r )&&!( s.ex[k]>0 );
-        if( need ) {
-          s.ex[k] = 1;
-        }
-      }
+      openTo( s, h.p, !!h.r );
       if( h.r ) {
         setReg( s, M.mod( M.at( h.p ).mid ).name+':'+h.r, true );
       }
@@ -2696,7 +2803,7 @@
       if( h.o ) {
         port = V.nodes[hit].ports.filter( function ( q ) {
           var o = V.ports[q];
-          return o.name===h.o||( o.members||[] ).some( function ( x ) { return x.n===h.o; } );
+          return o.name===h.o||( o.src&&o.src.n===h.o )||( o.members||[] ).some( function ( x ) { return x.n===h.o; } );
         } )[0];
         if( port ) {
           only( { t: 'p', id: port } );
@@ -2712,13 +2819,13 @@
   }
 
   // -------------------------------------------------------------------- misc
-  function toast( t ) {
+  function toast( t, ms ) {
     // over the path line, so that no part of the figure is covered
     $( 'msg' ).style.top = $( 'where' ).getBoundingClientRect().top+2+'px';
     $( 'msg' ).textContent = t;
     $( 'msg' ).classList.add( 'show' );
     clearTimeout( timer );
-    timer = setTimeout( function () { $( 'msg' ).classList.remove( 'show' ); }, 3600 );
+    timer = setTimeout( function () { $( 'msg' ).classList.remove( 'show' ); }, ms||3600 );
   }
 
   function inClaude() {
@@ -2759,6 +2866,18 @@
     return /\b(create_power_domain|create_supply_net|create_supply_port|upf_version)\b/.test( f.t ) ? 'upf' : ( /\b(create_clock|create_generated_clock|set_false_path|set_input_delay|set_output_delay)\b/.test( f.t ) ? 'sdc' : '' );
   }
 
+  /** Files of one kind, with those of no kind that they name: source names.tcl */
+  function ofKind( files, k ) {
+    var own = files.filter( function ( f ) { return kindOfFile( f )===k; } );
+    var rest = files.filter( function ( f ) { return !kindOfFile( f ); } );
+    var i;
+    for( i=0; i<own.length; i++ ) {
+      rest.filter( function ( f ) { return own[i].t.indexOf( f.n )>=0; } ).forEach( function ( f ) { own.push( f ); } );
+      rest = rest.filter( function ( f ) { return own.indexOf( f )<0; } );
+    }
+    return own;
+  }
+
   /** Files that were chosen or dropped: a design, a view, UPF or SDC. */
   function readFiles( list ) {
     Promise.all( Array.prototype.map.call( list, function ( f ) {
@@ -2770,17 +2889,13 @@
         return;
       }
       ['upf', 'sdc'].forEach( function ( k ) {
-        var own = files.filter( function ( f ) { return kindOfFile( f )===k; } );
+        var own = ofKind( files, k );
         if( !own.length ) {
           return;
         }
+        own.forEach( function ( f ) { f.env = RT.folders( f.t ); } );
         // a file that another one reads is no start of its own
-        own.forEach( function ( f ) {
-          var name = f.n.replace( /[.*+?^${}()|[\]\\]/g, '\\$&' );
-          if( own.some( function ( q ) { return q!==f&&new RegExp( '(load_upf|source|read_sdc|read_upf)[^\\n]*'+name ).test( q.t ); } ) ) {
-            f.by = 1;
-          }
-        } );
+        RT.inner( own, /^(load_upf|load_upf_protected|read_upf|read_sdc)$/ ).forEach( function ( i ) { own[i].by = 1; } );
         D[k] = own;
         D.late = D.late||{};
         D.late[k] = true;
@@ -2807,12 +2922,8 @@
     var o = JSON.parse( t );
     if( o.fmt==='rtlsch-1' ) {
       start( o );
-    } else if( o.fmt==='rtlsch-view-1'&&D ) {
-      if( !M.at( o.state.root ) ) {
-        toast( 'この設計に無い階層の設定です' );
-        return;
-      }
-      commit( function () { S = revive( o.state ); } );
+    } else if( o.fmt===RV.FMT&&D ) {
+      bring( o );
     } else {
       toast( 'rtlsch の JSON ではありません' );
     }
@@ -2821,7 +2932,8 @@
   /** A saved view. Arrangements of older versions are only a start, because
       they were chosen before the wires were made straight. */
   function revive( saved ) {
-    var s = Object.assign( RC.defaults( D ), saved );
+    // a copy, because the state changes while the original may be asked again
+    var s = Object.assign( RC.defaults( D ), JSON.parse( JSON.stringify( saved ) ) );
     if( s.fit&&!has( saved, 'flow' ) ) {
       s.fit.sig = '';
     }
@@ -2836,9 +2948,20 @@
   }
 
   function start( design ) {
+    var rec;
     D = design;
+    keep = new RV.Keep( storage(), location.pathname, D.tops[0][0] );
+    rec = keep.last();
+    if( rec ) {
+      RM.apply( D, rec.state );
+    }
+    rec = RV.fits( D, rec )&&new RC.Model( D ).at( rec.state.root ) ? rec : null;
+    if( rec ) {
+      takeLate( rec );
+    }
     M = new RC.Model( D );
-    S = first();
+    RM.apply( D, rec ? rec.state : D.view||{} );
+    S = rec ? revive( rec.state ) : first();
     undo = [];
     redo = [];
     only( null );
@@ -2849,9 +2972,231 @@
     kept = {};
     bond = noBond();
     insts = listInsts();
+    tails = null;
     attach();
     $( 'drop' ).classList.add( 'off' );
-    redraw( null, true );
+    settle( rec ? rec.ui : D.desk );
+    redraw( null, true ).then( function () {
+      look( rec ? rec.ui : D.desk );
+      if( rec ) {
+        toast( '前回の続きから表示しています (保存 '+RV.when( rec.at, Date.now() )+')。最初の表示には「状態」から戻せます'+( rec.sig&&D.meta.sig&&rec.sig!==D.meta.sig ? '。設計が変わったため、名前が残っているものだけを引き継ぎました' : '' ), 6000 );
+      }
+    } );
+  }
+
+  // ------------------------------------------------------- remembering views
+  /** The storage of the browser. Where it is blocked, asking for it fails. */
+  function storage() {
+    try {
+      return window.localStorage;
+    } catch( err ) {
+      return null;
+    }
+  }
+
+  /** What is open around the figure, and which part of it is seen. */
+  function desk() {
+    var r = room();
+    var at = {};
+    DOCS.forEach( function ( k ) {
+      if( docs[k] ) {
+        at[k] = docs[k].spot();
+      }
+    } );
+    return {
+      small: small(), side: !hidden( 'side' ), tree: !hidden( 'tree' ), tab: tab, seen: seen, front: front, pile: pile, size: size, open: openT, ff: ffText, um: umText, docs: at
+     ,cam: { x: cam.x, y: cam.y, k: cam.k, w: r.w, h: r.h, all: !!( G&&whole() ) }
+     ,sel: sel&&( sel.t==='n'||sel.t==='p'||sel.t==='e' ) ? { t: sel.t, id: sel.id } : null
+    };
+  }
+
+  /** Save the present view soon. */
+  function note() {
+    clearTimeout( later );
+    later = setTimeout( keepNow, 500 );
+  }
+
+  function keepNow() {
+    var was;
+    clearTimeout( later );
+    if( !keep||!V ) {
+      return;
+    }
+    was = keep.bad;
+    keep.put( RV.record( D, S, desk() ), Date.now() );
+    if( keep.bad==='full'&&!was ) {
+      toast( 'ブラウザの保存場所がいっぱいのため、状態を保存できません。「状態」からファイルに保存できます', 6000 );
+    }
+    if( !hidden( 'keep' )&&document.activeElement!==$( 'kname' ) ) {
+      keepBox();
+    }
+  }
+
+  /** Panels and texts as they were. The size of the window may be another. */
+  function settle( ui ) {
+    if( !ui ) {
+      return;
+    }
+    openT = Object.assign( {}, ui.open );
+    ffText = ui.ff||'';
+    umText = ui.um||'';
+    tab = ui.tab||'info';
+    if( !!ui.small!==small() ) {
+      return;
+    }
+    size = Object.assign( {}, size, ui.size );
+    pile = !!ui.pile;
+    front = ui.front||'';
+    DOCS.forEach( function ( k ) { seen[k] = !!( ui.seen&&ui.seen[k]&&docs[k] ); } );
+    $( 'side' ).classList.toggle( 'off', !ui.side );
+    $( 'tree' ).classList.toggle( 'off', !ui.tree );
+    codeBox();
+    DOCS.forEach( function ( k ) {
+      var was = ui.docs&&ui.docs[k];
+      if( docs[k]&&was ) {
+        docs[k].back( was );
+      }
+    } );
+  }
+
+  /** The part of the figure that was seen, and what was selected in it. */
+  function look( ui ) {
+    var c = ui&&ui.cam;
+    var r = room();
+    var hit = ui&&ui.sel;
+    var same;
+    if( !c ) {
+      return;
+    }
+    same = Math.abs( r.w-c.w )<2&&Math.abs( r.h-c.h )<2;
+    if( c.all&&!same ) {
+      fitAll();
+    } else {
+      // the middle of the window stays the middle
+      cam.k = c.k;
+      cam.x = c.x+( r.w-c.w )/2;
+      cam.y = c.y+( r.h-c.h )/2;
+      move();
+    }
+    if( hit&&there( hit ) ) {
+      only( hit.t==='e' ? { t: 'e', id: hit.id, k: keyOf( hit.id ) } : hit );
+      spot = pathOf( sel );
+      mark();
+      side();
+      trail( 'stay' );
+    }
+  }
+
+  /** UPF and SDC that were opened in the page when the view was saved. */
+  function takeLate( rec ) {
+    ['upf', 'sdc'].forEach( function ( k ) {
+      if( rec.late&&rec.late[k] ) {
+        D[k] = rec.late[k];
+        D.late = D.late||{};
+        D.late[k] = true;
+      }
+    } );
+  }
+
+  /** Show a saved view. */
+  function bring( rec, name ) {
+    var fits;
+    RM.apply( D, rec.state );
+    fits = !!M.at( rec.state.root );
+    RM.apply( D, S );
+    if( !fits ) {
+      toast( 'この設計に無い階層の状態です: '+rec.state.root.join( '/' ) );
+      return;
+    }
+    only( null );
+    if( rec.late ) {
+      takeLate( rec );
+      attach();
+    }
+    settle( rec.ui );
+    commit( function () { S = revive( rec.state ); } ).then( function () {
+      look( rec.ui );
+      toast( ( name ? '「'+name+'」' : '保存した状態' )+'を開きました' );
+    } );
+  }
+
+  /** The window below the button for saved views. */
+  function keepBox() {
+    var el = $( 'keep' );
+    var r = $( 'bKeep' ).getBoundingClientRect();
+    var name = $( 'kname' ) ? $( 'kname' ).value : saved.name;
+    el.innerHTML = RV.box( keep, { now: Date.now(), name: name, sure: saved.sure, page: !inClaude()&&!!shell } );
+    el.classList.remove( 'off' );
+    el.style.left = Math.max( 6, Math.min( r.left, innerWidth-el.offsetWidth-6 ) )+'px';
+    el.style.top = Math.max( 6, Math.min( r.bottom+6, innerHeight-el.offsetHeight-6 ) )+'px';
+    $( 'bKeep' ).setAttribute( 'aria-expanded', 'true' );
+  }
+
+  function closeKeep() {
+    saved.sure = '';
+    $( 'keep' ).innerHTML = '';
+    $( 'keep' ).classList.add( 'off' );
+    $( 'bKeep' ).setAttribute( 'aria-expanded', 'false' );
+  }
+
+  function keepClick( d ) {
+    var rec;
+    var name;
+    if( d.kp==='save' ) {
+      name = $( 'kname' ).value.trim();
+      if( !name ) {
+        toast( '状態の名前を入れてください' );
+        $( 'kname' ).focus();
+        return;
+      }
+      saved.name = name;
+      toast( keep.save( name, RV.record( D, S, desk() ), Date.now() ) ? '「'+name+'」を保存しました' : '保存できませんでした。ブラウザの保存場所がいっぱいです' );
+      keepBox();
+    } else if( d.kp==='open' ) {
+      rec = keep.load( d.id );
+      closeKeep();
+      if( rec ) {
+        saved.name = rec.name;
+        bring( rec, rec.name );
+      }
+    } else if( d.kp==='del' ) {
+      // the second press removes it
+      if( saved.sure===d.id ) {
+        keep.remove( d.id );
+      }
+      saved.sure = saved.sure===d.id ? '' : d.id;
+      keepBox();
+    } else if( d.kp==='file' ) {
+      save( V.nodes[V.root].mod+'_view.json', JSON.stringify( RV.record( D, S, desk() ), null, 1 ), 'application/json', '' );
+    } else if( d.kp==='load' ) {
+      closeKeep();
+      $( 'file' ).click();
+    } else if( d.kp==='page' ) {
+      savePage();
+    } else if( d.kp==='reset' ) {
+      closeKeep();
+      only( null );
+      settle( { small: small(), side: innerWidth>1100, tree: innerWidth>1100, size: { panel: 340, code: 0, part: 0.58 } } );
+      commit( function () { S = first(); }, null, true ).then( function () { toast( '最初の表示に戻しました。「元に戻す」で取り消せます' ); } );
+    }
+  }
+
+  /** The page as it was loaded, without the texts of its scripts. */
+  function remembered() {
+    return { head: document.head.innerHTML, body: Array.prototype.map.call( document.body.children, function ( el ) { return el.tagName==='SCRIPT' ? el : el.outerHTML; } ) };
+  }
+
+  /** The page itself as a file that begins with the present view. */
+  function savePage() {
+    var all = Object.assign( {}, D, { view: S, desk: desk() } );
+    var name = decodeURIComponent( location.pathname.split( '/' ).pop() ).replace( /(_view)?\.html?$/i, '' )||V.nodes[V.root].mod;
+    delete all.late;
+    save( name+'_view.html', '<!DOCTYPE html>\n<html lang="ja">\n<head>'+shell.head+'</head>\n<body>\n'+shell.body.map( function ( el ) {
+      if( typeof el==='string' ) {
+        return el;
+      }
+      return el.id==='design' ? '<script type="application/json" id="design">'+JSON.stringify( all ).replace( /</g, '\\u003c' )+'</'+'script>' : el.outerHTML;
+    } ).join( '\n' )+'\n</body>\n</html>\n', 'text/html', '開くとこの状態から始まります' );
   }
 
   function showTab( name ) {
@@ -3079,6 +3424,9 @@
       if( !ev.target.closest( '#out,#bOut' ) ) {
         closeOut();
       }
+      if( !ev.target.closest( '#keep,#bKeep' )&&!hidden( 'keep' ) ) {
+        closeKeep();
+      }
     }, true );
     addEventListener( 'keydown', function ( ev ) {
       var typing = /INPUT|SELECT|TEXTAREA/.test( ev.target.tagName );
@@ -3087,6 +3435,7 @@
         closeMenu();
         closeFrameBox();
         closeOut();
+        closeKeep();
         endArea( null );
         only( null );
         if( D ) {
@@ -3129,7 +3478,7 @@
       only( null );
       // bundles, colours and sizes were given with care: they have buttons of
       // their own that take them back
-      commit( function () { S = Object.assign( first(), { grp: S.grp, colK: S.colK, paint: S.paint, look: S.look } ); } );
+      commit( function () { S = Object.assign( first(), { grp: S.grp, colK: S.colK, paint: S.paint, look: S.look, test: S.test } ); } );
       if( Object.keys( S.grp ).length+Object.keys( S.colK ).length+Object.keys( S.paint ).length+RY.count( S ) ) {
         toast( '手動のまとめと見た目の指定は残しています' );
       }
@@ -3163,6 +3512,38 @@
       var b = ev.target.closest( 'button' );
       if( b ) {
         outClick( b );
+      }
+    } );
+    $( 'bKeep' ).onclick = function () {
+      if( hidden( 'keep' ) ) {
+        keepBox();
+      } else {
+        closeKeep();
+      }
+    };
+    $( 'keep' ).addEventListener( 'click', function ( ev ) {
+      var b = ev.target.closest( 'button' );
+      if( b ) {
+        keepClick( b.dataset );
+      }
+    } );
+    $( 'keep' ).addEventListener( 'change', function ( ev ) {
+      if( ev.target.dataset.kp==='auto' ) {
+        keep.turn( ev.target.checked );
+        keepNow();
+        keepBox();
+      }
+    } );
+    $( 'keep' ).addEventListener( 'keydown', function ( ev ) {
+      if( ev.key==='Enter'&&ev.target.id==='kname' ) {
+        keepClick( { kp: 'save' } );
+      }
+    } );
+    // the last moment before the page goes
+    addEventListener( 'pagehide', keepNow );
+    document.addEventListener( 'visibilitychange', function () {
+      if( document.visibilityState==='hidden' ) {
+        keepNow();
       }
     } );
     $( 'bFit' ).onclick = fitAll;
@@ -3310,6 +3691,12 @@
         side();
         $( 'fft' ).focus();
         $( 'fft' ).setSelectionRange( pos, pos );
+      } else if( ev.target.id==='umt' ) {
+        umText = ev.target.value;
+        pos = ev.target.selectionStart;
+        side();
+        $( 'umt' ).focus();
+        $( 'umt' ).setSelectionRange( pos, pos );
       } else if( ev.target.id==='bfind' ) {
         bond.find = ev.target.value;
         pos = ev.target.selectionStart;
@@ -3395,8 +3782,8 @@
       }
       if( t.dataset.x==='out' ) {
         outBox();
-      } else if( t.dataset.x==='view' ) {
-        save( V.nodes[V.root].mod+'_view.json', JSON.stringify( { fmt: 'rtlsch-view-1', state: S }, null, 1 ), 'application/json', '' );
+      } else if( t.dataset.x==='keep' ) {
+        keepBox();
       } else if( t.dataset.x==='load' ) {
         $( 'file' ).click();
       }
@@ -3405,6 +3792,7 @@
 
   function init() {
     var data = JSON.parse( $( 'design' ).textContent );
+    shell = data ? remembered() : null;
     if( innerWidth<=1100 ) {
       $( 'side' ).classList.add( 'off' );
       $( 'tree' ).classList.add( 'off' );

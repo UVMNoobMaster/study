@@ -1,0 +1,4 @@
+# testbench.upf : read by the low power simulation, hands the UPF of the DUT to its instance
+upf_version 2.1
+
+load_upf ../../../../design/ip/img_ss/upf/design_rtl.upf -scope hw_top/u_img_ss

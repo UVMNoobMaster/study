@@ -176,7 +176,7 @@ var RL = ( function () {
 
   function titleWidth( n ) {
     var z = n.tz||1;
-    return Math.max.apply( null, RC.title( n, true ).map( function ( s ) { return RC.cols( s )*6.7*z; } ) )+( n.kind==='inst' ? 44 : 22 )+2*RC.inset( n );
+    return Math.max.apply( null, RC.title( n, true ).map( function ( s, i ) { return RC.cols( s )*6.7*z+( n.tag&&!i ? RC.cols( n.tag )*6+8 : 0 ); } ) )+( n.kind==='inst' ? 44 : 22 )+2*RC.inset( n );
   }
 
   /** The next level of the lattice. */

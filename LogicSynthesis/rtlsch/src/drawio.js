@@ -57,7 +57,7 @@ var RB = ( function () {
       if( b.kind==='inst'||b.kind==='reg' ) {
         // name and module on one line, small enough for the block
         name += b.mod ? ' : '+b.mod : '';
-        size = Math.max( 4, Math.min( texts[0].size, ( o.w-12-( b.bb ? 14 : 0 ) )/( WIDTH*RC.cols( name ) ) ) );
+        size = Math.max( 4, Math.min( texts[0].size, ( o.w-12-texts.reduce( function ( w, t ) { return t.at===2 ? w+RD.wide( t )+2 : w; }, 0 ) )/( WIDTH*RC.cols( name ) ) ) );
         style += 'align=left;spacingLeft='+Math.round( texts[0].x-o.x )+';'+below( o.y, texts[0].y, size )+type( texts[0], size );
       } else {
         // the lines of a symbol stand in its middle
@@ -71,7 +71,8 @@ var RB = ( function () {
       }
       if( b.kind==='inst' ) {
         texts.filter( function ( t ) { return t.at===2; } ).forEach( function ( t ) {
-          cell( t.s, 'text;html=0;connectable=0;spacing=0;align=right;'+beside( t.y-3, t.y, t.size )+type( t ), b.id, t.x-20, t.y-9, 20, 12 );
+          var w = Math.max( 20, Math.ceil( RD.wide( t ) )+4 );
+          cell( t.s, 'text;html=0;connectable=0;spacing=0;align=right;'+beside( t.y-3, t.y, t.size )+type( t ), b.id, t.x-w, t.y-9, w, 12 );
         } );
       }
       if( b.kind==='reg' ) {

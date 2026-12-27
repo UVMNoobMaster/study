@@ -8,6 +8,7 @@ var RX = ( function () {
   var LINE = 18;    // height of a line, as in the style sheet
   var MORE = 12;    // lines above and below the visible ones
   var MANY = 2000;  // lines that a search shows at most
+  var SORT = 12;    // a list with more files is in the order of their names
 
   function set( text ) {
     var out = Object.create( null );
@@ -125,6 +126,7 @@ var RX = ( function () {
   function Viewer( o ) {
     var self = this;
     var el = document.createElement( 'section' );
+    var short = RT.tails( o.files.map( function ( f ) { return f.n; } ) );
     this.o = o;
     this.el = el;
     this.words = set( ( o.words||[] ).join( ' ' ) );
@@ -142,7 +144,9 @@ var RX = ( function () {
     this.body = el.querySelector( '.txb' );
     this.sheet = el.querySelector( '.txs' );
     this.list = el.querySelector( '.txf' );
-    this.list.innerHTML = this.files.map( function ( f, i ) { return '<option value="'+i+'">'+esc( f.n )+'</option>'; } ).join( '' );
+    this.list.innerHTML = short.map( function ( n, i ) { return [n, i]; } ).sort( function ( p, q ) {
+      return short.length>SORT&&p[0]!==q[0] ? ( p[0]<q[0] ? -1 : 1 ) : p[1]-q[1];
+    } ).map( function ( q ) { return '<option value="'+q[1]+'">'+esc( q[0] )+'</option>'; } ).join( '' );
     this.list.onchange = function () { self.show( Number( self.list.value ), 1 ); };
     this.body.onscroll = function () {
       if( self.body.clientHeight ) {
@@ -187,6 +191,7 @@ var RX = ( function () {
     }
     this.f = f;
     this.list.value = String( f );
+    this.list.title = q.n;
     this.sheet.style.height = q.lines.length*LINE+'px';
     this.sheet.style.minWidth = 'calc('+( q.cols+4 )+'ch + 56px)';
     this.top = Math.max( 0, ( line-1 )*LINE-( this.body.clientHeight||360 )/3 );
@@ -195,6 +200,22 @@ var RX = ( function () {
     this.last = '';
     this.ruler();
     this.draw();
+  };
+
+  /** What is on the screen: { n: name of the file, y: position } */
+  Viewer.prototype.spot = function () {
+    return { n: this.files[this.f] ? this.files[this.f].n : '', y: Math.round( this.top ) };
+  };
+
+  /** Go back to such a place, if the file is still there. */
+  Viewer.prototype.back = function ( at ) {
+    var f = this.files.map( function ( q ) { return q.n; } ).indexOf( at.n );
+    if( f>=0 ) {
+      this.show( f, 1 );
+      this.top = at.y;
+      this.body.scrollTop = at.y;
+      this.draw();
+    }
   };
 
   /** The text is on the page again: a scroll position does not survive that. */

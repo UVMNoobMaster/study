@@ -1,72 +1,297 @@
-# rtlsch: RTL Schematic ビューア 0.6.0
+# rtlsch: RTL Schematic ビューア 0.7.0
 
-RTL と xrun ログのどちらか、または両方から、ブラウザで操作する Schematic (HTML 1 ファイル) を作ります。UPF と SDC も渡すと、電源とタイミング制約を図に重ねて表示します。
-作成した HTML は外部通信をせず、オフラインで開けます。**RTL、UPF、SDC の本文と構造情報が HTML に入る**ため、RTL と同じ扱いで管理してください (RTL の本文は `--no-source` で外せます)。
+RTL と xrun ログのどちらか、または両方から、ブラウザで操作する Schematic (HTML 1 ファイル) を作ります。UVM テストベンチのソースも渡すと、テストベンチと DUT を 1 つの図にします。UPF と SDC も渡すと、電源とタイミング制約を図に重ねて表示します。
+作成した HTML は外部通信をせず、オフラインで開けます。**RTL、UVM、UPF、SDC の本文と構造情報が HTML に入る**ため、RTL と同じ扱いで管理してください (RTL と UVM の本文は `--no-source` で外せます)。
 
 ```mermaid
 flowchart LR
-  A[RTL ファイル / filelist] --> C[rtlsch.py]
+  A[RTL ファイル / filelist] --> C[rtlsch]
+  T[UVM テストベンチ] --> C
   B[xrun ログ] -->|ファイル一覧 define incdir top| C
   U[UPF / SDC] --> C
   C -->|slang でエラボレーション| D[接続データと電源制御の状態]
+  C -->|build と connect を解釈| V[コンポーネント TLM virtual interface]
   D --> E[schematic.html]
+  V --> E
   E --> F[ブラウザで表示 操作]
   F --> G[SVG / PNG / JPEG / PDF / draw.io / PowerPoint / Excel / Word]
-  F --> H[表示設定 JSON]
+  F --> H[表示の状態: ブラウザの中 / JSON / HTML]
 ```
 
 ![soc_top を 16:9 に収めた図](doc/soc_top.svg)
 
 上図は同梱サンプルを本ツールで描き、DMA の AXI 21 本を手動でまとめて紫にし、16:9 に再配置したものです。編集用は `doc/soc_top.drawio`、端子表は `doc/soc_top_ports.md` です。
 
-### 0.6.0 の変更点
+### 0.7.0 の変更点
 
-- **枠線の太さ** (3.10): 選んだブロックだけ、または同じモジュール全部の枠線を、太くも細くもできます
-- **文字の大きさ** (3.10): 選んだブロックの名前とポート名、選んだ信号の文字だけを、大きくも小さくもできます。大きくした文字が重ならないように、箱と間隔も広がります
-- **図の出力** (3.11): SVG、JPEG、PNG、PDF、draw.io、PowerPoint、Excel、Word で保存できます。draw.io と Office の形式では、ブロック、線、文字をそのまま編集できます
-- 「色」タブを「見た目」に改め、いくつかのブロックや信号をまとめて変えられるようにしました
-- draw.io の出力を作り直しました。ブロックを動かすと、中のポートと、つながる線が付いてきます
-- インタフェースの太い線が、同じポートから出る細い線の下に隠れないようにしました
-- 枠線と文字を変えていない図の配置は、0.5.0 と同じです
-- 0.5.0 までに作った HTML には古い画面が入っています。同じコマンドで作り直してください。保存済みの表示設定 (JSON) はそのまま読めます
+- **状態の保存と再読み込み** (3.12): 開いた階層、表示と非表示、まとめ、色、並び、位置を、ブラウザの中に自動で保存し、次に開いたときに続きから始めます。名前を付けて何通りも保存でき、ファイルや HTML にも書き出せます
+- **UVM テストベンチ** (3.13): テストベンチと DUT を 1 つの図にします。コンポーネントの階層、TLM 接続、virtual interface、`uvm_config_db`、シーケンスを、シミュレーションをせずにソースから読み取ります
+- **動くサンプルの UVM 環境**: `sample/project/`。Verilator で実行でき、説明は [`verif/project/doc/README.md`](sample/project/verif/project/doc/README.md) にあります
+- **`rtlsch` だけで起動** (2.1): `python3` も `.py` も要りません
+- **使い方の一覧** (2 章): 動作を確かめた書き方を、すべて載せました
+- **PowerPoint、Excel、Word の線** (3.11): カギ線コネクタをやめ、図形に固定しない直線にしました。線もブロックも、1 つずつ自由に動かせます
+- 画面のボタン「パネル」を「制御パネル」に改めました
+- xrun のオプション `-override_timescale` と `-history_file` をコマンドに書くと、`-o` や `-h` と取り違える不具合を直しました
+- 0.6.1 までに作った HTML には古い画面が入っています。同じコマンドで作り直してください。保存済みの表示設定 (JSON) はそのまま読めます
+
+以前の変更点は [`doc/CHANGES.md`](doc/CHANGES.md) にあります。
 
 ## 1. 準備
 
-- Python 3.11 以降と `pyslang` (`pip install pyslang`)。確認した版は 12.3.0
-- `dist/` の `rtlsch.py` と `rtlsch_viewer.html` を同じフォルダに置く
+- Python 3.11 以降と `pyslang`。確認した版は Python 3.13 と pyslang 12.3.0 です
+- `dist/` の中の 5 つのファイルは、同じフォルダに置いたままにしてください
+
+```console
+$ python3.11 -m pip install --user pyslang
+$ export PATH=/tools/rtlsch/dist:$PATH       # 展開した場所に合わせる。~/.bashrc に書くと毎回有効になる
+$ rtlsch --version
+rtlsch 0.7.0
+```
+
+- システムの Python に入れたくないときは、`dist/` の中に専用の環境を作ります。`rtlsch` は、これがあれば最初に使います
+
+  ```console
+  $ python3.11 -m venv /tools/rtlsch/dist/.venv
+  $ /tools/rtlsch/dist/.venv/bin/pip install pyslang
+  ```
+
 - ネットワークの無いサーバでは、接続できる端末で `pip download pyslang --python-version 3.11 --only-binary=:all: --platform manylinux_2_28_x86_64` を実行し、できた whl をコピーして `pip install --no-index --find-links . pyslang`
 
 ## 2. 使い方
 
-```sh
-# RTL だけ (フォルダ以下の .v .sv をすべて読む)
-python3 dist/rtlsch.py --top soc_top ./rtl -o soc.html
-# filelist (+incdir+ +define+ -y -v -f を解釈)
-python3 dist/rtlsch.py --top soc_top -f rtl.f -o soc.html
-# xrun ログだけ (ログに載っている RTL をそのまま読む)
-python3 dist/rtlsch.py --log xrun.log -o soc.html
-# 両方 (ログの define / incdir / top を使い、RTL は指定フォルダから読む)
-python3 dist/rtlsch.py --log xrun.log ./rtl -o soc.html
-# UPF と SDC も付ける (同梱サンプル)
-python3 dist/rtlsch.py --top soc_top sample/rtl --upf sample/upf/soc_top.upf --sdc sample/sdc/soc_top.sdc -o soc.html
+```text
+rtlsch [オプション] 入力 ... [-o 出力.html]
 ```
+
+入力は、RTL のファイル、フォルダ、filelist、xrun のログです。いくつでも、混ぜて、どの順でも渡せます。`python3` も `.py` も要りません。
+
+この章のコマンドは、展開したフォルダで `export PATH=$PWD/dist:$PATH` を実行しておけば、同梱サンプルを使ってそのまま動きます。`tests/test_manual.py` が、書いてあるコマンドを 1 つずつ実行して確かめています。
+
+### 2.1 起動のしかた
+
+| 方法 | 書き方 |
+|---|---|
+| PATH を通す (bash、zsh) | `export PATH=/tools/rtlsch/dist:$PATH` のあと `rtlsch ...` |
+| PATH を通す (csh、tcsh) | `setenv PATH /tools/rtlsch/dist:$PATH` のあと `rtlsch ...` |
+| 場所を書いて呼ぶ | `/tools/rtlsch/dist/rtlsch ...`、`./dist/rtlsch ...` |
+| PATH の通ったフォルダにリンクを置く | `ln -s /tools/rtlsch/dist/rtlsch ~/bin/rtlsch` のあと `rtlsch ...` |
+| 別名を付ける | bash は `alias rtlsch=/tools/rtlsch/dist/rtlsch`、csh は `alias rtlsch /tools/rtlsch/dist/rtlsch` |
+| 使う Python を指定する | bash は `RTLSCH_PYTHON=/usr/bin/python3.12 rtlsch ...`、csh は `env RTLSCH_PYTHON=/usr/bin/python3.12 rtlsch ...` |
+| 0.6.1 までと同じ | `python3 dist/rtlsch.py ...` |
+
+- `rtlsch` は、`dist/.venv`、その 1 つ上の `.venv`、`python3`、`python3.14` から `python3.11` の順に、Python 3.11 以降で `pyslang` の入っているものを探して使います
+- コピーや転送で実行の許可が消えたときは、`chmod +x dist/rtlsch` で戻します
+- `rtlsch` だけ、または `rtlsch -h` で、書き方とオプションの一覧が出ます。`rtlsch --version` で版が出ます
+
+### 2.2 RTL を渡す
+
+フォルダとファイル:
+
+```sh
+# フォルダ以下の .sv .v .svp .vp をすべて読む
+rtlsch --top soc_top sample/rtl -o out/soc.html
+# トップを省く。どこからも使われていないモジュールがトップになる
+rtlsch sample/rtl -o out/soc.html
+# 出力も省く。実行したフォルダに schematic.html ができる
+rtlsch sample/rtl
+# ファイルを並べる。ワイルドカードも使える
+rtlsch --top img_ss sample/rtl/img_*.sv sample/rtl/axis_if.sv sample/rtl/lpi_dev.sv sample/rtl/sync_fifo.sv -o out/img.html
+# フォルダをいくつも渡す
+rtlsch --top img_ss sample/project/design sample/project/verif/project/sim/sva -o out/img.html
+# トップを 2 つにする。画面の「階層」で切り替える
+rtlsch --top cpu_ss --top img_ss sample/rtl -o out/two.html
+# トップのパラメータを変える
+rtlsch --top img_ss -G NUM_LANE=4 -G DW=64 sample/rtl -o out/img4.html
+```
+
+filelist:
+
+```sh
+# -F: 中の相対パスは、filelist のあるフォルダから
+rtlsch --top soc_top -F sample/rtl.f -o out/soc.html
+# -f: 中の相対パスは、コマンドを実行したフォルダから
+cd sample
+rtlsch --top soc_top -f rtl.f -o ../out/soc.html
+cd ..
+# filelist をいくつも渡す。ファイルやフォルダも足せる
+rtlsch --top img_ss -F sample/project/verif/project/sim/bulid/design_rtl.f sample/project/verif/project/sim/sva -o out/img.html
+```
+
+filelist を使わずに、同じ指定をコマンドに書く:
+
+```sh
+# include のフォルダとマクロ
+rtlsch --top soc_top +incdir+sample/rtl +define+SYNTHESIS+WIDTH=32 sample/rtl -o out/soc.html
+rtlsch --top soc_top -incdir sample/rtl -define SYNTHESIS -define WIDTH=32 sample/rtl -o out/soc.html
+# トップのファイルだけを渡し、残りはライブラリのフォルダから探す
+rtlsch --top soc_top sample/rtl/soc_top.sv -y sample/rtl +libext+.sv -o out/soc.html
+# ライブラリのファイル
+rtlsch --top img_scale sample/rtl/img_scale.sv -v sample/rtl/axis_if.sv -v sample/rtl/sync_fifo.sv -o out/scale.html
+```
+
+xrun のコマンドラインの `xrun` を `rtlsch` に変えて渡す (図に関係しないオプションは読み飛ばす):
+
+```sh
+rtlsch -64bit -sv -elaborate -access +rwc -timescale 1ns/1ps -top soc_top -F sample/rtl.f -l xrun.log -o out/soc.html
+```
+
+filelist の中で使える書き方:
+
+| 書き方 | 内容 |
+|---|---|
+| `rtl/a.sv`、`rtl/` | ファイル、フォルダ |
+| `-f other.f`、`-F other.f` | 別の filelist (20 段まで) |
+| `+incdir+a+b`、`-incdir a` | include のフォルダ |
+| `+define+A+B=1`、`-define B=1` | マクロ |
+| `-y dir`、`-v file`、`+libext+.v+.sv` | ライブラリのフォルダ、ファイル、拡張子 |
+| `$RTL/a.sv`、`${RTL}/a.sv` | 環境変数 |
+| `-top NAME`、`-lps_1801 FILE`、`-uvmhome DIR`、`+UVM_TESTNAME=NAME` | トップ、UPF、UVM ライブラリ、テスト |
+| `// ...`、`# ...`、`/* ... */` | コメント |
+| ほかの xrun のオプション | 読み飛ばす。何を読み飛ばしたかは「設計」タブに出る |
+
+### 2.3 xrun のログを渡す
+
+```sh
+# ログだけ。ログに載っている RTL を読む
+rtlsch --log sample/xrun_format_example.log -o out/soc.html
+# ログと RTL。ログのトップ、define、incdir を使い、RTL は渡したものから読む
+rtlsch --log sample/xrun_format_example.log sample/rtl -o out/soc.html
+rtlsch --log sample/xrun_format_example.log -F sample/rtl.f -o out/soc.html
+# ログの一部だけを図にする
+rtlsch --log sample/xrun_format_example.log --top img_ss -o out/img.html
+# ログを別のフォルダへ移したとき。xrun を起動したフォルダを教える
+mkdir -p out/logs
+cp sample/xrun_format_example.log out/logs/xrun.log
+rtlsch --log out/logs/xrun.log --log-cwd sample -o out/soc.html
+# 別のサーバで取ったログ。パスの先頭を読み替える (1 行目は、そういうログの例を作っているだけ)
+sed -E 's,\./(rtl|upf)/,/proj/soc/\1/,' sample/xrun_format_example.log > out/logs/server.log
+rtlsch --log out/logs/server.log --path-map /proj/soc=$PWD/sample -o out/soc.html
+```
+
+**ログだけで描けるのは、ログに書かれた RTL が読める場合だけです。** ログにはファイル名、設計単位名、警告、階層の集計があり、ポート間の接続はありません。RTL が読めないときは理由を表示して終了します。
+
+### 2.4 UPF と SDC も渡す
+
+```sh
+# 両方
+rtlsch --top soc_top sample/rtl --upf sample/upf/soc_top.upf --sdc sample/sdc/soc_top.sdc -o out/soc.html
+# 片方だけ
+rtlsch --top soc_top sample/rtl --upf sample/upf/soc_top.upf -o out/soc.html
+rtlsch --top soc_top sample/rtl --sdc sample/sdc/soc_top.sdc -o out/soc.html
+# 分かれているファイルは、読ませる順に並べる
+echo 'set_false_path -from [get_ports test_mode]' > out/extra.sdc
+rtlsch --top soc_top sample/rtl --sdc sample/sdc/soc_top.sdc --sdc out/extra.sdc -o out/soc.html
+# テストベンチ用の UPF (load_upf soc_top.upf -scope hw_top/u_soc_top と書いたもの)
+rtlsch --top soc_top sample/rtl --upf sample/upf/testbench.upf -o out/soc.html
+# UPF や SDC の中で環境変数を使っているとき
+UPF_DIR=$PWD/sample/upf rtlsch --top soc_top sample/rtl --upf sample/upf/soc_top.upf -o out/soc.html
+# ログに -lps_1801 があれば、UPF は書かなくても読む
+rtlsch --log sample/xrun_format_example.log --sdc sample/sdc/soc_top.sdc -o out/soc.html
+```
+
+`load_upf`、`source`、`read_sdc` で読まれるファイルも一緒に入るので、一番上のファイルだけを渡します。
+
+### 2.5 UVM テストベンチも含める
+
+UVM のソースを渡すと、テストベンチと DUT を 1 つの図にします。特別なオプションは要りません。
+
+```sh
+# filelist で渡す
+SIM=sample/project/verif/project/sim
+rtlsch -F $SIM/bulid/design_rtl.f -F $SIM/bulid/testbench.f -o out/tb.html
+# フォルダで渡す
+rtlsch sample/project/design sample/project/verif -o out/tb.html
+# UPF も付ける
+rtlsch -F $SIM/bulid/design_rtl.f -F $SIM/bulid/testbench.f --upf $SIM/upf/testbench.upf -o out/tb.html
+# 最初に表示するテストを決める。ほかのテストも入るので、画面で切り替えられる
+rtlsch -F $SIM/bulid/design_rtl.f -F $SIM/bulid/testbench.f +UVM_TESTNAME=img_ss__crop -o out/tb.html
+# 指定したテストだけを入れる
+rtlsch -F $SIM/bulid/design_rtl.f -F $SIM/bulid/testbench.f --test img_ss__crop -o out/tb.html
+rtlsch -F $SIM/bulid/design_rtl.f -F $SIM/bulid/testbench.f --test img_ss__crop --test img_ss__lpi -o out/tb.html
+# 実行結果のログにある topology (print_topology の表) と照合する
+rtlsch -F $SIM/bulid/design_rtl.f -F $SIM/bulid/testbench.f --log sample/project/verif/project/doc/img_ss__crop_run.log -o out/tb.html
+# コンポーネントを出さず、モジュールの階層だけにする
+rtlsch -F $SIM/bulid/design_rtl.f -F $SIM/bulid/testbench.f --no-uvm -o out/tb.html
+# DUT だけを図にする
+rtlsch -F $SIM/bulid/design_rtl.f --top img_ss -o out/dut.html
+```
+
+UVM ライブラリは、`--uvm-home`、`-uvmhome`、環境変数 `UVM_HOME`、同梱のもの (Accellera 2020.3.1) の順に探します。
+
+```sh
+SIM=sample/project/verif/project/sim
+unzip -q -o -d out dist/uvm-core.zip        # 例のため、同梱のものを展開して使う
+rtlsch -F $SIM/bulid/design_rtl.f -F $SIM/bulid/testbench.f --uvm-home out/uvm-core -o out/tb.html
+rtlsch -F $SIM/bulid/design_rtl.f -F $SIM/bulid/testbench.f -uvmhome out/uvm-core -o out/tb.html
+UVM_HOME=$PWD/out/uvm-core rtlsch -F $SIM/bulid/design_rtl.f -F $SIM/bulid/testbench.f -o out/tb.html
+```
+
+xrun のログだけでも作れます (`rtlsch --log run.log`)。ログに載ったテストベンチのソースと、`+UVM_TESTNAME` を使います。
+
+### 2.6 HTML の中身を変える
+
+```sh
+# ページの題名
+rtlsch --top soc_top sample/rtl --title 'soc_top (レビュー用)' -o out/soc.html
+# 中身を読まないモジュール (HTML にも入らない)
+rtlsch --top soc_top sample/rtl --blackbox cpu_ss --blackbox noc_ss -o out/soc.html
+# RTL の本文を入れない
+rtlsch --top soc_top sample/rtl --no-source -o out/soc.html
+# 画面で保存した状態から始める (「状態」の「ファイルに保存」で作った JSON)
+rtlsch --top soc_top sample/rtl --view sample/soc_top_view.json -o out/soc.html
+# 独自インタフェースのまとめ規則を足す (3.6)
+rtlsch --top soc_top sample/rtl --if-def sample/legacy_axi_ifdef.json -o out/soc.html
+# 接続データを JSON でも出す
+rtlsch --top soc_top sample/rtl --json out/soc.json -o out/soc.html
+```
+
+### 2.7 組み合わせ、まとめて作る、Makefile
+
+```sh
+# ログ、UPF、SDC、保存した状態を合わせる
+rtlsch --log sample/xrun_format_example.log --upf sample/upf/soc_top.upf --sdc sample/sdc/soc_top.sdc \
+       --view sample/soc_top_view.json --title soc_top --json out/soc.json -o out/soc.html
+# ブロックごとに 1 つずつ作る
+for top in cpu_ss img_ss noc_ss; do
+  rtlsch --top $top sample/rtl -o out/$top.html
+done
+```
+
+```make
+out/soc.html: $(wildcard sample/rtl/*.sv) sample/upf/soc_top.upf
+	rtlsch --top soc_top sample/rtl --upf sample/upf/soc_top.upf -o $@
+```
+
+| 終了コード | 意味 |
+|---|---|
+| 0 | HTML を作った。RTL に解析エラーがあっても、図にできれば 0 (件数は標準出力と「設計」タブに出る) |
+| 1 | Python か `pyslang` が無い、書き込めない、UVM ライブラリが見つからない |
+| 2 | オプションの間違い、読める RTL が無い、トップが見つからない |
+
+### 2.8 オプション一覧
 
 | オプション | 内容 |
 |---|---|
-| `-f FILE` / `-F FILE` | filelist。中に書かれた相対パスの基準は、`-f` が実行したフォルダ、`-F` が filelist のあるフォルダ |
-| `--top NAME` | トップ。ログが UVM 環境のものなら DUT 名を指定すると速く、見やすい |
+| `-f FILE`、`-F FILE` | filelist (2.2) |
+| `+incdir+DIR`、`+define+NAME=VALUE`、`-y DIR`、`-v FILE`、`+libext+.sv` | xrun と同じ (2.2) |
+| `--top NAME` | トップ。複数指定できる。省くと、ログのトップか、どこからも使われていないモジュール |
+| `-G NAME=VALUE` | トップのパラメータを上書きする。複数指定できる |
+| `--blackbox MODULE` | 中身を読まず、HTML にも入れない。複数指定できる |
+| `--log FILE` | xrun のログ。irun と xmelab のログも読む (2.3) |
 | `--log-cwd DIR` | xrun を起動したフォルダ (既定はログのあるフォルダ) |
-| `--path-map OLD=NEW` | ログ中のパスの先頭を置き換える |
-| `--upf FILE` | UPF (IEEE 1801)。`load_upf` や `source` で読むファイルも一緒に入る。ログに `-lps_1801 FILE` があれば、指定しなくても読む。複数指定できる |
-| `--sdc FILE` | トップに対する SDC。複数指定できる |
+| `--path-map OLD=NEW` | ログ、filelist、UPF、SDC の中のパスの先頭を置き換える。複数指定できる |
+| `--upf FILE` | UPF (IEEE 1801)。複数指定できる (2.4) |
+| `--sdc FILE` | トップに対する SDC。複数指定できる (2.4) |
+| `--test NAME` | 入れる UVM のテスト。最初に書いたものが初期表示になる。複数指定できる。省くと、`+UVM_TESTNAME`、ログ、`run_test` の順に最初のテストを決め、ほかのテストと合わせて 12 個まで入れる (2.5) |
+| `--uvm-home DIR` | UVM ライブラリのフォルダ (2.5) |
+| `--no-uvm` | UVM のコンポーネントを出さない |
+| `--if-def FILE` | 独自インタフェースのまとめ規則 (3.6) |
+| `--view FILE` | 画面で保存した状態を初期表示にする |
 | `--no-source` | RTL の本文を HTML に入れない。「RTL」タブは使えなくなる |
-| `--blackbox MODULE` | 中身を読まず、HTML にも入れない |
-| `-G NAME=VALUE` | トップのパラメータを上書き |
-| `--if-def FILE` | 独自インタフェースのまとめ規則を追加 (3.6) |
-| `--view FILE` | 画面で保存した表示設定 (まとめ、色、枠など) を、作る HTML の初期表示にする |
-| `--json FILE` | 接続データを JSON でも出力 |
-
-**xrun ログだけで描けるのは、ログに書かれた RTL が読める場合だけです。** ログにはファイル名、設計単位名、警告、階層の集計があり、ポート間の接続はありません。RTL が読めないときは理由を表示して終了します。
+| `--title TEXT` | ページの題名 |
+| `-o FILE`、`--output FILE` | 作る HTML (既定は `schematic.html`)。フォルダが無ければ作る |
+| `--json FILE` | 接続データを JSON でも出す |
+| `-h`、`--help`、`--version` | 書き方の一覧、版 |
 
 ## 3. 画面の操作
 
@@ -82,6 +307,8 @@ python3 dist/rtlsch.py --top soc_top sample/rtl --upf sample/upf/soc_top.upf --s
 | 枠線を太く、細くする | ブロックを右クリック →「枠線の太さ」の − ＋。いくつかをまとめて変えるときは「見た目」(3.10) |
 | 文字を大きく、小さくする | ブロック、ポート、線を右クリック →「文字の大きさ」の − ＋。まとめて変えるときは「見た目」(3.10) |
 | 図をファイルに出力 | 「出力」→ 形式を選ぶ →「保存」(3.11) |
+| 次に開いたとき、続きから始める | 自動。名前を付けて残す、ファイルに保存する、最初の表示に戻すのは「状態」(3.12) |
+| UVM テストベンチを見る | UVM のソースも渡して作る。テストと線の種類は、上の「UVM」の行で切り替える (3.13) |
 | クロックとリセットの線 | 「クロック線」「リセット線」で線と名前だけを切り替える (3.3) |
 | FF の表示、非表示 | 「FF」タブのチェック、または `*state*` のような絞り込みで一括指定 |
 | 再配置 | 「再配置」→ 画面 / 16:9 / 4:3 / 1:1 / A判 横・縦 / 任意の比 / 画面上で描いた範囲。図全体をその枠に収める (3.4) |
@@ -92,7 +319,7 @@ python3 dist/rtlsch.py --top soc_top sample/rtl --upf sample/upf/soc_top.upf --s
 | blackbox | 右クリック → このインスタンス / そのモジュール全部 |
 | ビット幅、信号名の非表示 | ポートか線を右クリック。全体の切替は「表示」タブ。個別指定も同タブに並び、× で解除 |
 
-ほかに、検索 (モジュール、FF、ポート)、線を選ぶと階層をまたいで強調、階層ツリーから最上位を変更、分岐の多い信号の名前表示、表示設定の保存があります。「初期表示」で戻るのは階層、枠、表示の指定で、手動のまとめ、色、枠線、文字の指定は残ります。
+ほかに、検索 (モジュール、FF、ポート)、線を選ぶと階層をまたいで強調、階層ツリーから最上位を変更、分岐の多い信号の名前表示があります。右側の一覧と設定 (制御パネル) は「制御パネル」で出し入れします。「初期表示」で戻るのは階層、枠、表示の指定で、手動のまとめ、色、枠線、文字の指定は残ります。
 
 標準の色: クロックは緑、データは青、インタフェースは青の太線、リセットと 1bit 信号は黒、分岐は丸印。電源は赤の太線、UPF の制御信号は紫。灰色の箱は blackbox、破線の箱はソースなし、斜線の箱は電源 OFF。
 
@@ -163,7 +390,7 @@ flowchart LR
 | 画面上で範囲を描いて指定 | 図の上で斜めにドラッグした範囲と同じ。図はその範囲の中に入る |
 
 - 枠は指定したまま残ります。ブロックを開閉しても、同じ枠に収め直します
-- 「元に戻す」で再配置前の図に戻ります。枠と並びは表示設定の JSON にも入り、読み込むと同じ図になります
+- 「元に戻す」で再配置前の図に戻ります。枠と並びは「状態」の保存 (3.12) にも入り、開くと同じ図になります
 - 「別の並びにする」で別案 (最大 8 通り) に切り替わります。「枠を外す」で枠なしの配置に戻ります
 - 保存した draw.io のページは図と同じ大きさです
 - 正方形や縦長の枠では、文字の大きさを確保するために、折れる線が少し増えます
@@ -239,11 +466,27 @@ flowchart LR
 - 複数のステートマシンがあるときは、指定していないものをリセット直後の状態とみなします
 - `scan_mode` のような名前のテスト用入力は、動作していない値に固定して抽出します。固定した信号は「電源」タブに出ます
 
-対応する UPF のコマンドは次のとおりです。Tcl の変数、ループ、proc、`source` も実行します。
+**UPF の中で別の UPF を読む (`load_upf`)**: `load_upf` と `source` をたどり、何段でも読みます。`-scope` があれば、そのインスタンスを基準に読みます。
+
+| 書き方 | 例 |
+|---|---|
+| 書いたファイルからの相対パス | `load_upf ../../img_ss/upf/design_rtl.upf -scope u_img_ss` |
+| 書いたファイルの場所を変数に入れる | `set dir [file dirname [info script]]` のあとに `load_upf $dir/img_ss.upf -scope u_img_ss` |
+| 環境変数 | `load_upf $env(UPF_DIR)/img_ss.upf -scope u_img_ss` |
+| ループ (配列、proc、if も可) | `foreach {ip inst} {img_ss u_img_ss} { load_upf $ip.upf -scope $inst }` |
+| テストベンチ用 | `load_upf soc_top.upf -scope hw_top/u_soc_top` |
+
+- ファイルは、書いたファイルのフォルダ、`rtlsch` を実行したフォルダ、xrun を起動したフォルダ (`--log` のとき)、`--upf` で渡したファイルのフォルダの順に探します。各 IP の `design_rtl.upf` のような同じ名前のファイルも区別します
+- 環境変数は、`rtlsch` を実行するときに設定しておいてください。UPF と SDC が使う環境変数の値は HTML に入ります (パスは、ファイルを区別するのに必要な部分だけ)
+- 見つからないファイルと、値の無い環境変数は、実行時の警告と「電源」タブの「確認事項」に出ます
+- **テストベンチ用の UPF**: 図のトップが DUT のとき、`-scope hw_top/u_dut` の `u_dut` を DUT と対応付けます。どの階層と対応付けたかは「電源」タブの先頭に出ます。テストベンチにしか無いドメインやセルは、図にも一覧にも出しません
+- 画面にファイルをドロップするときは、読み込まれるファイルも一緒に選んでください
+
+対応する UPF のコマンドは次のとおりです。Tcl の変数、条件、ループ、proc も実行します。
 
 | 分類 | コマンド |
 |---|---|
-| ドメイン | create_power_domain、set_domain_supply_net、set_design_top、set_scope、load_upf |
+| ドメイン | create_power_domain、set_domain_supply_net、set_design_top、set_scope、load_upf、load_upf_protected |
 | 電源 | create_supply_port、create_supply_net、connect_supply_net、create_supply_set、associate_supply_set、connect_supply_set、create_power_switch |
 | セル | set_isolation、set_isolation_control、set_level_shifter、set_retention、set_retention_control |
 | 状態 | add_port_state、create_pst、add_pst_state、add_power_state、add_supply_state |
@@ -285,7 +528,7 @@ flowchart LR
 
 ![枠線と文字を変えた図](doc/soc_top_look.svg)
 
-NoC と画像処理の枠線と名前を大きく、クロックと電源管理を控えめにし、DMA の AXI の文字を大きくした例です。`sample/soc_top_view.json` に同じ指定が入っています (「表示」タブの「表示設定を読込」で読めます)。
+NoC と画像処理の枠線と名前を大きく、クロックと電源管理を控えめにし、DMA の AXI の文字を大きくした例です。`sample/soc_top_view.json` に同じ指定が入っています (「状態」の「ファイルを開く」で読めます)。
 
 | 対象 | 変えられるもの | 範囲 |
 |---|---|---|
@@ -312,7 +555,7 @@ NoC と画像処理の枠線と名前を大きく、クロックと電源管理�
 | JPEG | 画像 | 大きさ |
 | PDF | 線と文字。文字は検索とコピーができる | 用紙 (図の大きさ / A4 / A3) |
 | draw.io | 編集できる図形 | `.drawio`、または画像としても貼れる `.drawio.svg` |
-| PowerPoint | 編集できる図形。画像にもできる | 中身 (図形 / 画像)、スライド (16:9 / 4:3 / A4 / 図の縦横比) |
+| PowerPoint | 編集できる図形と直線。画像にもできる | 中身 (図形 / 画像)、スライド (16:9 / 4:3 / A4 / 図の縦横比) |
 | Excel | 同上。原寸でシートに置き、印刷すると 1 ページに収まる | 中身 (図形 / 画像) |
 | Word | 同上 | 中身 (図形 / 画像)、用紙 (A4 / A3 / 図の大きさ) |
 
@@ -328,8 +571,9 @@ flowchart LR
 ```
 
 - 画面とすべての形式を同じ描画データから作るので、線の道筋、色、枠線の太さ、文字の内容はどの形式でも同じです
-- **編集できる図形**: ブロックは、名前とポートを含む 1 つのグループです。線は両端がポートに固定されていて、ブロックを動かすと付いてきます
-- draw.io では、インスタンス名とモジュール名を 1 行に並べます。ブロックの幅に入らないときは、その文字だけを小さくします
+- **PowerPoint、Excel、Word**: ブロックは、名前とポートを含む 1 つのグループです。信号線は、折れるところで分けた直線 (「線」) で、カギ線コネクタは使いません。線と図形はつながっていないので、ブロックを動かしても線は動かず、線だけを動かしたり消したりできます。線の名前は `irq_per 1/3` のように、信号名と順番です (「オブジェクトの選択と表示」で探せます)
+- Word だけは、図全体も 1 つのグループです。右クリック →「グループ化」→「グループ解除」で、ばらばらに編集できます
+- **draw.io**: 線の両端がポートに固定されていて、ブロックを動かすと付いてきます。インスタンス名とモジュール名は 1 行に並べ、ブロックの幅に入らないときは、その文字だけを小さくします
 - 図の形が用紙やスライドに合わないときは、「図を 16:9 に再配置する」のようなボタンが出ます。押すと、文字が大きく入るように図を並べ直します
 - PDF、PowerPoint、Excel、Word では、保存する前にポート名の文字の大きさ (pt) を表示します。小さすぎるときは警告を出します
 - PNG と JPEG がブラウザの上限を超える大きさになるときは、入る大きさに縮めて保存し、そのことを表示します
@@ -337,24 +581,95 @@ flowchart LR
 
 `sample/export/` に、サンプルの図を各形式で保存したものを入れています。
 
+### 3.12 状態の保存と再読み込み
+
+開いた階層、表示と非表示、まとめ、色、枠線、並び、制御パネル、選んでいるもの、位置と倍率を保存します。画面にドロップした UPF と SDC も (合わせて 150 万文字まで) 一緒に残ります。
+
+| やりたいこと | 操作 |
+|---|---|
+| 次に開いたとき、続きから始める | 自動。操作するたびに保存する。止めるときは「状態」のチェックを外す |
+| 何通りかを切り替える | 「状態」→ 名前を入れて「保存」。一覧の名前を押すと開き、× を 2 回押すと消える |
+| ほかの人やほかの PC で同じ表示にする | 「状態」→「この状態の HTML を保存」。開くといつもその状態から始まる HTML ができる |
+| ファイルで残す | 「状態」→「ファイルに保存」(JSON)。「ファイルを開く」か、画面へのドロップで戻る |
+| 作る HTML の最初の表示にする | 保存した JSON を `--view` で渡す (2.6) |
+| 最初の表示に戻す | 「状態」→「最初の表示に戻す」。「元に戻す」で取り消せる |
+
+- 自動の保存は、HTML の場所とトップの名前ごとです。同じ場所に作り直した HTML にも引き継ぎます。設計が変わっていて、無くなったブロックや信号があるときは、残っているものだけを引き継ぎ、そのことを表示します
+- 名前を付けた状態は、トップの名前が同じ HTML で共通に使えます
+- 保存先はそのブラウザの中です (localStorage)。ファイルとして開いた HTML での扱いはブラウザが決めます。Chromium と WebKitGTK で確認しました。別のブラウザ、別の PC、プライベートウィンドウには引き継がれません。ブラウザの閲覧データを消すと、一緒に消えます。残しておきたいものは、ファイルか HTML に保存してください
+- ブラウザの設定で保存できないときは「状態」にそう表示します。ファイルと HTML への保存は使えます
+
+### 3.13 UVM テストベンチ
+
+![テストベンチと DUT を 1 つにした図](doc/testbench.svg)
+
+同梱の UVM 環境 (`sample/project`、シナリオ `img_ss__crop`) を本ツールで描いたものです。作成済みの HTML は `sample/testbench_schematic.html`、作り方は 2.5 です。
+
+| 図の要素 | 内容 |
+|---|---|
+| 左の `uvm_test_top` | test、env、agent、driver、monitor、sequencer など。右上の名札が種類。箱の色は、緑が自作、橙が VIP、灰色が UVM ライブラリ |
+| 右の `hw_top` (名前は設計による) | DUT と、virtual interface でつながる interface (紫の箱) |
+| 橙の太い線 | virtual interface。どのコンポーネントが、どの interface を使うか |
+| 紫の線 | TLM 接続 (port、export、imp、FIFO) |
+| 灰色の破線 | シーケンサの参照 (virtual sequencer が持つもの、driver とのつながりなど) |
+| 破線の箱と線 | シミュレーションをしないと、生成されるかどうかが決まらないもの。粗い破線は、ソースの無い VIP への接続を推定したもの |
+
+**操作**: 上の「UVM」の行で、テスト (シナリオ) と、表示する線を切り替えます。階層の開閉、まとめ、色、再配置、出力、UPF と SDC は、設計だけの図と同じように使えます。
+
+**「UVM」タブ** (制御パネル):
+
+| 項目 | 内容 |
+|---|---|
+| 確認事項 | 取り出せない、または使われない `uvm_config_db` の設定 (型の違いも分かる)、空のままの virtual interface、つながっていないポート、効いていない override、build と connect の間に出る `uvm_error` と `uvm_fatal` |
+| シーケンス | テストから起動されるシーケンスの親子関係と、どのシーケンサへ何を送るか |
+| uvm_config_db | 設定した名前、値、型、範囲と、それを使うコンポーネント |
+| factory の override | どこに効いているか |
+| ログの topology との照合 | `--log` に `print_topology` の表があるとき、図との違い |
+
+**コンポーネントを選ぶ**と、クラスと継承、生成した場所、virtual interface のどの信号を駆動し、どれを読むか、TLM ポートの相手、受け取る設定、実行するシーケンス、記述しているフェーズ、変数の値を示します。線やポートを選ぶと、つないでいる文 (`connect` など) を「RTL」タブで強調します。
+
+```mermaid
+flowchart LR
+  A[UVM と RTL のソース] --> B[slang で構文と階層を解析]
+  B --> C[tb_top の initial を解釈]
+  C --> D[build_phase から connect_phase まで解釈]
+  D --> E[コンポーネント 接続 設定]
+  D --> F[run_phase のシーケンスと信号の使い方]
+  E --> G[図と UVM タブ]
+  F --> G
+  L[ログの topology] -->|照合| G
+```
+
+- UVM ライブラリが無くても動きます。同梱のもの (Accellera 2020.3.1) を使い、`UVM_HOME` や `--uvm-home` があればそれを使います。UVM 1.1 の古い書き方 (`run()`、`` `uvm_sequencer_utils ``、文字列で渡す `default_sequence` など) も読めます
+- 乱数 (制約で 1 つに決まるものを除く) とファイルの中身は「不明」とし、それで決まる部分を破線にします。`$value$plusargs` は、コマンド、filelist、ログに書いた plusarg で決まります
+- **ソースの無い VIP** (暗号化されたもの) も、クラス名と置き場所が分かれば箱にします。中のコンポーネントは見えません。virtual interface は、`uvm_config_db` の設定の範囲から相手を推定し、粗い破線で示します
+- `bind` で DUT に付けたモジュール (アサーションなど) は、上の「UVM」の行の「bind したモジュール」で出し入れします。UVM の無い設計では、「表示」タブにあります
+
 ## 4. 確認した内容
 
 | 試験 | 結果 |
 |---|---|
 | `tests/test_states.py`: 抽出した状態を Verilator の実行結果と比較 | サンプルの `pmu_dom` と、書き方を変えた 5 モジュールの 44 状態。乱数の入力で 100,000 cycle ずつ動かし、状態、遷移、制御信号の値がすべて一致 |
-| `tests/test_power.js`: UPF、SDC、Tcl の解釈、図への反映、図と記述の対応 | 220 件合格。UPF 1.0 / 2.0 / 2.1 の書き方と階層 UPF、Tcl の結果が `tclsh` 8.6 と一致すること、図のどの要素を選んでも、見つかった記述からその要素へ戻れることを含む |
-| `tests/test_power_ui.py`: UPF、SDC、記述タブを Chromium で操作 | 91 件合格。状態を変えても並びが動かないこと、UPF を消すと元の図に戻ることを含む |
+| `tests/test_power.js`: UPF、SDC、Tcl の解釈、図への反映、図と記述の対応 | 290 件合格。UPF 1.0 / 2.0 / 2.1 の書き方、`load_upf` で読む階層 UPF、テストベンチ用の UPF 9 通り、Tcl の結果が `tclsh` 8.6 と一致すること、図のどの要素を選んでも、見つかった記述からその要素へ戻れることを含む |
+| `tests/test_scope.js`: `set_scope` と `load_upf` を乱数で組み合わせた UPF | 4,000 通りで、電源ネットとドメインの置き場所が、別に作ったモデルの答えとすべて一致。テストベンチ用の UPF 2,000 通りも、設計に無いブロックを含む UPF と区別でき、DUT の UPF と同じ結果になった |
+| `tests/test_power_ui.py`: UPF、SDC、記述タブを Chromium で操作 | 98 件合格。状態を変えても並びが動かないこと、UPF を消すと元の図に戻ること、テストベンチ用の UPF でも DUT の UPF と同じ図になることを含む |
 | `tests/test_yosys.py`: Yosys (別系統の合成ツール) と接続を比較 | サンプル 14 モジュールのポート間 1,517 bit と FF 300 bit がすべて一致。階層をまたいで同じ信号とみなした 265 組も、すべて同じ配線だった |
-| `tests/test_input.py`: フォルダ、filelist、ログ、両方、パス変更、UPF と SDC、RTL なし、`--view`、`--if-def` | 50 件合格 |
+| `tests/test_input.py`: フォルダ、filelist、ログ、両方、パス変更、UPF と SDC、UPF が読む UPF、RTL なし、`--view`、`--if-def` | 121 件合格。`load_upf` で読むファイル名を決める Tcl の結果が `tclsh` 8.6 と一致すること (193 件の名前)、同じ名前のファイルの区別、環境変数、見つからないファイルの警告を含む |
 | `tests/test_bundle.js`: 手動のまとめ、種類の推定、色、階層と別インスタンスへの追従 | 71 件合格。まとめる前後で、図に描いた信号の一覧が一致することを含む |
 | `tests/test_ui.py`: 0.4.0 までの機能を Chromium で要望ごとに操作 | 160 件合格。再配置の前後で、画面上のブロック、ポート、線、文字の一覧が一致することを含む |
-| `tests/test_output.js`: 枠線と文字の指定、出力するファイルの中身 | 383 件合格。6 種類の図 (線 621 本) を SVG、PDF、draw.io、PowerPoint、Excel、Word で書き、線の道筋、文字、枠線、線の固定先が図と一致 |
+| `tests/test_output.js`: 枠線と文字の指定、出力するファイルの中身 | 611 件合格。10 種類の図 (線 951 本) を SVG、PDF、draw.io、PowerPoint、Excel、Word で書き、線の道筋、文字、枠線が図と一致。PowerPoint、Excel、Word にはコネクタと固定先が無く、線がすべて独立した直線であることを含む |
 | `tests/test_output.py`: 枠線、文字、出力の画面を Chromium で操作 | 146 件合格。すべての形式と選択肢で保存し、画像の大きさと解像度、PDF の日本語の検索、Office ファイルの構造を確認 |
-| `tests/test_apps.py`: 出力したファイルをほかのソフトで開き、図と比較 | 103 件合格。LibreOffice 24.2 (PowerPoint、Excel、Word)、draw.io 24.7、Poppler 24.02 (PDF) で開き、6 種類の図のすべての線が図と同じ場所に出た |
+| `tests/test_apps.py`: 出力したファイルをほかのソフトで開き、図と比較 | 120 件合格。LibreOffice 24.2 (PowerPoint、Excel、Word)、draw.io 24.7、Poppler 24.02 (PDF) で開き、7 種類の図のすべての線が図と同じ場所に出た |
 | 公開されているスキーマで検査 | PowerPoint、Excel、Word は ISO/IEC 29500、draw.io は公式スキーマで、エラーなし (検査スクリプトは同梱していない) |
+| `tests/test_uvm.py`: ソースから求めたテストベンチの構成を、シミュレーションの出力と比較 | 73 件合格。サンプルの 4 シナリオと、書き方を変えたテストベンチの 3 テストで、コンポーネントの名前と型、TLM の接続が、Verilator 5.054 で動かした `print_topology` などの出力とすべて一致。ソースの無い VIP、UVM 1.1 の書き方、設定の間違いの検出、テストとライブラリの選び方を含む |
+| `tests/test_bench.js`、`tests/test_uvm_ui.py`: UVM の図と「UVM」タブ | 40 件と 35 件合格。後者は Chromium で操作 |
+| `tests/test_keep.js`、`tests/test_keep.py`: 状態の保存と再読み込み | 49 件と 71 件合格。ブラウザを閉じて開き直したとき、設計を変えて作り直したとき、保存場所がいっぱいのとき、保存を禁止したブラウザを含む |
+| `tests/test_manual.py`: 2 章に書いたコマンドと起動のしかた | 238 件合格。48 個のコマンドを 1 つずつ実行し、設計の入った HTML ができることを確認。bash と tcsh からの起動、使う Python の選び方、終了コードを含む |
+| サンプルの UVM 環境 (`sample/project`) を、何も作っていないフォルダから Verilator 5.054 で実行 | 4 シナリオとも合格。期待値モデルの出力と全画素が一致 |
+| 公開されている UVM テストベンチ (一部だけを取り出し、足りないファイルのある状態): OpenHW [core-v-verif](https://github.com/openhwgroup/core-v-verif) の CV32E40P、lowRISC [OpenTitan](https://github.com/lowRISC/opentitan) の UART | 途中で止まらずに読めた。CV32E40P は 4 テスト、最大 80 コンポーネント、10 interface で 2.5 秒。UART は 2 テスト、最大 19 コンポーネント。シミュレーションの結果とは比べていない |
 | `tests/test_layout.js`: サンプルと乱数で作った 400 設計を、枠なしと 9 種類の枠で配置。半分は枠線と文字の大きさも乱数で変更 | 1,335 件合格。まっすぐな線の本数が目標以上 (サンプル 1 階層で、理論上まっすぐにできる本数の 85% 以上)、縦横比の誤差 1% 未満、欠落なし、ブロックの重なりなし、線がブロックを横切らない、別の信号の線が重ならない、文字が線やブロックに隠れない |
 | `tests/test_level.js`: 高さを決める計算を、総当たりの結果と比較 | 422 件合格 |
-| WebKitGTK 2.52.6 (Safari と同じ WebKit 系) で操作 | 再配置、まとめる、色、枠線、文字、クロック線、リセット線、UPF、電源状態、SDC、記述タブ、全形式の出力が動き、スクリプトエラーなし (試験スクリプトは同梱していない) |
+| WebKitGTK 2.52.6 (Safari と同じ WebKit 系) で操作 | 再配置、まとめる、色、枠線、文字、クロック線、リセット線、UPF、電源状態、SDC、記述タブ、状態の保存、UVM の切り替え、全形式の出力が動き、スクリプトエラーなし (試験スクリプトは同梱していない) |
 | サンプル RTL を Verilator 5.020 で実行 | DMA が 459 word をコピーし、受信ストリーム 1,139 beat が欠けずに届いた。アイソレーション、退避、リセット、電源の順序に違反なし (テストベンチは同梱していない) |
 | 公開 RTL: lowRISC Ibex | 39 インスタンス、0.1 秒で抽出。1 から 3 階層を描画、再配置。手書きの UPF と SDC を付けて表示。CPU の制御ステートマシンは 10 状態を 6 秒で抽出 |
 | 公開 RTL: PULP axi の AXI 遮断回路 (axi_isolate) | 2 つのステートマシンの 8 状態を抽出し、Verilator の結果と矛盾なし |
@@ -368,7 +683,7 @@ Yosys との比較に、SystemVerilog interface を使う img_ss 系と、Yosys 
 
 - **実際の Xcelium では未確認**です。ログの読み取りは公開されている xrun / irun ログの書式に合わせました。`sample/xrun_format_example.log` はその書式で手作りしたもので、実行結果ではありません
 - Cadence の保護 (暗号化) RTL とソースのない IP は blackbox になります。ポート方向は接続相手から推定し、「推定」と表示します
-- 階層をまたぐ直接参照 (`u_a.u_b.sig`) と bind の接続は描きません。参照数は「設計」タブに出ます
+- 階層をまたぐ直接参照 (`u_a.u_b.sig`) は描きません。参照数は「設計」タブに出ます
 - FF の D 側にある組合せ論理は FF の箱に含め、演算子やゲートには分解しません
 - ポート接続に書いた式 (例 `.en(a & b)`) は使っている信号を直接つなぎ、式は詳細に出します
 - 線の多い図は読みにくいままです (Ibex 2 階層で交差 1,497)。階層を絞るか blackbox を使ってください
@@ -377,9 +692,11 @@ Yosys との比較に、SystemVerilog interface を使う img_ss 系と、Yosys 
 - まとめた信号の 1 本がブロックの中を通って同じ束の別の信号へ戻る場合、その折り返しは描きません
 - 線が 1,000 本を超えると配置に数秒かかり、まっすぐな線の割合も下がります
 - ブロックを手で動かす機能はありません。手で直すときは、draw.io か PowerPoint に出力してください
+- **UVM の図は、シミュレーションをせずに、build から connect までを解釈した結果です。** 実際のプロジェクトのテストベンチと、Cadence などの市販 VIP では未確認です。実行結果のログに `print_topology` があれば、`--log` で照合してください
+- UVM の `run_phase` は、起動するシーケンスと、interface の信号の使い方だけを読みます。いつ、何を、どの値で送るかは分かりません
+- DPI (C の関数) の戻り値で決まるものは「不明」になります。`program` や、UVM を使わないクラスのテストベンチは、モジュールの階層だけを描きます
 - **実際の PowerPoint、Excel、Word では未確認**です。公開されているスキーマの検査と、LibreOffice で開いた結果で確認しました
-- Office でブロックを動かすと、線の折れ方は Office が決め直します。5 回以上折れる線と、Word で両端が同じ高さか縦に並ぶ折れ線は、ポートに固定していない線で描きます
-- LibreOffice で開くと、折れた線の一部 (Excel ではすべて) は、ポートに固定していない線になります。LibreOffice が別の道筋で描くためです
+- PowerPoint、Excel、Word では、ブロックを動かしても線は付いてきません。つながったまま動かしたいときは draw.io に出力してください
 - Office の文字は Consolas で書きます。この字体がない環境では、文字の幅が少し変わります
 - PDF の日本語は、文字の形を画像で入れています (検索とコピーはできます)
 - **UPF のセルは、UPF の規則から求めたものです。** 合成や配置配線の後のネットリストとは一致しないことがあります。低電力検証ツール (Conformal Low Power など) の代わりにはなりません
@@ -387,6 +704,7 @@ Yosys との比較に、SystemVerilog interface を使う img_ss 系と、Yosys 
 - RTL から状態を抽出できるのは、enum か、`case` の項目に名前 (localparam など) を使ったステートマシンです。数値だけの `case` と、ソフトウェアが書くレジスタで決まる電源は「不明」になります
 - 状態と遷移は、入力がどの値でも取るものとして求めます。実際には起きない遷移を含むことがあります
 - `always_comb` や `case` で書いたクロックの切り替えは、`set_case_analysis` を見ずに、両方のクロックが届くものとして表示します。`set_disable_timing` は記述の説明と強調だけです
+- `load_upf` のファイル名を外部コマンド (`exec` など) の結果から作っているときは、そのファイルを読めません。設計を調べるコマンド (`find_objects` など) の結果から作っているときは、読まれるファイルも `--upf` で渡してください
 - SDC の見積もりはしません。スラックや違反の表示は、Tempus などのレポートを見てください
 
 ## 6. エビデンスと該当箇所
@@ -394,6 +712,9 @@ Yosys との比較に、SystemVerilog interface を使う img_ss 系と、Yosys 
 | エビデンス | 使った内容 | 該当箇所 |
 |---|---|---|
 | [slang](https://github.com/MikePopoloski/slang) | SystemVerilog の解析とエラボレーション | `src/rtlsch.py` elaborate(), Extractor |
+| [Accellera UVM ライブラリ (uvm-core、Apache License 2.0)](https://github.com/accellera-official/uvm-core) | フェーズの順、factory、TLM の接続、最小接続数の検査などの動作。UVM の解釈に使い、本体も同梱 | `src/rtlsch_uvm.py` Library、`dist/uvm-core.zip`、`sample/project/` |
+| [uvm_config_db のソース](https://foss-fpga-tools.googlesource.com/third_party/Surelog/+/6974ffc5ed0bd5daee67697a11331c4ec2ca9f1e/UVM/1800.2-2017-1.0/src/base/uvm_config_db.svh)、[優先順位の説明 (Verification Academy)](https://verificationacademy.com/forums/uvm/configdb-set-precedence-initial-blocks-time-0) | `set()` の 1 つ目の引数が component であること、build の間は上の階層の設定が優先されること | `src/rtlsch_uvm.py` uvm_config_db、`sample/project/verif/project/doc/README.md` 決めごとと違うところ |
+| [localStorage (MDN)](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage?tp=1)、[file: で開いたときの扱い](https://developer.mozilla.org/Web/API/Window/localStorage) | ブラウザの中への保存、保存できない条件、プライベートウィンドウでの扱い | `src/keep.js`、3.12 |
 | [Gansner ほか, A Technique for Drawing Directed Graphs (IEEE TSE 1993)](https://doi.org/10.1109/32.221135) | 階層型の自動配置で、位置を最適化問題として解く考え方 | `src/layout.js`, `src/level.js` (実装は自作) |
 | [LEMON network_simplex.h](https://lemon.cs.elte.hu/hg/lemon/file/tip/lemon/network_simplex.h)、[Király, Kovács (arXiv:1207.6381)](https://arxiv.org/pdf/1207.6381) | 最小費用流を解くネットワーク単体法。高さを決める計算に使用 | `src/level.js` solve() (方式を参考に自作。コードは流用していない) |
 | [ISO 216 の解説 (Markus Kuhn)](https://www.cl.cam.ac.uk/~mgk25/iso-paper.html) | A 判の縦横比は 1:√2、A4 は 210×297 mm | `src/ui.js` FRAMES の A判 横 / 縦、page() |
@@ -407,11 +728,14 @@ Yosys との比較に、SystemVerilog interface を使う img_ss 系と、Yosys 
 | [Unleashing the Full Power of UPF Power States (DVCon)](https://dvcon-proceedings.org/wp-content/uploads/unleashing-the-full-power-of-upf-power-states.pdf)、[Incrementally Refinable UPF (DVCon)](https://dvcon-proceedings.org/wp-content/uploads/free-yourself-from-the-tyranny-of-power-state-tables-with-incrementally-refinable-upf.pdf) | `add_power_state` と状態表 (PST) の関係 | `src/upf.js` tables(), apply() |
 | [UPF Generic References (DVCon)](https://dvcon-proceedings.org/wp-content/uploads/upf-generic-references-unleashing-the-full-potential.pdf) | supply set の関数 (`PD.primary.power` など) の参照 | `src/upf.js` fn(), rail() |
 | [Power Intent Formats: Isolation (Semiconductor Engineering)](https://semiengineering.com/power-intent-formats-isolation) | アイソレーションの固定値、極性、位置 | `src/upf.js` place()、`sample/upf/img_ss.upf` |
-| [xrun の `-lps_1801` の使用例 (Cadence Community)](https://community.cadence.com/cadence_technology_forums/f/functional-verification/56942/error-lps_1801-elaboration-e-mtomdu-more-than-one-unit-matches-testbench) | ログから UPF のファイル名を取るオプション | `src/rtlsch.py` parse_log() |
+| [Low Power with UPF (IEEE P1801 作業部会の講習資料、2013)](https://www.vhdl.org/images/resources/videos/Low_Power_with_UPF_2013.pdf) | テストベンチの UPF から、環境変数で組み立てたパスと `-scope` で DUT の UPF を読む書き方 | `src/upf.js` load_upf, fitting()、`src/rtlsch.py` Tcl, gather()、`sample/upf/testbench.upf` |
+| [Low Power SoC Verification: IP Reuse and Hierarchical Composition using UPF (DVCon)](https://dvcon-proceedings.org/wp-content/uploads/low-power-soc-verification-ip-reuse-and-hierarchical-composition-using-upf-presentation.pdf) | IP の UPF を `load_upf -scope` で読み、そのあと上の階層で電源をつなぐ書き方 | `src/upf.js` load_upf、`sample/upf/soc_top.upf` |
+| [xrun の `-lps_1801` の使用例 (Cadence Community)](https://community.cadence.com/cadence_technology_forums/f/functional-verification/56942/error-lps_1801-elaboration-e-mtomdu-more-than-one-unit-matches-testbench) | ログから UPF のファイル名を取るオプション、`set_design_top` の `-testbench` | `src/rtlsch.py` parse_log()、`src/upf.js` set_design_top |
 | [VTR の SDC コマンド](https://docs.verilogtorouting.org/en/v9.0.0/vpr/sdc_commands/)、[STA の制約の解説 (VLSIDA)](https://vlsida.github.io/chip-tutorials/sta-constraints.html)、[SDC の例 (Intel)](https://www.intel.com/content/www/us/en/docs/programmable/683243/25-3/example-circuit-and-conventional-sdc-file.html) | クロック、入出力遅延、例外の意味 | `src/sdc.js` CMD、`sample/sdc/soc_top.sdc` |
 | [コレクションのコマンド (Intel)](https://www.intel.com/content/www/us/en/docs/programmable/683068/18-1/collection-commands.html) | `foreach_in_collection` などの動作 | `src/sdc.js`、`src/tcl.js` |
-| [ECMA-376 (Office Open XML)](https://ecma-international.org/publications-and-standards/standards/ecma-376/) | PowerPoint、Excel、Word のファイルの構造、図形、コネクタ | `src/office.js` |
-| [Word の描画キャンバス (MS-ODRAWXML)](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-odrawxml/20e2341a-dde5-4f5f-b2bb-b676eabe0cae)、[記述例](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-odrawxml/42d8d27f-4406-46d0-8238-3e209656f85f)、[対応していないソフト向けの代わりの画像](https://msdn.microsoft.com/en-us/library/d0bd7eb0-80fe-40e6-8f78-49b88ebe0e15) | Word で線をブロックに固定するための入れ物 | `src/office.js` WORD, docx() |
+| [ECMA-376 (Office Open XML)](https://ecma-international.org/publications-and-standards/standards/ecma-376/) | PowerPoint、Excel、Word のファイルの構造、図形、線 | `src/office.js` |
+| [Word の描画キャンバス (MS-ODRAWXML)](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-odrawxml/20e2341a-dde5-4f5f-b2bb-b676eabe0cae)、[記述例](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-odrawxml/42d8d27f-4406-46d0-8238-3e209656f85f)、[対応していないソフト向けの代わりの画像](https://msdn.microsoft.com/en-us/library/d0bd7eb0-80fe-40e6-8f78-49b88ebe0e15) | Word で図形と線を並べて置くための入れ物 | `src/office.js` WORD, docx() |
+| [Excel の absoluteAnchor (Microsoft)](https://msdn.microsoft.com/en-us/library/cc841383%28v=office.14%29) | セルの幅によらず、図形と線を 1 つずつ決まった場所に置く書き方 | `src/office.js` xlsx() |
 | [スライドの大きさ (Microsoft)](https://support.microsoft.com/en-au/powerpoint/change-the-size-of-your-powerpoint-slides)、[Word の用紙の上限 (Microsoft Q&A)](https://learn.microsoft.com/en-us/answers/a/9678554) | 「図の縦横比」「図の大きさ」を選んだときの上限 | `src/export.js` SLIDE, SHEET |
 | [draw.io のファイル形式](https://www.drawio.com/docs/reference/file-format/)、[公式スキーマ](https://github.com/jgraph/drawio-mcp/blob/main/shared/mxfile.xsd) | `.drawio` と `.drawio.svg` の構造、検査 | `src/drawio.js` file(), picture() |
 | [PDF Reference の CIDFont の表](https://www.verypdf.com/document/pdf-format-reference/txtidx0436.htm) | 文字の幅の書き方 | `src/pdf.js` font() |
@@ -425,11 +749,11 @@ UPF と SDC の対応範囲は上の公開資料と一般的な使い方に合�
 
 | 場所 | 内容 |
 |---|---|
-| `dist/` | 実行に必要な 2 ファイル |
-| `src/` | rtlsch.py (抽出)、core.js (接続、まとめ、文字の大きさ)、level.js (高さの計算)、layout.js (配置と配線)、tcl.js (Tcl)、find.js (名前の検索)、upf.js、sdc.js、weave.js (図への反映)、link.js (図と記述の対応)、text.js (記述タブ)、panes.js (電源と制約のタブ)、draw.js (描画データと SVG)、drawio.js、pdf.js、font.js (PDF の文字)、office.js (PowerPoint、Excel、Word)、pack.js (ZIP と画像の解像度)、export.js (出力の画面)、look.js (枠線と文字の指定)、ui.js、viewer.html |
-| `sample/` | サンプル RTL、UPF、SDC、filelist、ログ書式例、作成済み Schematic、DMA をまとめて色、枠線、文字を変えた表示設定 (`soc_top_view.json`)、各形式で出力した図 (`export/`)、規則の例 (`legacy_axi_ifdef.json`) |
+| `dist/` | 実行に必要なファイル。`rtlsch` (起動用)、rtlsch.py、rtlsch_uvm.py、rtlsch_viewer.html、uvm-core.zip (UVM ライブラリ) |
+| `src/` | rtlsch (起動用のシェルスクリプト)、rtlsch.py (抽出)、rtlsch_uvm.py (UVM の解釈)、core.js (接続、まとめ、文字の大きさ)、level.js (高さの計算)、layout.js (配置と配線)、tcl.js (Tcl)、find.js (名前の検索)、upf.js、sdc.js、weave.js (図への反映)、link.js (図と記述の対応)、text.js (記述タブ)、panes.js (電源と制約のタブ)、draw.js (描画データと SVG)、drawio.js、pdf.js、font.js (PDF の文字)、office.js (PowerPoint、Excel、Word)、pack.js (ZIP と画像の解像度)、export.js (出力の画面)、look.js (枠線と文字の指定)、keep.js (状態の保存)、bench.js (UVM)、ui.js、viewer.html |
+| `sample/` | サンプル RTL、UPF (テストベンチ用の `testbench.upf` を含む)、SDC、filelist、ログ書式例、作成済みの HTML 2 つ (`soc_top_schematic.html`、`testbench_schematic.html`)、UVM 環境 (`project/`)、DMA をまとめて色、枠線、文字を変えた表示設定 (`soc_top_view.json`)、各形式で出力した図 (`export/`)、規則の例 (`legacy_axi_ifdef.json`) |
 | `doc/` | 本書の図 (SVG と draw.io)、端子表、サンプルの DMA と PMU の説明と波形 |
-| `tests/` | 試験。Node.js と `pip install playwright yowasp-yosys` が必要。test_states.py は Verilator 5 も使う。test_apps.py は numpy と Pillow が必要で、LibreOffice、Poppler、draw.io (環境変数 `DRAWIO` に実行ファイルを指定) のうち、あるもので確認する |
-| `tools/` | build.py (src から dist を作成)、make_doc.js (doc の図と端子表を作成)、make_waves.py (doc の波形を作成)、make_sample.py (作成済み Schematic と `sample/export/` を作成)、make_font.py (font.js を作成) |
+| `tests/` | 試験。Node.js と `pip install playwright yowasp-yosys` が必要。test_states.py は Verilator 5 も使う。test_manual.py は、2 章のコマンドをすべて実行する。test_apps.py は numpy と Pillow が必要で、LibreOffice、Poppler、draw.io (環境変数 `DRAWIO` に実行ファイルを指定) のうち、あるもので確認する |
+| `tools/` | build.py (src から dist を作成)、make_doc.js (doc の図と端子表を作成)、make_waves.py (doc の波形を作成)、make_sample.py (作成済み Schematic と `sample/export/` を作成)、make_font.py (font.js を作成)、make_uvm_pack.py (uvm-core.zip を作成) |
 
-外部のライブラリは同梱していません。PDF の文字のために、DejaVu Sans Mono の ASCII と一部の記号だけを `src/font.js` に入れています。著作権表示とライセンス文も同じファイルにあります。
+同梱している外部のものは 2 つです。`dist/uvm-core.zip` は Accellera の UVM 2020.3.1 のソースで、Apache License 2.0 (LICENSE.txt と NOTICE.txt を同梱) です。PDF の文字のために、DejaVu Sans Mono の ASCII と一部の記号だけを `src/font.js` に入れています。著作権表示とライセンス文も同じファイルにあります。

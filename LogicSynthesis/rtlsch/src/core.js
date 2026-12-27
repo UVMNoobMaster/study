@@ -235,6 +235,9 @@ var RC = ( function () {
     M.clk.forEach( function ( n ) { clk[n] = 1; } );
     M.rst.forEach( function ( n ) { rst[n] = 1; } );
 
+    function isBound( u ) {
+      return u.ep.t==='I'&&M.insts[u.ep.i].b ? 1 : 0;
+    }
     function isIf( net ) {
       var s = M.sig[net];
       var b = net.split( '[' )[0];
@@ -329,6 +332,10 @@ var RC = ( function () {
       } );
     }
     function cls( e ) {
+      // wires between the components of a testbench
+      if( M.sig[e.net]&&M.sig[e.net][4] ) {
+        return M.sig[e.net][4];
+      }
       if( e.d.ck||clk[e.net] ) {
         return 'clk';
       }
@@ -352,13 +359,16 @@ var RC = ( function () {
     } );
     // SystemVerilog interfaces: one hub, every other user is connected to it
     Object.keys( star ).concat( M.ports.filter( function ( p ) { return !!p['if']; } ).map( function ( p ) { return p.n; } ) ).forEach( function ( net, k, all ) {
-      var base = net.split( '[' )[0];
+      // the port itself, or the one that has it as an element: s_axi[0]
+      var base = pd[net] ? net : net.split( '[' )[0];
       var own = pd[base]&&pd[base]['if'] ? pd[base] : null;
       var users = star[net]||[];
       var hub;
       if( all.indexOf( net )!==k ) {
         return;
       }
+      // a module that bind puts there only listens, and can be hidden
+      users.sort( function ( p, q ) { return ( isBound( p )-isBound( q ) ); } );
       if( own ) {
         hub = { ep: { t: 'P', p: own.n }, d: own.d==='o' ? 'i' : 'o' };
       } else {
@@ -432,8 +442,9 @@ var RC = ( function () {
   // view state
   // ------------------------------------------------------------------------
   function defaults( D ) {
+    var open = opening( D );
     return {
-      root: [D.tops[0][0]], depth: 1, ex: {}, bbM: {}, bbI: {}
+      root: [D.tops[0][0]], depth: open.depth, ex: open.ex, bbM: {}, bbI: {}
      ,reg: 'none', regSel: {}, comb: false, cloud: true, clk: 'label', rst: 'label'
      ,bundle: true, unb: {}, name: true, width: true, net: true, nc: true
      ,hName: {}, hWidth: {}, hNet: {}, hNetW: {}, hEdge: {}, fan: 0
@@ -445,12 +456,62 @@ var RC = ( function () {
       // only), ground, chosen power state. Constraints: groups on display
      ,upf: false, upc: 'line', sup: '', gnd: false, pw: null
      ,sdc: false, sdk: { clock: true, delay: true, exception: true, global: false }
+      // testbench: chosen test, TLM connections, virtual interfaces, handles
+     ,test: '', tlm: true, vif: true, han: true
+      // modules that are bound to those of the design
+     ,bound: true
     };
+  }
+
+  /** Levels that are open at first. With a testbench: down to the parts of its
+      environment, while the blocks around the design under test are closed. */
+  function opening( D ) {
+    var out = { depth: 1, ex: {} };
+    var top = D.tops[0];
+    var kids;
+    var envs;
+    function inside( mid ) {
+      return D.mods[mid].insts;
+    }
+    if( !D.uvm ) {
+      return out;
+    }
+    kids = inside( top[1] ).filter( function ( i ) { return i.n==='uvm_test_top'; } );
+    while( kids.length===1&&inside( kids[0].m ).length>0&&inside( kids[0].m ).length<=MOST_KIDS ) {
+      out.depth += 1;
+      kids = inside( kids[0].m );
+      // a level with a single block is only a step on the way, and so is a test
+      envs = out.depth===2 ? kids.filter( function ( i ) { return ( D.mods[i.m].u||{} ).k==='env'; } ) : [];
+      kids = envs.length===1 ? envs : kids;
+    }
+    if( out.depth<3 ) {
+      return out;
+    }
+    inside( top[1] ).forEach( function ( t ) {
+      inside( t.m ).forEach( function ( i ) {
+        if( !D.mods[t.m].u&&inside( i.m ).length>0 ) {
+          out.ex[pkey( [top[0], t.n, i.n] )] = 0;
+        }
+      } );
+    } );
+    return out;
   }
 
   function pkey( path ) {
     return path.join( '/' );
   }
+
+  /** A wire of a testbench is no signal of the RTL: TLM, handle, virtual
+      interface. */
+  function isBench( e ) {
+    return e.vif||e.cls==='tlm'||e.cls==='han';
+  }
+
+  var MOST_KIDS = 24; // blocks that a level may have to be open at first
+
+  // what a component of a testbench is, as a mark in its block. OVR in front:
+  // the factory made it instead of another class, !: something to look at
+  var TAG = { test: 'TEST', env: 'ENV', agent: 'AGENT', driver: 'DRV', monitor: 'MON', sequencer: 'SQR', vsequencer: 'VSQR', scoreboard: 'SB', subscriber: 'SUB', predictor: 'PRED', fifo: 'FIFO', iface: 'IF' };
 
   function isBB( M, S, path, mid ) {
     return !!( M.mod( mid ).bb||S.bbM[M.mod( mid ).name]||S.bbI[pkey( path )] );
@@ -534,6 +595,17 @@ var RC = ( function () {
       var mod = M.mod( at.mid );
       var G = M.groups( at.mid );
       var node = mkNode( { id: pkey( path ), kind: 'inst', path: path, mid: at.mid, name: at.inst ? at.inst.n : path[0], mod: mod.name, bb: isBB( M, S, path, at.mid ), unk: !!mod.unk, parent: pnode, pmid: parent, kidsN: mod.insts.length } );
+      if( mod.u ) {
+        // component of a testbench, or an interface that one uses
+        node.u = mod.u;
+        node.unk = !!mod.u.gone;
+        node.flag = M.D.uvm&&M.D.uvm.flags ? M.D.uvm.flags[path.slice( 1 ).join( '.' )]||'' : '';
+        node.tag = ( node.flag ? '! ' : '' )+( mod.u.over ? 'OVR ' : '' )+( TAG[mod.u.k]||'' );
+      } else if( at.inst&&at.inst.b ) {
+        // not a part of the design: put there by bind, as assertions are
+        node.u = { k: 'bind', o: 'own' };
+        node.tag = 'BIND';
+      }
       node.can = !node.bb&&expandable( mod );
       var clk = {};
       var rst = {};
@@ -554,8 +626,12 @@ var RC = ( function () {
         if( nc&&!S.nc ) {
           return;
         }
-        o = { kind: p['if'] ? 'bus' : 'port', name: p.n, range: p['if'] ? ' <'+p['if']+( p.mp ? '.'+p.mp : '' )+'>' : range( p ), d: p.d, w: p.w, nc: nc, tie: tie, guess: !!p.g, src: p };
-        o.cls = p['if'] ? 'bus' : ( clk[p.n] ? 'clk' : ( rst[p.n] ? 'rst' : ( p.w>1 ? 'dat' : 'sig' ) ) );
+        if( p.k&&!S[p.k] ) {
+          return;
+        }
+        o = { kind: p['if'] ? 'bus' : 'port', name: p.k==='vif' ? p.n.replace( /^virtual (?=.)/, '' ) : p.n, range: p['if'] ? ' <'+p['if']+( p.mp ? '.'+p.mp : '' )+'>' : ( p.k==='tlm'&&p.t ? ' <'+p.t+'>' : range( p ) ), d: p.d, w: p.w, nc: nc, tie: tie, guess: !!p.g&&!p.k, src: p };
+        o.cls = p['if'] ? 'bus' : ( p.k||( clk[p.n] ? 'clk' : ( rst[p.n] ? 'rst' : ( p.w>1 ? 'dat' : 'sig' ) ) ) );
+        o.vif = p.k==='vif';
         if( tie ) {
           o.net = tie;
         }
@@ -576,9 +652,15 @@ var RC = ( function () {
       node.open = true;
       mod.insts.forEach( function ( inst, i ) {
         var path = node.path.concat( [inst.n] );
-        var k = instNode( path, { mid: inst.m, inst: inst }, node.mid, node.id );
-        var id = k.id;
-        var n = has( S.ex, id ) ? S.ex[id] : rem-1;
+        var k;
+        var id;
+        var n;
+        if( inst.b&&!S.bound ) {
+          return;
+        }
+        k = instNode( path, { mid: inst.m, inst: inst }, node.mid, node.id );
+        id = k.id;
+        n = has( S.ex, id ) ? S.ex[id] : rem-1;
         node.kids.push( id );
         sub[i] = k;
         if( n>0&&!k.bb ) {
@@ -635,6 +717,9 @@ var RC = ( function () {
           return ports[node.id+'|'+pid( node.mid, ep.p )]||null;
         }
         if( ep.t==='I' ) {
+          if( !sub[ep.i] ) {
+            return null;
+          }
           return ports[sub[ep.i].id+'|'+pid( mod.insts[ep.i].m, ep.p )]||null;
         }
         if( vis( ep ) ) {
@@ -742,6 +827,7 @@ var RC = ( function () {
         var hk = mod.name+':'+net;
         var wide;
         var many = S.fan>0&&fan[g.a.id]>=S.fan&&!g.bus;
+        var tells = S.net&&g.cls!=='tlm'&&g.cls!=='han'; // the name says something
         if( many&&!g.own ) {
           mode = 'label';
         }
@@ -759,7 +845,7 @@ var RC = ( function () {
           [g.a, g.b].forEach( function ( p ) { p.word = { k: hk, cls: g.cls }; } );
           return;
         }
-        if( S.net&&!labelled[g.a.id] ) {
+        if( tells&&!labelled[g.a.id] ) {
           if( g.bus ) {
             txt = '';
           } else if( names.length===1&&!S.hNet[hk] ) {
@@ -773,7 +859,7 @@ var RC = ( function () {
           }
           labelled[g.a.id] = 1;
         }
-        edges.push( { id: 'e'+edges.length, a: g.a.id, b: g.b.id, cls: g.cls, nets: g.nets, box: node.id, mod: mod.name, label: txt, ix: g.ix } );
+        edges.push( { id: 'e'+edges.length, a: g.a.id, b: g.b.id, cls: g.cls, nets: g.nets, box: node.id, mod: mod.name, label: txt, ix: g.ix, vif: !!( g.a.vif||g.b.vif ), guess: [g.a, g.b].some( function ( p ) { return !!( p.src&&p.src.k&&p.src.guess ); } ) } );
       } );
       Object.keys( uf ).forEach( function ( k ) {
         var c = cloud[top( k )];
@@ -936,7 +1022,7 @@ var RC = ( function () {
       var a = pin( e.a );
       var b = pin( e.b );
       var blocks = V.nodes[a.node].kind==='inst'&&V.nodes[b.node].kind==='inst'&&a.node!==b.node;
-      var done = ( a.kind==='bus'&&b.kind==='bus' )||e.cls==='clk'||e.cls==='rst'||!!e.upf;
+      var done = ( a.kind==='bus'&&b.kind==='bus' )||e.cls==='clk'||e.cls==='rst'||!!e.upf||isBench( e );
       var both = [a.node, b.node].sort();
       var k = both.join( '>' );
       if( !blocks||done ) {
@@ -970,7 +1056,7 @@ var RC = ( function () {
       var p = V.ports[e.a].node;
       var q = V.ports[e.b].node;
       var fits = ( p===a&&q===b )||( p===b&&q===a );
-      return e.box===box&&fits;
+      return e.box===box&&fits&&!isBench( e );
     } ).map( function ( e ) {
       var fwd = V.ports[e.a].node===a;
       var p = V.ports[fwd ? e.a : e.b];
@@ -1285,6 +1371,9 @@ var RC = ( function () {
     if( p.kind!=='bus' ) {
       return p.cls;
     }
+    if( p.vif ) {
+      return 'vif';
+    }
     return p.src ? p.src['if'] : p.proto||'bus';
   }
 
@@ -1583,7 +1672,12 @@ var RC = ( function () {
       var n = V.nodes[id];
       n.ports.forEach( function ( pid ) {
         var p = V.ports[pid];
+        // a wire of a testbench that only passes an open block: the name does
+        var passes = n.open&&!!p.src&&!!p.src.k&&!!p.src.g;
         p.text = n.kind==='inst' ? portText( S, n.mod, p ) : '';
+        if( passes&&p.text.indexOf( p.name )===0 ) {
+          p.text = p.name;
+        }
       } );
     } );
   }
@@ -1647,7 +1741,7 @@ var RC = ( function () {
   return {
     Model: Model, domText: domText, cellText: cellText, cols: cols, room: room, defaults: defaults, build: build, texts: texts, title: title, score: score, num: num
    ,WIDTH: WIDTH, BORDER: BORDER, THIN: THIN, THICK: THICK, SMALL: SMALL, LARGE: LARGE, inset: inset, borderOf: borderOf, nameLine: nameLine, nameEnd: nameEnd, lift: lift, over: over
-   ,lookOf: lookOf, looks: looks, upfName: upfName, pkey: pkey, isBB: isBB, regShown: regShown, expandable: expandable, ends: ends, pairs: pairs, head: head, links: links, guess: guess, bind: bind, alive: alive, prefix: prefix, kinds: kinds, signals: signals, spread: spread, HANDS: HANDS, bits: bits, esc: esc, has: has, group: group, sigTable: sigTable, PROTO: PROTO, FAMILY: FAMILY
+   ,TAG: TAG, isBench: isBench, lookOf: lookOf, looks: looks, upfName: upfName, pkey: pkey, isBB: isBB, regShown: regShown, expandable: expandable, ends: ends, pairs: pairs, head: head, links: links, guess: guess, bind: bind, alive: alive, prefix: prefix, kinds: kinds, signals: signals, spread: spread, HANDS: HANDS, bits: bits, esc: esc, has: has, group: group, sigTable: sigTable, PROTO: PROTO, FAMILY: FAMILY
   };
 }() );
 if( typeof module!=='undefined' ) {

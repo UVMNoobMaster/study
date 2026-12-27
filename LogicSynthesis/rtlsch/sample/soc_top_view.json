@@ -231,6 +231,11 @@
    "delay": true,
    "exception": true,
    "global": false
-  }
+  },
+  "test": "",
+  "tlm": true,
+  "vif": true,
+  "han": true,
+  "bound": true
  }
 }

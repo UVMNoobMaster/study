@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Input handling: directory, file list, xrun log, both, and failure cases."""
+"""Input handling: directory, file list, xrun log, both, UPF files that read
+other files, and failure cases."""
 import json
 import os
 import shutil
@@ -14,11 +15,12 @@ passed = 0
 failed = 0
 
 
-def run(args, cwd):
+def run(args, cwd, **env):
+  """Result of the program, and its JSON. env: environment variables"""
   out = os.path.join(TMP, "o.json")
   if( os.path.exists(out) ):
     os.remove(out)
-  res = subprocess.run([sys.executable, os.path.join(ROOT, "src", "rtlsch.py"), "-o", os.path.join(TMP, "o.html"), "--json", out]+args, cwd=cwd, capture_output=True, text=True)
+  res = subprocess.run([sys.executable, os.path.join(ROOT, "src", "rtlsch.py"), "-o", os.path.join(TMP, "o.html"), "--json", out]+args, cwd=cwd, capture_output=True, text=True, env={**os.environ, **env})
   data = None
   if( os.path.exists(out) ):
     with open(out, encoding="utf-8") as fh:
@@ -180,6 +182,128 @@ with open(os.path.join(TMP, "loop.upf"), "w", encoding="utf-8") as fh:
   fh.write("proc iso {s} { set_isolation I -isolation_signal $s }\niso u_pmu/u_dom_ctl/iso[1]\n")
 _, d = run([os.path.join(ROOT, "tests", "power_vector.sv"), "--upf", os.path.join(TMP, "loop.upf")], "/")
 ok(sum(len(m.get("fsm", [])) for m in d["mods"].values())==4, "states without a name of a control signal")
+# ---- UPF files that read other ones
+# the Tcl that decides about it: names of the files, as a Tcl shell gives them
+with open(os.path.join(ROOT, "tests", "tcl_files.txt"), encoding="utf-8") as fh:
+  CASES = [q.split("\n----\n") for q in fh.read()[:-1].split("\n====\n")]
+SHELL = r"""
+proc load_upf {args} {
+  set k 0
+  while {$k<[llength $args]} {
+    set w [lindex $args $k]
+    if {$w eq "-hide_globals"} { incr k; continue }
+    if {[string match -* $w] && ![string is double $w]} { incr k 2; continue }
+    puts $w
+    return 1
+  }
+}
+proc unknown {args} { return "" }
+set part ""
+foreach line [split [read stdin] "\n"] {
+  append part $line "\n"
+  if {![info complete $part]} { continue }
+  if {[catch {uplevel #0 $part}]==2} { break }
+  set part ""
+}
+"""
+with open(os.path.join(TMP, "shell.tcl"), "w", encoding="utf-8") as fh:
+  fh.write(SHELL)
+for script, want in CASES:
+  names = []
+  reader = rtlsch.Tcl(names.append, lambda n: None)
+  reader.file("top.upf", script)
+  ok(names==want.split("\n"), "files read by "+script[:60]+"...: "+str(names)[:200])
+if( shutil.which("tclsh") ):
+  for script, want in CASES:
+    r = subprocess.run(["tclsh", os.path.join(TMP, "shell.tcl")], input=script, capture_output=True, text=True)
+    ok(r.stdout==want+"\n", "the stored names are those of tclsh: "+script[:60])
+else:
+  print("  tclsh is not installed, compared with stored names only")
+
+# a project in which every IP has a file of the same name, and a testbench
+WORK = os.path.join(TMP, "work", "proj")
+BLOCK = "create_power_domain PD\n"
+
+
+def write(name, text):
+  path = os.path.join(WORK, name)
+  os.makedirs(os.path.dirname(path), exist_ok=True)
+  with open(path, "w", encoding="utf-8") as fh:
+    fh.write(text)
+  return path
+
+
+def texts(data):
+  """Files of the UPF, with + for those that another one reads."""
+  return [q["n"]+( "+" if q.get("by") else "" ) for q in data["upf"]] if data else None
+
+
+IP = "design/ip/%s/upf/design_rtl.upf"
+for ip in ("soc_top", "img_ss", "cpu_ss"):
+  write(IP % ip, "upf_version 2.1\nset_design_top "+ip+"\n"+BLOCK)
+write(IP % "soc_top", "upf_version 2.1\nset ip [file dirname [info script]]/../..\nforeach {name inst} {img_ss u_img_ss cpu_ss u_cpu_ss} {\n  load_upf $ip/$name/upf/design_rtl.upf -scope $inst\n}\n")
+tb = write("verif/proj/sim/upf/testbench.upf", "load_upf $env(PROJ_ROOT)/design/ip/soc_top/upf/design_rtl.upf -scope hw_top/u_dut\n")
+SOC = ["soc_top/upf/design_rtl.upf", "img_ss/upf/design_rtl.upf+", "cpu_ss/upf/design_rtl.upf+"]
+r, d = run(["rtl", "--upf", os.path.join(WORK, IP % "soc_top")], SAMPLE)
+ok(texts(d)==SOC and r.stderr=="", "files of the same name, found through info script: "+str(texts(d))+r.stderr)
+r, d = run(["rtl", "--upf", tb], SAMPLE, PROJ_ROOT=WORK)
+ok(texts(d)==["verif/proj/sim/upf/testbench.upf"]+["design/ip/"+n+( "" if n.endswith("+") else "+" ) for n in SOC] and r.stderr=="", "a testbench with a path from the environment: "+str(texts(d))+r.stderr)
+ok([q.get("env") for q in d["upf"]]==[{"PROJ_ROOT": "."}, None, None, None], "the variable is stored for the file that uses it "+str([q.get("env") for q in d["upf"]]))
+with open(os.path.join(TMP, "o.html"), encoding="utf-8") as fh:
+  ok(TMP not in fh.read(), "the page does not tell where the files are")
+r, d = run(["rtl", "--upf", tb], SAMPLE)
+ok(texts(d)==["testbench.upf"] and "environment variable PROJ_ROOT is not set" in r.stderr, "an environment variable without a value is reported "+r.stderr)
+r, d = run(["rtl", "--upf", tb], WORK, PROJ_ROOT=os.path.join(TMP, "nothing"))
+ok(d is None and r.returncode==2, "no RTL in this folder")
+r, d = run(["rtl", "--upf", tb], SAMPLE, PROJ_ROOT="/nothing")
+ok(texts(d)==["testbench.upf"] and "not readable: /nothing/design/ip/soc_top/upf/design_rtl.upf (named in testbench.upf)" in r.stderr, "a file that is not there is reported "+r.stderr)
+
+FORMS = [
+  ("set a variable", "set d ../../img_ss/upf\nload_upf $d/design_rtl.upf -scope u_img_ss")
+ ,("file join", "load_upf [file join [file dirname [info script]] .. .. img_ss upf design_rtl.upf] -scope u_img_ss")
+ ,("an array", "array set u {img ../../img_ss/upf/design_rtl.upf}\nload_upf $u(img) -scope u_img_ss")
+ ,("a procedure", "proc sub {n {inst u_$n}} { load_upf ../../$n/upf/design_rtl.upf -scope $inst }\nsub img_ss")
+ ,("a condition", "if { [file exists ../../img_ss/upf/design_rtl.upf] && ![file exists nowhere.upf] } {\n  load_upf ../../img_ss/upf/design_rtl.upf -scope u_img_ss\n} else { load_upf nowhere.upf }")
+ ,("a default for the environment", "set d [expr {[info exists env(NOT_SET_AT_ALL)] ? $env(NOT_SET_AT_ALL) : \"../..\"}]\nload_upf $d/img_ss/upf/design_rtl.upf")
+ ,("glob", "foreach f [glob -directory [file dirname [info script]]/../../img_ss/upf *.upf] { load_upf $f -scope u_img_ss }")
+ ,("options first", "load_upf -hide_globals -scope {u_img_ss} \\\n  \"../../img_ss/upf/design_rtl.upf\"")
+ ,("load_upf_protected", "load_upf_protected ../../img_ss/upf/design_rtl.upf -hide_globals -scope u_img_ss")
+ ,("a loop over objects of the design", "foreach i [find_objects . -pattern u_img* -object_type inst] { load_upf ../../img_ss/upf/design_rtl.upf -scope $i }")
+]
+for name, text in FORMS:
+  path = write("design/ip/form/upf/form.upf", text+"\n")
+  r, d = run(["rtl", "--upf", path], SAMPLE)
+  ok(texts(d)==["form/upf/form.upf", "img_ss/upf/design_rtl.upf+"] and r.stderr=="", "file named by "+name+": "+str(texts(d))+r.stderr)
+write("design/ip/form/upf/more.tcl", "set d ../../img_ss/upf\nproc sub {n} { load_upf $n -scope u_img_ss }\nsource more.tcl\n")
+path = write("design/ip/form/upf/form.upf", "source more.tcl\nsub $d/design_rtl.upf\n# load_upf nowhere.upf\n")
+r, d = run(["rtl", "--upf", path], SAMPLE)
+ok(texts(d)==["form/upf/form.upf", "form/upf/more.tcl+", "img_ss/upf/design_rtl.upf+"] and r.stderr=="", "variables and procedures of a file that is read, which also reads itself: "+str(texts(d))+r.stderr)
+write("design/ip/form/upf/own.upf", "set d nowhere\nset e(x) nowhere\n")
+path = write("design/ip/form/upf/form.upf", "set d ../../img_ss/upf\nset e(x) $d\nload_upf_protected own.upf\nload_upf $d/design_rtl.upf\nload_upf $e(x)/design_rtl.upf\n")
+r, d = run(["rtl", "--upf", path], SAMPLE)
+ok(texts(d)==["form/upf/form.upf", "form/upf/own.upf+", "img_ss/upf/design_rtl.upf+"] and r.stderr=="", "load_upf_protected keeps the variables of the caller: "+str(texts(d))+r.stderr)
+r, d = run(["rtl", "--upf", os.path.join(WORK, IP % "img_ss"), "--upf", os.path.join(WORK, IP % "soc_top")], SAMPLE)
+ok(texts(d)==["img_ss/upf/design_rtl.upf+", "soc_top/upf/design_rtl.upf", "cpu_ss/upf/design_rtl.upf+"], "a file that is given and also read is no start of its own: "+str(texts(d)))
+path = write("design/ip/form/upf/form.upf", "load_upf ../../img_ss/upf/design_rtl.upf\nwhile 1 { incr i }\n")
+r, d = run(["rtl", "--upf", path], SAMPLE)
+ok(texts(d)==["form/upf/form.upf", "img_ss/upf/design_rtl.upf+"] and "stopped after" in r.stderr, "an endless loop ends")
+path = write("design/ip/form/upf/form.upf", "load_upf upf/soc_top.upf -scope hw_top/u_dut\nload_upf /proj/old/upf/img_ss.upf -scope hw_top/u_dut/u_img_ss\n")
+with open(LOG, encoding="utf-8") as fh:
+  text = fh.read()
+with open(os.path.join(moved, "lps.log"), "w", encoding="utf-8") as fh:
+  fh.write(text.replace("-lps_1801 ./upf/soc_top.upf", "-lps_1801 "+path))
+r, d = run(["--log", os.path.join(moved, "lps.log"), "--log-cwd", SAMPLE, "--path-map", "/proj/old="+SAMPLE], "/")
+ok([os.path.basename(t) for t in texts(d) or []]==["form.upf", "soc_top.upf+", "img_ss.upf+"] and r.stderr=="", "names in the UPF of a log: from the folder of the simulation, and with --path-map "+str(texts(d))+r.stderr)
+hurt = os.path.join(TMP, "hurt")
+path = write("design/ip/form/upf/form.upf", "exec touch "+hurt+"\nset f [open "+hurt+" w]\nputs $f x\nclose $f\nfile mkdir "+hurt+"\nfile delete ../../img_ss/upf/design_rtl.upf\nload_upf ../../img_ss/upf/design_rtl.upf\n")
+r, d = run(["rtl", "--upf", path], SAMPLE)
+ok(not os.path.exists(hurt) and texts(d)==["form/upf/form.upf", "img_ss/upf/design_rtl.upf+"], "commands that would change files do nothing")
+# secrets of the environment stay outside, only what a file names is stored
+r, d = run(["rtl", "--upf", tb], SAMPLE, PROJ_ROOT=WORK, OTHER_KEY="secret-value-1234")
+with open(os.path.join(TMP, "o.html"), encoding="utf-8") as fh:
+  ok("secret-value-1234" not in fh.read(), "other variables of the environment are not stored")
+told = [rtlsch.plain_value(v, "/a/b") for v in ("fast", "/a/b", "/a/b/c", "/a", "/", "/x/y/z", "/p:/q", "u_x/u_y")]
+ok(told==["fast", ".", "c", "..", "../..", "z", "q", "u_y"], "paths in variables are told only as far as needed "+str(told))
 # a library folder is searched for modules, not read as a whole
 os.makedirs(os.path.join(TMP, "lib"), exist_ok=True)
 with open(os.path.join(TMP, "lib", "broken.sv"), "w", encoding="utf-8") as fh:

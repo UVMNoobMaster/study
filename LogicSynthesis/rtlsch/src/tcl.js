@@ -202,13 +202,20 @@ var RT = ( function () {
   // ------------------------------------------------------------------------
   // the interpreter
   // ------------------------------------------------------------------------
-  /** files: [{ n: name, t: text, by: only read by other files }]
+  /** files: [{ n: name, t: text, by: 1 for a file that another one reads,
+      env: values of the environment variables that it uses }]
       host: { call( name, args ) } returns the result, or undefined when it does
       not know the command. The commands of the language itself come first. */
   function Interp( files, host ) {
+    var self = this;
     this.files = files;
     this.host = host;
     this.global = Object.create( null );
+    files.forEach( function ( f ) {
+      if( f.env ) {
+        self.global.env = Object.assign( self.global.env||Object.create( null ), f.env );
+      }
+    } );
     this.frames = [this.global];
     this.procs = Object.create( null );
     this.trail = [];
@@ -216,6 +223,8 @@ var RT = ( function () {
     this.count = 0;
     this.reading = [];
     this.used = {};
+    this.first = {}; // files that were started by themselves
+    this.inner = {}; // files that another one has read
   }
 
   var P = Interp.prototype;
@@ -623,12 +632,43 @@ var RT = ( function () {
     return out;
   };
 
-  /** Read a file that belongs to the texts. The longest common end of the
-      path decides, because folders can have been moved. */
+  /** Parts of a path without . and .., null when it leads out of the texts. */
+  function tidy( parts ) {
+    var out = [];
+    var lost = false;
+    parts.forEach( function ( s ) {
+      if( s==='..' ) {
+        lost = lost||!out.length;
+        out.pop();
+      } else if( s&&s!=='.' ) {
+        out.push( s );
+      }
+    } );
+    return lost ? null : out;
+  }
+
+  /** Parts of a path that is relative to the file that is being read. */
+  P.near = function ( path ) {
+    var here = this.reading.length ? this.files[this.reading[this.reading.length-1]].n.split( '/' ).slice( 0, -1 ) : [];
+    return path[0]==='/' ? null : tidy( here.concat( path.split( '/' ) ) );
+  };
+
+  /** Read a file that belongs to the texts. It is looked for beside the file
+      that names it. Folders can have been moved: otherwise the longest common
+      end of the path decides. */
   P.include = function ( name ) {
-    var want = name.replace( /\\/g, '/' ).split( '/' ).filter( function ( s ) { return s&&s!=='.'&&s!=='..'; } );
+    var path = name.replace( /\\/g, '/' );
+    var want = path.split( '/' ).filter( function ( s ) { return s&&s!=='.'&&s!=='..'; } );
+    var exact = [this.near( path ), tidy( path.split( '/' ) )].map( function ( q ) { return q ? q.join( '/' ) : ''; } );
     var best = -1;
     var size = 0;
+    exact.forEach( function ( q ) {
+      best = best<0&&q ? this.files.map( function ( f ) { return f.n; } ).indexOf( q ) : best;
+    }, this );
+    if( best>=0 ) {
+      this.file( best );
+      return true;
+    }
     this.files.forEach( function ( f, i ) {
       var have = f.n.split( '/' );
       var n = 0;
@@ -652,11 +692,25 @@ var RT = ( function () {
       throw new Error( 'the file reads itself: '+this.files[k].n );
     }
     this.used[k] = 1;
+    ( this.reading.length ? this.inner : this.first )[k] = 1;
     this.reading.push( k );
     try {
       this.text( { t: this.files[k].t, f: k } );
     } finally {
       this.reading.pop();
+    }
+  };
+
+  /** Do something that leaves the variables as they were. */
+  P.apart = function ( fn ) {
+    var all = this.global;
+    var was = Object.create( null );
+    Object.keys( all ).forEach( function ( n ) { was[n] = all[n]&&typeof all[n]==='object' ? Object.assign( Object.create( null ), all[n] ) : all[n]; } );
+    try {
+      return fn();
+    } finally {
+      Object.keys( all ).forEach( function ( n ) { delete all[n]; } );
+      Object.assign( all, was );
     }
   };
 
@@ -1672,6 +1726,37 @@ var RT = ( function () {
         default: throw new Error( '"file '+a[0].v+'" is not possible here' );
       }
     }
+   ,pwd: function () { return '.'; }
+   ,glob: function ( a ) {
+      var t = texts( a );
+      var self = this;
+      var dir = '';
+      var tails = false;
+      var out = [];
+      while( /^-/.test( t[0]||'' ) ) {
+        tails = tails||t[0]==='-tails';
+        if( /^-(directory|dir|path|types)$/.test( t[0] ) ) {
+          dir = t[0]==='-directory'||t[0]==='-dir' ? t[1] : dir;
+          t.shift();
+        }
+        t.shift();
+      }
+      t.forEach( function ( p ) {
+        var path = dir ? dir+'/'+p : p;
+        var near = self.near( path );
+        var far = path.split( '/' ).filter( function ( s ) { return s&&s!=='.'&&s!=='..'; } );
+        function fits( parts, whole ) {
+          return self.files.map( function ( f ) { return f.n; } ).filter( function ( n ) {
+            var have = n.split( '/' );
+            var at = have.length-parts.length;
+            return at>=0&&( !whole||at===0 )&&parts.every( function ( q, k ) { return glob( q ).test( have[at+k] ); } );
+          } );
+        }
+        var hits = near ? fits( near, true ) : [];
+        out = out.concat( ( hits.length ? hits : fits( far, false ) ).sort() );
+      } );
+      return fromList( out.filter( function ( n, i ) { return out.indexOf( n )===i; } ).map( function ( n ) { return tails ? n.split( '/' ).pop() : n; } ) );
+    }
    ,source: function ( a ) {
       var name = texts( a ).filter( function ( s ) { return s[0]!=='-'&&s!=='utf-8'; } ).pop()||'';
       if( !this.include( name ) ) {
@@ -1687,7 +1772,67 @@ var RT = ( function () {
    ,exit: function () { throw new Stop( 'return', '' ); }
   };
 
-  return { Interp: Interp, toList: toList, fromList: fromList, glob: glob, number: number, show: show, command: command, CMD: CMD };
+  /** Names of files as short as they are different:
+      'a/upf/x.upf', 'b/upf/x.upf', 'b/y.upf' -> 'a/upf/x.upf', 'b/upf/x.upf', 'y.upf' */
+  function tails( names ) {
+    var all = names.map( function ( n ) { return { p: n.split( '/' ), k: 1 }; } );
+    var again = true;
+    var count;
+    function tail( q ) {
+      return q.p.slice( -q.k ).join( '/' );
+    }
+    function grow( q ) {
+      if( count[tail( q )]>1&&q.k<q.p.length ) {
+        q.k += 1;
+        again = true;
+      }
+    }
+    while( again ) {
+      again = false;
+      count = Object.create( null );
+      all.forEach( function ( q ) { count[tail( q )] = ( count[tail( q )]||0 )+1; } );
+      all.forEach( grow );
+    }
+    return all.map( tail );
+  }
+
+  /** Environment variables that name a folder in a text: {name: name}. For
+      files that come without their environment, where the rest of the path
+      tells which file is meant. */
+  function folders( text ) {
+    var out = {};
+    ( text.match( /\benv\(\w+\)\}?(?=\/)/g )||[] ).forEach( function ( q ) {
+      var name = /\((\w+)\)/.exec( q )[1];
+      out[name] = name;
+    } );
+    return out;
+  }
+
+  /** Numbers of the files that another one reads: they are no start of their
+      own. reads: commands that read a file, the others do nothing here. */
+  function inner( files, reads ) {
+    var out = {};
+    files.forEach( function ( f, k ) {
+      var T = new Interp( files, { call: function ( name, args ) {
+        var free = args.filter( function ( q ) { return q[0]!=='-'; } );
+        var word = args.filter( function ( q, i ) { return q[0]!=='-'&&!/^-(?!hide_globals)/.test( args[i-1]||'' ); } )[0]||free.pop();
+        if( reads.test( name )&&word ) {
+          T.include( word );
+        }
+        return '';
+      } } );
+      try {
+        T.file( k );
+      } catch( err ) {
+        // an endless loop: what was found until then counts
+        T.used[k] = 1;
+      }
+      Object.keys( T.used ).forEach( function ( i ) { out[i] = out[i]||Number( i )!==k; } );
+    } );
+    return Object.keys( out ).filter( function ( i ) { return out[i]; } ).map( Number );
+  }
+
+  return { Interp: Interp, inner: inner, folders: folders, tails: tails, toList: toList, fromList: fromList, glob: glob, number: number, show: show, command: command, CMD: CMD };
 }() );
 if( typeof module!=='undefined' ) {
   module.exports = RT;

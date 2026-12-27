@@ -45,7 +45,7 @@ var RP = ( function () {
 
   /** Where a statement stands: 'soc_top.upf:12' */
   function place( T, st ) {
-    return T.files[st.f] ? T.files[st.f].n+':'+st.a : '';
+    return T.files[st.f] ? T.files[st.f].s+':'+st.a : '';
   }
 
   function warnings( T, src ) {
@@ -53,7 +53,7 @@ var RP = ( function () {
       return '';
     }
     return '<h3>'+src.toUpperCase()+' の確認事項 ('+T.warns.length+')</h3>'+limit( T.warns, function ( w ) {
-      return '<button class="li warn" data-ln="'+src+':'+w.f+':'+w.a+'"><span>'+esc( w.m )+'<small>'+esc( T.files[w.f] ? T.files[w.f].n+':'+w.a : '' )+'</small></span></button>';
+      return '<button class="li warn" data-ln="'+src+':'+w.f+':'+w.a+'"><span>'+esc( w.m )+'<small>'+esc( T.files[w.f] ? T.files[w.f].s+':'+w.a : '' )+'</small></span></button>';
     } );
   }
 
@@ -287,6 +287,9 @@ var RP = ( function () {
     if( !S.upf ) {
       h += '<div class="btns"><button class="go" data-on="upf">UPF を図に反映する</button></div>';
     }
+    if( U.at ) {
+      h += '<p class="note">テストベンチ用の UPF として読みました。<code>'+esc( U.at.join( '/' ) )+'</code> が、この図の '+esc( last( U.F.root ) )+' です。</p>';
+    }
     h += U.tabs.map( function ( t, i ) { return stateTable( M, S, t, i ); } ).join( '' );
     if( U.fsm.length ) {
       h += '<h3>RTL の状態</h3><p class="note">UPF の制御信号を作っているステートマシンを RTL から抽出しました。行を選ぶと、その状態の電源を図に示します。</p>'+assumed( U )+U.fsm.slice( 0, 4 ).map( function ( m, i ) { return machine( M, S, m, name[i] ); } ).join( '' );
@@ -302,7 +305,7 @@ var RP = ( function () {
     }
     h += part( '電源ドメイン', limit( doms, function ( k ) {
       var d = U.doms[k];
-      return '<button class="li" data-st="upf:'+d.st.join( ',' )+'">'+dot( RW.domColour( d ) )+'<span><b>'+nm( d )+'</b><small>'+chain( U, d.rail, 0 )+'<br>'+esc( d.els.slice( 0, 6 ).map( function ( p ) { return p.length>1 ? p.slice( 1 ).join( '/' ) : p[0]; } ).join( ', ' )+( d.els.length>6 ? ' ほか '+( d.els.length-6 )+' 個' : '' ) )+'</small></span>'+( state ? chip( state.dom[k] ) : '' )+'</button>';
+      return '<button class="li" data-st="upf:'+d.st.join( ',' )+'">'+dot( RW.domColour( d ) )+'<span><b>'+nm( d )+'</b><small>'+chain( U, d.rail, 0 )+'<br>'+esc( d.els.slice( 0, 6 ).map( function ( p ) { return p.length>U.F.root.length ? U.short( p.join( '/' ) ) : last( p ); } ).join( ', ' )+( d.els.length>6 ? ' ほか '+( d.els.length-6 )+' 個' : '' ) )+'</small></span>'+( state ? chip( state.dom[k] ) : '' )+'</button>';
     } ) );
     h += part( 'パワースイッチ', limit( U.sw, function ( s ) {
       var out = s.outs[0] ? U.rail( s.outs[0].k ) : null;
@@ -467,6 +470,13 @@ var RP = ( function () {
     } ).join( '' );
   }
 
+  /** Terminals of a supply: of the chip, or of the block that the power intent
+      is written for. */
+  function pads( U, r ) {
+    var names = r.pads.map( function ( k ) { return U.short( k.slice( 2 ) ); } );
+    return ( names[0].indexOf( '/' )<0 ? 'チップの端子 ' : '端子 ' )+esc( names.join( ', ' ) );
+  }
+
   /** A supply: where it comes from and what it feeds. */
   function supply( M, V, id ) {
     var U = M.U;
@@ -477,7 +487,7 @@ var RP = ( function () {
     }
     return '<h3>'+( r.gnd ? 'グランド ' : '電源 ' )+nm( r )+'</h3>'+rows( [
       ['電圧', r.v===null ? '指定なし' : r.v+' V']
-     ,['どこから', r.from.length ? r.from.map( function ( s ) { return 'スイッチ '+nm( s )+' (入力 '+s.ins.map( function ( q ) { return nm( U.rail( q.k ) ); } ).join( ', ' )+')'; } ).join( '<br>' ) : ( r.pads.length ? 'チップの端子 '+esc( r.pads.map( function ( k ) { return last( k.split( '/' ) ); } ).join( ', ' ) ) : 'UPF に供給元の記述なし' )]
+     ,['どこから', r.from.length ? r.from.map( function ( s ) { return 'スイッチ '+nm( s )+' (入力 '+s.ins.map( function ( q ) { return nm( U.rail( q.k ) ); } ).join( ', ' )+')'; } ).join( '<br>' ) : ( r.pads.length ? pads( U, r ) : 'UPF に供給元の記述なし' )]
      ,['ドメイン', r.doms.map( nm ).join( ', ' )||'-']
      ,['スイッチの先', r.to.map( function ( s ) { return nm( s )+' → '+s.outs.map( function ( q ) { return nm( U.rail( q.k ) ); } ).join( ', ' ); } ).join( '<br>' )||'-']
      ,['UPF での名前', '<code>'+esc( r.mem.map( function ( k ) { return U.short( k.slice( 2 ) ); } ).filter( uniq ).slice( 0, 12 ).join( ', ' ) )+'</code>']

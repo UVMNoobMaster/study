@@ -20,7 +20,7 @@ module img_crop #(
   assign s_axis.tready = m_axis.tready||!in_range;
   assign m_axis.tvalid = s_axis.tvalid&&in_range;
   assign m_axis.tdata = s_axis.tdata[DW-1:0];
-  assign m_axis.tlast = s_axis.tlast;
+  assign m_axis.tlast = s_axis.tlast||(crop_en&&(col_q==col_end));
 
   always_ff @( posedge clk or negedge rst_n ) begin
     if( !rst_n ) begin

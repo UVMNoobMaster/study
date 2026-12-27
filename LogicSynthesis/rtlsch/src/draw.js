@@ -21,7 +21,11 @@ var RD = ( function () {
   var SUB = '#5a606b';
   var DARK = '#8b929e';   // supply that is switched off
   var WHITE = '#ffffff';
-  var COL = { clk: '#12893b', dat: '#1f5fd0', bus: '#1f5fd0', rst: '#1b1d21', sig: '#1b1d21', ctl: '#a21caf', pwr: '#d0312d', gnd: '#57606a' };
+  var COL = { clk: '#12893b', dat: '#1f5fd0', bus: '#1f5fd0', rst: '#1b1d21', sig: '#1b1d21', ctl: '#a21caf', pwr: '#d0312d', gnd: '#57606a', tlm: '#7c3aed', vif: '#b45309', han: '#6b7280' };
+  // ground of a component by its origin, closed and open: written for this
+  // project, UVM library, verification IP, and the interfaces between them and
+  // the design. Light blue and light red are left to analogue and mixed blocks
+  var GROUND = { own: ['#e9f6ea', '#f6fbf6'], uvm: ['#eceef2', '#f7f8fa'], vip: ['#fdf0d3', '#fffaef'], iface: ['#f1ebfd', '#faf8ff'] };
   // blocks without power: diagonal lines on a light ground
   var HATCH = { ground: '#eceef1', line: '#c3c8d0', step: 7, lw: 1.5, flat: '#e3e6ea' };
 
@@ -64,6 +68,11 @@ var RD = ( function () {
     return { k: 'path', pts: pts, shut: !!shut, fill: fill, line: line, lw: lw, dash: null };
   }
 
+  /** Standard colour of a port or a wire */
+  function stdOf( x ) {
+    return COL[x.vif ? 'vif' : x.cls];
+  }
+
   function depthOf( V, n ) {
     var d = 0;
     while( n.parent ) {
@@ -77,10 +86,13 @@ var RD = ( function () {
   function outline( V, n, g ) {
     var o = box( g.x, g.y, g.w, g.h, 0, WHITE );
     var off = n.pw==='off'||( n.kind==='psw'&&n.on==='off' );
+    var part = !!n.u&&n.u.k!=='root'&&!n.bb; // of a testbench
     var d;
     o.line = INK;
     o.lw = n.bw||RC.borderOf( n );
-    if( n.open&&!n.semi ) {
+    if( part ) {
+      o.fill = GROUND[n.u.k==='iface' ? 'iface' : n.u.o][n.open&&!n.semi ? 1 : 0];
+    } else if( n.open&&!n.semi ) {
       o.fill = depthOf( V, n )%2 ? '#f6f7f9' : WHITE;
     } else if( n.bb ) {
       o.fill = '#dfe2e8';
@@ -96,6 +108,8 @@ var RD = ( function () {
     }
     if( n.unk ) {
       o.dash = [5, 3];
+    } else if( n.u&&n.u.maybe ) {
+      o.dash = [2, 3];
     }
     if( off ) {
       o.hatch = true;
@@ -150,6 +164,9 @@ var RD = ( function () {
         // only on the screen: the button that opens and closes the block
         thing.toggle = { x: g.x+g.w-20-i, y: g.y+5+i, open: !!n.open&&!n.semi };
       }
+      if( n.tag&&!n.bb ) {
+        parts.push( text( g.x+g.w-6-i-( thing.toggle ? 19 : 0 ), g.y+14.5+i, n.tag, 9, { error: '#b42318', warn: '#b45309' }[n.flag]||SUB, 2, true ) );
+      }
       return;
     }
     thing.name = t.join( ' ' );
@@ -194,7 +211,7 @@ var RD = ( function () {
   function portThing( V, p, q ) {
     var n = V.nodes[p.node];
     var west = q.side==='W';
-    var col = p.pw==='off' ? DARK : tone( p.col, COL[p.cls] );
+    var col = p.pw==='off' ? DARK : tone( p.col, stdOf( p ) );
     var ink = p.cls==='clk' ? col : INK;
     var z = p.z||1;
     var y = q.y+q.h/2;
@@ -238,16 +255,16 @@ var RD = ( function () {
     if( e.upf==='pwr' ) {
       return 2.6;
     }
-    return e.cls==='bus' ? 3 : 1.2;
+    return e.cls==='bus' ? 3 : ( e.cls==='tlm' ? 1.6 : 1.2 );
   }
 
   function wireThing( e, g, name ) {
-    var col = e.pw==='off' ? DARK : tone( e.col, COL[e.cls] );
+    var col = e.pw==='off' ? DARK : tone( e.col, stdOf( e ) );
     var z = e.z||1;
     var nets = Object.keys( e.nets );
     var out = { t: 'wire', id: e.id, a: e.a, b: e.b, box: e.box, bus: e.cls==='bus', col: col, pts: g.pts[0], parts: [], dots: [], label: null };
     var line = path( out.pts, '', col, widthOf( e ) );
-    line.dash = e.pw==='off' ? [3, 4] : ( e.cut ? [7, 4] : null );
+    line.dash = e.pw==='off' ? [3, 4] : ( e.cut ? [7, 4] : ( e.cls==='han' ? [5, 3] : ( e.guess ? [8, 5] : null ) ) );
     out.name = ( nets[0]||'wire' )+( nets.length>1 ? ' +'+( nets.length-1 ) : '' );
     out.line = line;
     out.parts.push( line );
@@ -283,7 +300,7 @@ var RD = ( function () {
       y = g.y+g.h/2;
       w = ( g.side==='W' ? -1 : 1 )*( big ? 9 : 6 );
       h = big ? 5 : 3;
-      out.push( { t: 'arrow', id: 'a:'+e.b, node: p.node, port: e.b, right: w<0, parts: [path( [[x, y], [x+w, y-h], [x+w, y+h]], e.pw==='off' ? DARK : tone( e.col, COL[e.cls] ), '', 0, true )] } );
+      out.push( { t: 'arrow', id: 'a:'+e.b, node: p.node, port: e.b, right: w<0, parts: [path( [[x, y], [x+w, y-h], [x+w, y+h]], e.pw==='off' ? DARK : tone( e.col, stdOf( e ) ), '', 0, true )] } );
     } );
     return out;
   }
@@ -401,7 +418,7 @@ var RD = ( function () {
 
   return {
     scene: scene, wide: wide, svgBody: svgBody, svgFile: svgFile, has: has
-   ,FONT: FONT, COL: COL, INK: INK, SUB: SUB, DARK: DARK, HATCH: HATCH
+   ,FONT: FONT, COL: COL, GROUND: GROUND, stdOf: stdOf, INK: INK, SUB: SUB, DARK: DARK, HATCH: HATCH
   };
 }() );
 if( typeof module!=='undefined' ) {

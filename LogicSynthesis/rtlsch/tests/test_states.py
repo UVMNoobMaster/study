@@ -79,7 +79,7 @@ def simulate(tmp, top, files, mod):
   with open(tb, "w", encoding="utf-8") as fh:
     fh.write("\n".join(text)+"\n")
   obj = os.path.join(tmp, "obj")
-  res = subprocess.run(["verilator", "--binary", "--timing", "-Wno-fatal", "-Wno-lint", "-Wno-style", "--top-module", "tb", "-Mdir", obj, tb, *files], capture_output=True, text=True)
+  res = subprocess.run(["verilator", "--binary", "--timing", "-CFLAGS", "-std=gnu++20", "-Wno-fatal", "-Wno-lint", "-Wno-style", "--top-module", "tb", "-Mdir", obj, tb, *files], capture_output=True, text=True)
   if( res.returncode!=0 ):
     print(res.stderr[-2000:])
     sys.exit(1)

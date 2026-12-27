@@ -143,7 +143,8 @@ var RS = ( function () {
     this.attr = {};
     this.unit = 1; // of the times, in ns
     this.cone = new Cone( M );
-    RU.Reader.call( this, M, files, CMD );
+    // in a testbench, constraints belong to the design under test
+    RU.Reader.call( this, M, files, CMD, M.D.uvm ? { root: [M.D.tops[0][0]].concat( M.D.uvm.dut ) } : null );
     this.top = this.F.top;
     this.finish();
     this.complete();
@@ -532,6 +533,14 @@ var RS = ( function () {
     }
    ,current_design: function () { return this.wrap( [{ t: 'inst', p: this.top, n: '' }] ); }
    ,current_instance: function () { return ''; }
+   ,read_sdc: function ( a, n ) {
+      var name = a.filter( function ( s ) { return s[0]!=='-'; } ).pop()||'';
+      var st = this.note( n, 'other' );
+      st.say = 'SDC を読み込む: '+name;
+      if( !this.T.include( name ) ) {
+        this.miss( st, '読み込むファイルがありません: '+name );
+      }
+    }
    ,get_object_name: function ( a ) {
       var top = this.top;
       return RT.fromList( this.objs( a[0], ['port', 'pin', 'cell', 'clock'] ).map( function ( o ) { return nameOf( o, top ); } ) );

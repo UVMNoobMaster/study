@@ -1,21 +1,20 @@
 #!/usr/bin/env python3
 """rtlsch : RTL / xrun log -> interactive RTL schematic (single HTML file).
-
-usage examples
-  rtlsch.py --top soc_top -f rtl.f -o soc.html
-  rtlsch.py --top soc_top ./rtl -o soc.html
-  rtlsch.py --log xrun.log -o soc.html
-  rtlsch.py --log xrun.log ./rtl --top soc_top -o soc.html
-  rtlsch.py --top soc_top ./rtl --upf soc_top.upf --sdc soc_top.sdc -o soc.html
-"""
+The shell script rtlsch beside this file starts it; main() has the options."""
 import argparse
+import atexit
 import fnmatch
+import glob
+import hashlib
 import json
 import os
 import re
 import shlex
+import shutil
 import sys
+import tempfile
 import time
+import zipfile
 
 try:
   import pyslang
@@ -24,8 +23,11 @@ try:
 except ImportError:
   sys.exit("rtlsch: pyslang is required (Python 3.11 or later): pip install pyslang")
 
-VERSION = "0.6.0"
-HERE = os.path.dirname(os.path.abspath(__file__))
+import rtlsch_uvm as uvm
+
+VERSION = "0.7.0"
+HERE = os.path.dirname(os.path.realpath(__file__))
+UVM_PACK = "uvm-core.zip"
 SK = ast.SymbolKind
 EK = ast.ExpressionKind
 STK = ast.StatementKind
@@ -57,6 +59,9 @@ class Inputs:
     self.ignored = []
     self.missing = []
     self.upf = []
+    self.plus = []
+    self.uvmhome = ""
+    self.scanned = set()
     self.single_unit = False
 
   def add(self, attr, value):
@@ -165,8 +170,14 @@ def consume(tokens, base, inp, remap, lists_expanded=False, depth=0):
       inp.add("ignored", tok+" "+nxt)
       i += 1
       continue
+    if( low=="-uvmhome" ):
+      inp.uvmhome = os.path.expandvars(nxt)
     if( tok in OPT_WITH_VALUE ):
       i += 1
+      continue
+    if( re.match(r"\+\w", tok) ):
+      # what a testbench reads with $value$plusargs and the UVM command line
+      inp.add("plus", tok[1:])
       continue
     if( tok.startswith(("-", "+")) ):
       inp.add("ignored", tok)
@@ -257,21 +268,1060 @@ def scan_dir(path, inp):
     for name in sorted(names):
       ext = os.path.splitext(name)[1].lower()
       if( ext in RTL_EXT ):
-        inp.add("files", os.path.normpath(os.path.join(root, name)))
+        item = os.path.normpath(os.path.join(root, name))
+        inp.add("files", item)
+        inp.scanned.add(item)
       elif( ext in HDR_EXT ):
         inp.add("incdirs", os.path.normpath(root))
+
+
+def drop_included(inp):
+  """Files of a folder that another file includes are no compile units of their
+  own. The classes of a testbench are written that way."""
+  wanted = {}
+  for item in inp.files:
+    if( item in inp.scanned ):
+      wanted.setdefault(os.path.basename(item), []).append(item)
+  if( not wanted ):
+    return
+  gone = set()
+  for item in inp.files:
+    for name in re.findall(r'^\s*`include\s+"([^"]+)"', read_text(item), re.M):
+      for hit in wanted.get(os.path.basename(name), []):
+        if( hit!=item ):
+          gone.add(hit)
+  for item in sorted(gone):
+    inp.add("incdirs", os.path.dirname(item))
+  inp.files = [f for f in inp.files if f not in gone]
+
+
+def uvm_library(inp, home):
+  """Add the UVM library when the files use it and nobody compiles it.
+  Returns where it comes from, or "" without UVM."""
+  texts = [read_text(f) for f in inp.files]
+  own = next((f for f in inp.files if os.path.basename(f)=="uvm_pkg.sv"), None)
+  if( own is not None ):
+    inp.add("incdirs", os.path.dirname(own))
+    return own
+  if( not any(re.search(r'\buvm_pkg\b|uvm_macros\.svh', t) for t in texts) ):
+    return ""
+  places = [home, inp.uvmhome, os.environ.get("UVM_HOME", ""), os.environ.get("UVMHOME", "")]
+  found = None
+  for place in places:
+    for tail in ("src", "sv/src", ""):
+      path = os.path.join(place, tail, "uvm_pkg.sv") if place else ""
+      hit = path and found is None and os.path.isfile(path)
+      if( hit ):
+        found = os.path.normpath(path)
+  if( found is None ):
+    if( home ):
+      sys.exit("rtlsch: no uvm_pkg.sv below --uvm-home "+home)
+    found = unpack_uvm()
+  if( found is None ):
+    return ""
+  older_uvm(inp, texts, os.path.dirname(found))
+  inp.add("incdirs", os.path.dirname(found))
+  if( not any(re.search(r'`include\s+"uvm_pkg\.sv"', t) for t in texts) ):
+    inp.files.insert(0, found)
+  return found
+
+
+# macros of UVM 1.0 and 1.1 that newer libraries lack, with what is left of them
+OLD_MACROS = """`include "%s/uvm_macros.svh"
+`ifndef uvm_sequence_utils
+`define uvm_sequence_utils(TYPE, SQR) `uvm_object_utils(TYPE) `uvm_declare_p_sequencer(SQR)
+`define uvm_sequence_utils_begin(TYPE, SQR) `uvm_declare_p_sequencer(SQR) `uvm_object_utils_begin(TYPE)
+`define uvm_sequence_utils_end `uvm_object_utils_end
+`endif
+`ifndef uvm_sequencer_utils
+`define uvm_sequencer_utils(TYPE) `uvm_component_utils(TYPE)
+`define uvm_sequencer_utils_begin(TYPE) `uvm_component_utils_begin(TYPE)
+`define uvm_sequencer_utils_end `uvm_component_utils_end
+`define uvm_sequencer_param_utils(TYPE) `uvm_component_param_utils(TYPE)
+`define uvm_sequencer_param_utils_begin(TYPE) `uvm_component_param_utils_begin(TYPE)
+`define uvm_update_sequence_lib
+`define uvm_update_sequence_lib_and_item(ITEM)
+`endif
+"""
+
+
+def older_uvm(inp, texts, library):
+  """Let a testbench for UVM 1.1 find its macros in a newer library."""
+  used = any(re.search(r"`uvm_(sequence|sequencer)_(param_)?utils|`uvm_update_sequence_lib", t) for t in texts)
+  if( not used ):
+    return
+  for root, _, names in os.walk(library):
+    for name in names:
+      known = name.endswith(".svh") and "sequence" in name and re.search(r"`define\s+uvm_sequence_utils\b", read_text(os.path.join(root, name)))
+      if( known ):
+        return
+  folder = tempfile.mkdtemp(prefix="rtlsch_uvm_")
+  atexit.register(shutil.rmtree, folder, True)
+  save(os.path.join(folder, "uvm_macros.svh"), OLD_MACROS % library.replace(os.sep, "/"))
+  # in front of the folder of the library
+  inp.incdirs.insert(0, folder)
+
+
+def unpack_uvm():
+  """The library that comes with this tool: Accellera UVM, Apache License 2.0"""
+  pack = next((p for p in (os.path.join(HERE, UVM_PACK), os.path.join(HERE, "..", "dist", UVM_PACK)) if os.path.isfile(p)), None)
+  if( pack is None ):
+    return None
+  folder = tempfile.mkdtemp(prefix="rtlsch_uvm_")
+  atexit.register(shutil.rmtree, folder, True)
+  with zipfile.ZipFile(pack) as zf:
+    zf.extractall(folder)
+  return next((os.path.join(root, "uvm_pkg.sv") for root, _, names in os.walk(folder) if "uvm_pkg.sv" in names), None)
+
+
+# ---------------------------------------------------------------------------
+# Tcl : which files does a UPF or SDC file read?
+# ---------------------------------------------------------------------------
+TCL_ESCAPE = {"n": "\n", "t": "\t", "r": "\r", "a": "\a", "b": "\b", "f": "\f", "v": "\v"}
+TCL_LIMIT = 300000  # commands, so that an endless loop ends
+RE_INT = re.compile(r"[+-]?(\d+|0[xX][0-9a-fA-F]+|0[bB][01]+|0[oO][0-7]+)$")
+RE_FLOAT = re.compile(r"[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$")
+RE_NAME = re.compile(r"(?:::)?\w+(?:::\w+)*")
+RE_ENV = re.compile(r"\benv\((\w+)\)")
+RE_SKIP = re.compile(r"[\s\\]*")
+TCL_TRUTH = {"true": True, "yes": True, "on": True, "false": False, "no": False, "off": False}
+# operators from weak to strong
+TCL_LEVELS = (("||",), ("&&",), ("|",), ("^",), ("&",), ("==", "!=", "eq", "ne", "in", "ni"), ("<=", ">=", "<", ">"), ("<<", ">>"), ("+", "-"), ("*", "/", "%"), ("**",))
+
+
+class TclError(Exception):
+  """A command that cannot be carried out."""
+
+
+class TclJump(Exception):
+  """return, break, continue, or the end of everything (limit)."""
+
+  def __init__(self, kind, value=""):
+    super().__init__(kind)
+    self.kind = kind
+    self.value = value
+
+
+def tcl_braces(text, i):
+  """Position after the brace that closes the one at position i."""
+  depth = 0
+  while( i<len(text) ):
+    if( text[i]=="\\" ):
+      i += 1
+    elif( text[i] in "{}" ):
+      depth += 1 if text[i]=="{" else -1
+      if( depth==0 ):
+        return i+1
+    i += 1
+  raise TclError("missing close-brace")
+
+
+def tcl_quotes(text, i):
+  """Position after the quote that closes the one at position i."""
+  i += 1
+  while( i<len(text) ):
+    if( text[i]=='"' ):
+      return i+1
+    if( text[i]=="[" ):
+      i = tcl_brackets(text, i)
+    else:
+      i += 2 if text[i]=="\\" else 1
+  raise TclError("missing quote")
+
+
+def tcl_brackets(text, i):
+  """Position after the bracket that closes the one at position i."""
+  i += 1
+  while( i<len(text) ):
+    starts = text[i-1].isspace() or text[i-1] in "[;"
+    if( text[i]=="]" ):
+      return i+1
+    if( text[i]=="[" ):
+      i = tcl_brackets(text, i)
+    elif( text[i]=="{" and starts ):
+      i = tcl_braces(text, i)
+    elif( text[i]=='"' and starts ):
+      i = tcl_quotes(text, i)
+    else:
+      i += 2 if text[i]=="\\" else 1
+  raise TclError("missing close-bracket")
+
+
+def tcl_plain(text):
+  """Text without the backslashes of a list element."""
+  return re.sub(r"\\(.)", lambda m: TCL_ESCAPE.get(m.group(1), m.group(1)), text, flags=re.S)
+
+
+def tcl_list(text):
+  """Elements of a Tcl list."""
+  out = []
+  i = 0
+  n = len(text)
+  while( True ):
+    while( i<n and text[i].isspace() ):
+      i += 1
+    if( i>=n ):
+      return out
+    j = i
+    if( text[i]=="{" ):
+      j = tcl_braces(text, i)
+      out.append(text[i+1:j-1])
+    elif( text[i]=='"' ):
+      j += 1
+      while( j<n and text[j]!='"' ):
+        j += 2 if text[j]=="\\" else 1
+      out.append(tcl_plain(text[i+1:j]))
+      j += 1
+    else:
+      while( j<n and not text[j].isspace() ):
+        j += 2 if text[j]=="\\" else 1
+      out.append(tcl_plain(text[i:j]))
+    i = j
+
+
+def tcl_join(items):
+  """A Tcl list of texts."""
+  out = []
+  for item in items:
+    if( item=="" ):
+      out.append("{}")
+    elif( not re.search(r"[\s{}\"\\$\[\];]", item) ):
+      out.append(item)
+    else:
+      try:
+        whole = tcl_braces("{"+item+"}", 0)==len(item)+2
+      except TclError:
+        whole = False
+      out.append("{"+item+"}" if whole else re.sub(r"([\s{}\"\\$\[\];])", r"\\\1", item))
+  return " ".join(out)
+
+
+def tcl_number(text):
+  """int or float for a text that is a number, else None."""
+  text = text.strip()
+  if( RE_INT.match(text) ):
+    return int(text, 10) if re.match(r"[+-]?\d+$", text) else int(text, 0)
+  return float(text) if RE_FLOAT.match(text) else None
+
+
+def tcl_text(value):
+  """Text of a value of an expression."""
+  return str(int(value)) if isinstance(value, bool) else str(value)
+
+
+def tcl_like(pattern):
+  """Pattern of 'string match' as a regular expression."""
+  out = re.sub(r"\\(.)|(\*)|(\?)|(\[[^\]]*\])|(.)", lambda m: ".*" if m.group(2) else ( "." if m.group(3) else ( m.group(4) or re.escape(m.group(1) or m.group(5)) ) ), pattern, flags=re.S)
+  return re.compile(out+r"\Z", re.S)
+
+
+class Tcl:
+  """Runs the Tcl of UPF and SDC files as far as it decides which files they
+  read: variables, lists, conditions, loops, procedures and file names. The
+  commands of the tools, and all that would act on the computer, do nothing
+  and return nothing."""
+
+  def __init__(self, read, find):
+    self.read = read  # read(name): run the file of that name
+    self.find = find  # find(name): path of a file or folder, or None
+    self.globals = {"env": dict(os.environ)}
+    self.frames = [(self.globals, {})]
+    self.procs = {}
+    self.reading = []
+    self.unset = set()  # environment variables that were used without a value
+    self.count = 0
+
+  # ---- text of a file ----
+  def file(self, path, text):
+    """Run a file. An error ends one command, not the file."""
+    i = 0
+    self.reading.append(path)
+    try:
+      while( i<len(text) ):
+        words, i = self.command(text, i)
+        try:
+          self.step(words)
+        except TclError:
+          pass
+        except TclJump as jump:
+          if( jump.kind=="limit" ):
+            raise
+          if( jump.kind=="return" ):
+            break
+    except TclError:
+      pass
+    finally:
+      self.reading.pop()
+
+  @staticmethod
+  def command(text, i):
+    """Words of the next command from position i on, and the position after
+    it. A word is (text, to be substituted, a list of words)."""
+    n = len(text)
+    words = []
+    while( i<n ):
+      c = text[i]
+      if( text.startswith("\\\n", i) ):
+        i += 2
+      elif( c in "\n;" ):
+        i += 1
+        if( words ):
+          break
+      elif( c.isspace() ):
+        i += 1
+      elif( c=="#" and not words ):
+        while( i<n and text[i]!="\n" ):
+          i += 2 if text[i]=="\\" else 1
+      else:
+        many = text.startswith("{*}", i) and i+3<n and not text[i+3].isspace()
+        i += 3 if many else 0
+        a = i
+        if( text[i]=="{" ):
+          i = tcl_braces(text, i)
+          words.append((re.sub(r"\\\n[ \t]*", " ", text[a+1:i-1]), False, many))
+        elif( text[i]=='"' ):
+          i = tcl_quotes(text, i)
+          words.append((text[a+1:i-1], True, many))
+        else:
+          i = Tcl.bare(text, i)
+          words.append((text[a:i], True, many))
+    return words, i
+
+  @staticmethod
+  def bare(text, i):
+    """Position after a word without braces or quotes around it."""
+    n = len(text)
+    while( i<n ):
+      ends = text[i].isspace() or text[i]==";" or text.startswith("\\\n", i)
+      if( ends ):
+        return i
+      if( text[i]=="[" ):
+        i = tcl_brackets(text, i)
+      elif( text.startswith("${", i) ):
+        i = text.find("}", i)+1 or n
+      else:
+        i += 2 if text[i]=="\\" else 1
+    return n
+
+  def step(self, words):
+    """Carry out one command and return its result."""
+    args = []
+    if( not words ):
+      return ""
+    self.count += 1
+    if( self.count>TCL_LIMIT ):
+      raise TclJump("limit")
+    for text, active, many in words:
+      value = self.subst(text) if active else text
+      args += tcl_list(value) if many else [value]
+    name = re.sub(r"^::", "", args[0]) if args else ""
+    if( name in self.procs ):
+      return self.call(name, args[1:])
+    todo = getattr(self, "do_"+name, None)
+    if( todo is None ):
+      return ""
+    try:
+      return tcl_text(todo(args[1:]) or "")
+    except (IndexError, ValueError, TypeError, ZeroDivisionError, OverflowError, re.error) as err:
+      raise TclError(str(err)) from None
+
+  def run(self, text):
+    """Carry out a script and return the result of its last command."""
+    out = ""
+    i = 0
+    while( i<len(text) ):
+      words, i = self.command(text, i)
+      if( words ):
+        out = self.step(words)
+    return out
+
+  def call(self, name, args):
+    names, body = self.procs[name]
+    own = {}
+    if( len(self.frames)>60 ):
+      raise TclError("too many nested calls")
+    for k, item in enumerate(names):
+      item = tcl_list(item)
+      if( item[0]=="args" and k==len(names)-1 ):
+        own["args"] = tcl_join(args[k:])
+      elif( k<len(args) ):
+        own[item[0]] = args[k]
+      elif( len(item)>1 ):
+        own[item[0]] = item[1]
+      else:
+        raise TclError("wrong # args")
+    self.frames.append((own, {}))
+    try:
+      return self.run(body)
+    except TclJump as jump:
+      if( jump.kind!="return" ):
+        raise
+      return jump.value
+    finally:
+      self.frames.pop()
+
+  # ---- variables ----
+  def home(self, name):
+    """Table and key of a variable, and its index: name, ::name, name(index)"""
+    m = re.match(r"([^(]*)\((.*)\)$", name, re.S)
+    base, index = m.groups() if m else (name, None)
+    if( base.startswith("::") ):
+      return self.globals, base[2:], index
+    table, links = self.frames[-1]
+    table, base = links.get(base, (table, base))
+    return table, base, index
+
+  def look(self, name):
+    """Value of a variable, None without one."""
+    table, key, index = self.home(name)
+    value = table.get(key)
+    if( index is not None ):
+      value = value.get(index) if isinstance(value, dict) else None
+    return value if isinstance(value, str) else None
+
+  def get(self, name):
+    value = self.look(name)
+    if( value is None ):
+      self.unset.update(RE_ENV.findall(name))
+      raise TclError("can't read "+name)
+    return value
+
+  def put(self, name, value):
+    table, key, index = self.home(name)
+    if( index is None ):
+      table[key] = value
+    else:
+      if( not isinstance(table.get(key), dict) ):
+        table[key] = {}
+      table[key][index] = value
+    return value
+
+  def variable(self, text, i):
+    """Value of $name, ${name} or $name(index) at position i, and the position
+    after it."""
+    if( text.startswith("${", i) ):
+      j = text.find("}", i)
+      if( j<0 ):
+        raise TclError("missing close-brace")
+      return self.get(text[i+2:j]), j+1
+    m = RE_NAME.match(text, i+1)
+    if( not m ):
+      return "$", i+1
+    j = m.end()
+    if( text[j:j+1]!="(" ):
+      return self.get(m.group(0)), j
+    depth = 0
+    for k in range(j, len(text)):
+      depth += {"(": 1, ")": -1}.get(text[k], 0)
+      if( depth==0 ):
+        return self.get(m.group(0)+"("+self.subst(text[j+1:k])+")"), k+1
+    raise TclError("missing )")
+
+  def subst(self, text):
+    """Text with its variables, commands and backslashes replaced."""
+    out = []
+    i = 0
+    n = len(text)
+    if( not re.search(r"[\\$\[]", text) ):
+      return text
+    while( i<n ):
+      if( text.startswith("\\\n", i) ):
+        out.append(" ")
+        i += 2
+        while( i<n and text[i] in " \t" ):
+          i += 1
+      elif( text[i]=="\\" ):
+        out.append(TCL_ESCAPE.get(text[i+1:i+2], text[i+1:i+2] or "\\"))
+        i += 2
+      elif( text[i]=="$" ):
+        value, i = self.variable(text, i)
+        out.append(value)
+      elif( text[i]=="[" ):
+        j = tcl_brackets(text, i)
+        out.append(self.run(text[i+1:j-1]))
+        i = j
+      else:
+        out.append(text[i])
+        i += 1
+    return "".join(out)
+
+  # ---- expressions ----
+  def expr(self, text):
+    """Value of an expression: int, float, bool or str. A side of && || ?:
+    that does not count is read but not computed (live is False)."""
+    at = 0
+
+    def skip():
+      nonlocal at
+      at = RE_SKIP.match(text, at).end()
+
+    def take(options):
+      nonlocal at
+      skip()
+      for op in options:
+        after = text[at+len(op):at+len(op)+1]
+        longer = after.isalnum() if op.isalpha() else ( op in "|&*<>" and after==op ) or ( op in "<>" and after=="=" )
+        if( text.startswith(op, at) and not longer ):
+          at += len(op)
+          return op
+      return ""
+
+    def num(value):
+      number = tcl_number(value) if isinstance(value, str) else value
+      if( number is None ):
+        raise TclError("not a number: "+str(value))
+      return number
+
+    def choice(live):
+      a = level(0, live)
+      if( not take(("?",)) ):
+        return a
+      yes = live and self.truth(a)
+      b = choice(live and yes)
+      take((":",))
+      c = choice(live and not yes)
+      return b if yes else c
+
+    def level(k, live):
+      if( k==len(TCL_LEVELS) ):
+        return unary(live)
+      a = level(k+1, live)
+      op = take(TCL_LEVELS[k])
+      while( op ):
+        if( op in ("&&", "||") ):
+          known = live and self.truth(a)==( op=="||" )
+          b = level(k+1, live and not known)
+          a = ( op=="||" if known else self.truth(b) ) if live else 0
+        else:
+          b = level(k if op=="**" else k+1, live)
+          a = compute(op, a, b) if live else 0
+        op = take(TCL_LEVELS[k])
+      return a
+
+    def compute(op, a, b):
+      if( op in ("eq", "ne") ):
+        return ( tcl_text(a)==tcl_text(b) )==( op=="eq" )
+      if( op in ("in", "ni") ):
+        return ( tcl_text(a) in tcl_list(tcl_text(b)) )==( op=="in" )
+      if( op in ("==", "!=", "<", ">", "<=", ">=") ):
+        x, y = [tcl_number(v) if isinstance(v, str) else v for v in (a, b)]
+        if( x is None or y is None ):
+          x, y = tcl_text(a), tcl_text(b)
+        return {"==": x==y, "!=": x!=y, "<": x<y, ">": x>y, "<=": x<=y, ">=": x>=y}[op]
+      x, y = num(a), num(b)
+      whole = isinstance(x, int) and isinstance(y, int)
+      if( op in ("|", "^", "&", "<<", ">>") ):
+        return {"|": lambda: x|y, "^": lambda: x^y, "&": lambda: x&y, "<<": lambda: x<<min(y, 999), ">>": lambda: x>>y}[op]()
+      if( op=="**" and y>999 ):
+        raise TclError("too large")
+      return {"+": lambda: x+y, "-": lambda: x-y, "*": lambda: x*y, "/": lambda: x//y if whole else x/y, "%": lambda: x%y, "**": lambda: x**y}[op]()
+
+    def unary(live):
+      op = take(("!", "~", "-", "+"))
+      if( not op ):
+        return primary(live)
+      a = unary(live)
+      if( not live ):
+        return 0
+      return not self.truth(a) if op=="!" else {"~": lambda: ~num(a), "-": lambda: -num(a), "+": lambda: num(a)}[op]()
+
+    def primary(live):
+      nonlocal at
+      skip()
+      c = text[at:at+1]
+      a = at
+      if( c=="(" ):
+        at += 1
+        value = choice(live)
+        if( not take((")",)) ):
+          raise TclError("missing )")
+        return value
+      if( c=="$" ):
+        if( live ):
+          value, at = self.variable(text, at)
+          return value
+        at = Tcl.bare(text, at) if text.startswith("${", at) else RE_NAME.match(text, at+1).end()
+        if( text[at:at+1]=="(" ):
+          at = text.index(")", at)+1
+        return 0
+      if( c=="[" ):
+        at = tcl_brackets(text, at)
+        return self.run(text[a+1:at-1]) if live else 0
+      if( c=='"' ):
+        at = tcl_quotes(text, at)
+        return self.subst(text[a+1:at-1]) if live else 0
+      if( c=="{" ):
+        at = tcl_braces(text, at)
+        return text[a+1:at-1]
+      m = re.compile(r"0[xX][0-9a-fA-F]+|0[bB][01]+|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?|\w+").match(text, at)
+      if( not m ):
+        raise TclError("syntax error in expression")
+      at = m.end()
+      word = m.group(0)
+      if( tcl_number(word) is not None ):
+        return tcl_number(word)
+      if( take(("(",)) ):
+        args = [choice(live)]
+        while( take((",",)) ):
+          args.append(choice(live))
+        take((")",))
+        return function(word, [num(v) for v in args]) if live else 0
+      if( word.lower() not in TCL_TRUTH ):
+        raise TclError("invalid bareword "+word)
+      return word
+
+    def function(name, args):
+      table = {"int": int, "entier": int, "wide": int, "double": float, "round": lambda v: int(v+( 0.5 if v>=0 else -0.5 )), "abs": abs, "min": min, "max": max, "bool": bool}
+      if( name not in table ):
+        raise TclError("unknown function "+name)
+      return table[name](*args) if len(args)>1 or name not in ("min", "max") else args[0]
+
+    value = choice(True)
+    skip()
+    if( at<len(text) ):
+      raise TclError("syntax error in expression")
+    return value
+
+  @staticmethod
+  def truth(value):
+    number = tcl_number(value) if isinstance(value, str) else value
+    if( number is None ):
+      word = value.strip().lower()
+      if( word not in TCL_TRUTH ):
+        raise TclError("expected boolean value but got "+value)
+      return TCL_TRUTH[word]
+    return number!=0
+
+  # ---- commands: variables and lists ----
+  def do_set(self, a):
+    return self.put(a[0], a[1]) if len(a)>1 else self.get(a[0])
+
+  def do_unset(self, a):
+    for name in a:
+      table, key, index = self.home(name)
+      if( index is None ):
+        table.pop(key, None)
+      elif( isinstance(table.get(key), dict) ):
+        table[key].pop(index, None)
+
+  def do_append(self, a):
+    return self.put(a[0], ( self.look(a[0]) or "" )+"".join(a[1:]))
+
+  def do_lappend(self, a):
+    return self.put(a[0], " ".join(t for t in (self.look(a[0]) or "", tcl_join(a[1:])) if t))
+
+  def do_incr(self, a):
+    return self.put(a[0], str(int(self.look(a[0]) or "0")+int(a[1] if len(a)>1 else "1")))
+
+  def do_list(self, a):
+    return tcl_join(a)
+
+  def do_concat(self, a):
+    return " ".join(t.strip() for t in a if t.strip())
+
+  def do_llength(self, a):
+    return str(len(tcl_list(a[0])))
+
+  @staticmethod
+  def place(text, size):
+    """Position in a list or text: 3, end, end-1"""
+    m = re.match(r"(end|-?\d+)(?:([+-])(\d+))?$", text)
+    base = size-1 if m.group(1)=="end" else int(m.group(1))
+    return base+int(( m.group(2) or "+" )+( m.group(3) or "0" ))
+
+  def span(self, items, first, last):
+    a = max(0, self.place(first, len(items)))
+    b = min(len(items)-1, self.place(last, len(items)))
+    return items[a:b+1]
+
+  def do_lindex(self, a):
+    out = a[0]
+    for index in ( tcl_list(" ".join(a[1:])) ):
+      items = tcl_list(out)
+      k = self.place(index, len(items))
+      out = items[k] if 0<=k<len(items) else ""
+    return out
+
+  def do_lrange(self, a):
+    return tcl_join(self.span(tcl_list(a[0]), a[1], a[2]))
+
+  def do_lreverse(self, a):
+    return tcl_join(reversed(tcl_list(a[0])))
+
+  def do_lassign(self, a):
+    items = tcl_list(a[0])
+    for k, name in enumerate(a[1:]):
+      self.put(name, items[k] if k<len(items) else "")
+    return tcl_join(items[len(a)-1:])
+
+  def do_lsort(self, a):
+    items = tcl_list(a[-1])
+    number = "-integer" in a or "-real" in a
+    items.sort(key=( lambda t: tcl_number(t) or 0 ) if number else ( lambda t: [int(p) if p.isdigit() else p for p in re.split(r"(\d+)", t)] if "-dictionary" in a else t ), reverse="-decreasing" in a)
+    return tcl_join(dict.fromkeys(items) if "-unique" in a else items)
+
+  def do_lsearch(self, a):
+    items = tcl_list(a[-2])
+    fits = re.compile(a[-1]).search if "-regexp" in a else ( a[-1].__eq__ if "-exact" in a else tcl_like(a[-1]).match )
+    hits = [k for k, t in enumerate(items) if bool(fits(t))!=( "-not" in a )]
+    if( "-inline" in a ):
+      return tcl_join([items[k] for k in hits]) if "-all" in a else ( items[hits[0]] if hits else "" )
+    return " ".join(str(k) for k in hits) if "-all" in a else str(hits[0] if hits else -1)
+
+  def do_join(self, a):
+    return ( a[1] if len(a)>1 else " " ).join(tcl_list(a[0]))
+
+  def do_split(self, a):
+    marks = a[1] if len(a)>1 else " \t\n\r"
+    return tcl_join(re.split("["+re.escape(marks)+"]", a[0]) if marks else list(a[0])) if a[0] else ""
+
+  def do_array(self, a):
+    table, key, _ = self.home(a[1])
+    own = table.get(key) if isinstance(table.get(key), dict) else None
+    names = [n for n in own or {} if tcl_like(a[2]).match(n)] if len(a)>2 and a[0]!="set" else list(own or {})
+    if( a[0]=="set" ):
+      items = tcl_list(a[2])
+      for name, value in zip(items[::2], items[1::2]):
+        self.put(a[1]+"("+name+")", value)
+      return ""
+    if( a[0]=="unset" ):
+      for name in names:
+        del own[name]
+      return ""
+    return {"exists": str(int(own is not None)), "size": str(len(names)), "names": tcl_join(names), "get": tcl_join([t for n in names for t in (n, own[n])])}.get(a[0], "")
+
+  def do_dict(self, a):
+    if( a[0] in ("set", "create", "exists", "get", "keys", "values", "for") ):
+      if( a[0]=="create" ):
+        return tcl_join(a[1:])
+      if( a[0]=="set" ):
+        items = tcl_list(self.look(a[1]) or "")
+        table = dict(zip(items[::2], items[1::2]))
+        table[a[2]] = a[3]
+        return self.put(a[1], tcl_join([t for q in table.items() for t in q]))
+      items = tcl_list(a[2] if a[0]=="for" else a[1])
+      table = dict(zip(items[::2], items[1::2]))
+      if( a[0]=="for" ):
+        return self.do_foreach([a[1], a[2], a[3]])
+      if( a[0]=="exists" ):
+        return str(int(a[2] in table))
+      if( a[0]=="get" ):
+        return table[a[2]] if len(a)>2 and a[2] in table else ( tcl_join(items) if len(a)<3 else self.get("") )
+      return tcl_join(table if a[0]=="keys" else table.values())
+    return ""
+
+  # ---- commands: control ----
+  def do_expr(self, a):
+    return tcl_text(self.expr(" ".join(a)))
+
+  def do_if(self, a):
+    i = 0
+    while( i<len(a) ):
+      if( a[i]=="else" ):
+        return self.run(a[i+1])
+      if( a[i]=="elseif" ):
+        i += 1
+      elif( i ):
+        return self.run(a[i])
+      yes = self.truth(self.expr(a[i]))
+      i += 2 if a[i+1]=="then" else 1
+      if( yes ):
+        return self.run(a[i])
+      i += 1
+    return ""
+
+  def again(self, body):
+    """One round of a loop. False when it ends the loop."""
+    self.count += 1
+    if( self.count>TCL_LIMIT ):
+      raise TclJump("limit")
+    try:
+      self.run(body)
+    except TclJump as jump:
+      if( jump.kind not in ("break", "continue") ):
+        raise
+      return jump.kind=="continue"
+    return True
+
+  def do_while(self, a):
+    while( self.truth(self.expr(a[0])) and self.again(a[1]) ):
+      pass
+
+  def do_for(self, a):
+    self.run(a[0])
+    while( self.truth(self.expr(a[1])) and self.again(a[3]) ):
+      self.run(a[2])
+
+  def do_foreach(self, a):
+    lists = [(tcl_list(a[k]), tcl_list(a[k+1])) for k in range(0, len(a)-1, 2)]
+    rounds = max(-(-len(items)//len(names)) for names, items in lists)
+    for r in range(rounds):
+      for names, items in lists:
+        for k, name in enumerate(names):
+          at = r*len(names)+k
+          self.put(name, items[at] if at<len(items) else "")
+      if( not self.again(a[-1]) ):
+        break
+
+  def do_switch(self, a):
+    kind = "-exact"
+    while( a[0].startswith("-") and len(a)>2 ):
+      kind = a[0] if a[0]!="--" else kind
+      a = a[1:]
+    pairs = tcl_list(a[1]) if len(a)==2 else a[1:]
+    for k in range(0, len(pairs)-1, 2):
+      fits = {"-glob": lambda p: tcl_like(p).match(a[0]), "-regexp": lambda p: re.search(p, a[0])}.get(kind, lambda p: p==a[0])
+      chosen = ( pairs[k]=="default" and k==len(pairs)-2 ) or fits(pairs[k])
+      if( chosen ):
+        while( pairs[k+1]=="-" and k+3<len(pairs) ):
+          k += 2
+        return self.run(pairs[k+1])
+    return ""
+
+  def do_break(self, a):
+    raise TclJump("break")
+
+  def do_continue(self, a):
+    raise TclJump("continue")
+
+  def do_return(self, a):
+    raise TclJump("return", a[-1] if a and not ( len(a)%2==0 and a[-2].startswith("-") ) else "")
+
+  def do_exit(self, a):
+    raise TclJump("return")
+
+  def do_error(self, a):
+    raise TclError(a[0])
+
+  def do_catch(self, a):
+    out = ""
+    code = 0
+    try:
+      out = self.run(a[0])
+    except TclError as err:
+      out = str(err)
+      code = 1
+    except TclJump as jump:
+      if( jump.kind=="limit" ):
+        raise
+      out = jump.value
+      code = {"return": 2, "break": 3, "continue": 4}[jump.kind]
+    if( len(a)>1 ):
+      self.put(a[1], out)
+    return str(code)
+
+  def do_proc(self, a):
+    self.procs[re.sub(r"^::", "", a[0])] = (tcl_list(a[1]), a[2])
+
+  def do_eval(self, a):
+    return self.run(self.do_concat(a) if len(a)>1 else a[0])
+
+  def do_uplevel(self, a):
+    count = re.match(r"#?\d+$", a[0])
+    saved = self.frames
+    self.frames = saved[:1] if a[0].startswith("#") else saved[:max(1, len(saved)-int(a[0] if count else 1))]
+    try:
+      return self.do_eval(a[1:] if count else a)
+    finally:
+      self.frames = saved
+
+  def do_namespace(self, a):
+    return self.run(a[2]) if a[0]=="eval" else ""
+
+  def do_global(self, a):
+    if( len(self.frames)>1 ):
+      for name in a:
+        self.frames[-1][1][name] = (self.globals, re.sub(r"^::", "", name))
+
+  def do_variable(self, a):
+    self.do_global(a[:1])
+    if( len(a)>1 ):
+      self.globals[a[0]] = a[1]
+
+  def do_upvar(self, a):
+    count = re.match(r"#?\d+$", a[0]) and len(a)%2
+    up = self.frames[0 if a[0].startswith("#") else max(0, len(self.frames)-1-int(a[0] if count else 1))]
+    a = a[1:] if count else a
+    for far, near in zip(a[::2], a[1::2]):
+      self.frames[-1][1][near] = up[1].get(far, (up[0], far))
+
+  # ---- commands: texts ----
+  def do_string(self, a):
+    text = a[-1]
+    if( a[0] in ("equal", "compare") ):
+      x, y = [t.lower() for t in a[-2:]] if "-nocase" in a else a[-2:]
+      return str(int(x==y) if a[0]=="equal" else ( x>y )-( x<y ))
+    if( a[0]=="match" ):
+      x, y = [t.lower() for t in a[-2:]] if "-nocase" in a else a[-2:]
+      return str(int(bool(tcl_like(x).match(y))))
+    if( a[0] in ("first", "last") ):
+      return str(a[2].find(a[1]) if a[0]=="first" else a[2].rfind(a[1]))
+    if( a[0]=="index" ):
+      return "".join(self.span(a[1], a[2], a[2]))
+    if( a[0]=="range" ):
+      return "".join(self.span(a[1], a[2], a[3]))
+    if( a[0]=="map" ):
+      pairs = tcl_list(a[-2])
+      table = dict(reversed(list(zip(pairs[::2], pairs[1::2]))))
+      return re.sub("|".join(re.escape(t) for t in pairs[::2] if t), lambda m: table[m.group(0)], text) if any(pairs[::2]) else text
+    if( a[0]=="repeat" ):
+      return a[1]*min(int(a[2]), 10000)
+    if( a[0]=="is" ):
+      number = tcl_number(text)
+      return str(int({"integer": isinstance(number, int), "double": number is not None, "alpha": text.isalpha(), "digit": text.isdigit(), "alnum": text.isalnum(), "boolean": text.lower() in TCL_TRUTH or text in ("0", "1")}.get(a[1], False)))
+    if( a[0] in ("trim", "trimleft", "trimright") ):
+      marks = a[2] if len(a)>2 else None
+      return {"trim": a[1].strip, "trimleft": a[1].lstrip, "trimright": a[1].rstrip}[a[0]](marks)
+    return {"length": lambda: str(len(text)), "tolower": text.lower, "toupper": text.upper, "totitle": text.capitalize, "reverse": lambda: text[::-1], "cat": lambda: "".join(a[1:])}[a[0]]()
+
+  def do_format(self, a):
+    values = iter(a[1:])
+
+    def one(m):
+      kind = m.group(0)[-1]
+      if( kind=="%" ):
+        return "%"
+      value = next(values, "")
+      number = tcl_number(value)
+      return m.group(0) % ( value if kind=="s" else ( float(number) if kind in "feEgG" else int(number) ) )
+    return re.sub(r"%[-+ 0#]*\d*(?:\.\d+)?[%sdiouxXfeEgGc]", one, a[0])
+
+  @staticmethod
+  def pattern(a):
+    """Options of regexp and regsub, and the other arguments."""
+    options = []
+    while( a and a[0].startswith("-") ):
+      options.append(a[0])
+      a = a[1:]
+      if( options[-1]=="--" ):
+        break
+    return options, a
+
+  def do_regexp(self, a):
+    options, a = self.pattern(a)
+    m = re.compile(a[0], re.I if "-nocase" in options else 0).search(a[1])
+    found = [m.group(0)]+[g or "" for g in m.groups()] if m else []
+    if( "-inline" in options ):
+      return tcl_join(found)
+    for k, name in enumerate(a[2:] if m else []):
+      self.put(name, found[k] if k<len(found) else "")
+    return str(int(bool(m)))
+
+  def do_regsub(self, a):
+    options, a = self.pattern(a)
+
+    def by(m):
+      return re.sub(r"\\(\d)|&", lambda q: ( m.group(int(q.group(1))) or "" ) if q.group(1) else m.group(0), a[2])
+    out, count = re.compile(a[0], re.I if "-nocase" in options else 0).subn(by, a[1], count=0 if "-all" in options else 1)
+    if( len(a)>3 ):
+      self.put(a[3], out)
+      return str(count)
+    return out
+
+  # ---- commands: files and information ----
+  def do_info(self, a):
+    if( a[0]=="exists" ):
+      table, key, index = self.home(a[1])
+      return str(int(self.look(a[1]) is not None or ( index is None and isinstance(table.get(key), dict) )))
+    if( a[0]=="script" ):
+      return self.reading[-1] if self.reading else ""
+    if( a[0] in ("commands", "procs") ):
+      own = [n[3:] for n in dir(self) if n.startswith("do_")] if a[0]=="commands" else []
+      fits = tcl_like(re.sub(r"^::", "", a[1]) if len(a)>1 else "*")
+      return tcl_join([n for n in list(self.procs)+own if fits.match(n)])
+    return "8.6" if a[0]=="tclversion" else ""
+
+  def do_file(self, a):
+    path = a[1] if len(a)>1 else ""
+    if( a[0]=="join" ):
+      return os.path.join(*a[1:])
+    if( a[0] in ("exists", "isfile", "isdirectory", "readable") ):
+      hit = self.find(path)
+      return str(int(hit is not None and {"isfile": os.path.isfile, "isdirectory": os.path.isdir}.get(a[0], os.path.exists)(hit)))
+    return {
+      "dirname": lambda: os.path.dirname(path.rstrip("/")) or ( "/" if path.startswith("/") else "." )
+     ,"tail": lambda: os.path.basename(path.rstrip("/"))
+     ,"rootname": lambda: os.path.splitext(path)[0]
+     ,"extension": lambda: os.path.splitext(path)[1]
+     ,"normalize": lambda: os.path.abspath(path)
+     ,"nativename": lambda: path
+     ,"split": lambda: tcl_join(( ["/"] if path.startswith("/") else [] )+[t for t in path.split("/") if t])
+    }.get(a[0], lambda: "")()
+
+  def do_glob(self, a):
+    folder = ""
+    tails = "-tails" in a
+    while( a and a[0].startswith("-") ):
+      word = a[0]
+      a = a[1:]
+      if( word=="--" ):
+        break
+      if( word in ("-directory", "-dir", "-path", "-types") ):
+        folder = a[0] if word in ("-directory", "-dir") else folder
+        a = a[1:]
+    out = []
+    for item in a:
+      for base in ( [folder] if folder else [os.path.dirname(self.reading[-1]), os.getcwd()] ):
+        hits = sorted(glob.glob(os.path.join(base, item)))
+        out += [os.path.relpath(p, folder) if tails and folder else p for p in hits if p not in out]
+        if( hits ):
+          break
+    return tcl_join(out)
+
+  def do_pwd(self, a):
+    return os.getcwd()
+
+  def do_load_upf(self, a):
+    names = []
+    k = 0
+    while( k<len(a) ):
+      if( a[k].startswith("-") ):
+        k += 1 if a[k]=="-hide_globals" else 2
+      else:
+        names.append(a[k])
+        k += 1
+    self.read(names[0] if names else "")
+    return "1"
+
+  def do_load_upf_protected(self, a):
+    """The variables of the loaded file stay in it."""
+    was = {k: dict(v) if isinstance(v, dict) else v for k, v in self.globals.items()}
+    try:
+      return self.do_load_upf(a)
+    finally:
+      self.globals.clear()
+      self.globals.update(was)
+
+  def do_source(self, a):
+    names = [t for t in a if not t.startswith("-") and t!="utf-8"]
+    self.read(names[-1] if names else "")
+
+  do_read_sdc = do_source
+  do_read_upf = do_source
 
 
 # ---------------------------------------------------------------------------
 # texts : RTL, UPF and SDC files that are shown beside the schematic
 # ---------------------------------------------------------------------------
 # commands that read another file, up to the end of the command
-RE_READ = re.compile(r"(?:^|[;{\[])[ \t]*(?:load_upf(?:_protected)?|source|read_sdc|read_upf)[ \t]+((?:\\\n|[^\n;])+)", re.M)
+READS = r"(?:load_upf(?:_protected)?|source|read_sdc|read_upf)"
+RE_READ = re.compile(r"(?:^|[;{\[])[ \t]*"+READS+r"[ \t]+((?:\\\n|[^\n;])+)", re.M)
 RE_SET = re.compile(r"^[ \t]*set[ \t]+(\w+)[ \t]+(\"[^\"\n]*\"|\{[^{}\n]*\}|\S+)[ \t]*(?:;|$)", re.M)
 # options that name the control signals of switches, isolation and retention
 RE_CONTROL = re.compile(r"-(control_port|isolation_signal|isolation_condition|save_signal|restore_signal|save_condition|restore_condition|retention_condition|logic_expr)\s+(\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}|\"[^\"\n]*\"|\[(?:\\.|\[[^\]]*\]|[^\]\\])*\]|\S+)")
 
 TCL_WORDS = ("list", "lindex", "concat", "posedge", "negedge", "high", "low")
+
+
+def short_names(files, library):
+  """Names of the files for the page: from the folder that all have in common,
+  those of the UVM library from its own"""
+  paths = [os.path.abspath(f) for f in files]
+  shelf = {p for p in paths if library and p.startswith(library+os.sep)}
+  rest = [p for p in paths if p not in shelf]
+  common = os.path.commonpath(rest) if rest else ""
+  common = common if os.path.isdir(common) else os.path.dirname(common)
+  return [os.path.join("uvm", os.path.relpath(p, library)) if p in shelf else os.path.relpath(p, common) for p in paths]
 
 
 def read_text(path):
@@ -302,44 +1352,91 @@ def expand(text, known, folder):
   return text
 
 
-def gather(paths):
-  """UPF or SDC files and the files they read: [path, text, given by the user]"""
+def gather(paths, folder="", remap=()):
+  """UPF or SDC files and the files they read: [path, text, given by the user]
+  folder: the one in which the simulator was started, when a log tells it"""
+  given = [os.path.abspath(p) for p in paths]
   out = []
-  known = {}
-  todo = [(os.path.abspath(p), True) for p in paths]
-  while( todo ):
-    path, given = todo.pop(0)
+  lost = []
+
+  def find(name):
+    """A file or folder, looked for beside the file that names it, in the
+    folders of the runs, and beside the files that were given."""
+    folders = [os.path.dirname(p) for p in reader.reading[-1:]]+[os.getcwd(), os.path.abspath(folder)]+[os.path.dirname(p) for p in given]
+    hits = [norm_path(f, name, remap) for f in folders]
+    return next((p for p in hits if name and os.path.exists(p)), None)
+
+  def add(path, own):
+    """Remember a file and run it."""
     old = [q for q in out if q[0]==path]
-    if( old ):
-      old[0][2] = old[0][2] and given
-      continue
-    text = read_text(path)
+    text = old[0][1] if old else read_text(path)
     if( text is None ):
       print("rtlsch: warning: not readable: "+path, file=sys.stderr)
-      continue
-    out.append([path, text, given])
-    folder = os.path.dirname(path)
-    for name, value in RE_SET.findall(text):
-      known[name] = expand(value.strip('"{}'), known, folder)
-    more = []
+      return
+    if( old ):
+      old[0][2] = old[0][2] and own
+    else:
+      out.append([path, text, own])
+    if( path not in reader.reading and runs ):
+      reader.file(path, text)
+
+  def read(name):
+    path = find(name)
+    if( path and os.path.isfile(path) ):
+      add(path, False)
+    elif( name not in lost ):
+      lost.append(name)
+      print("rtlsch: warning: not readable: "+name+" (named in "+os.path.basename(reader.reading[-1])+")", file=sys.stderr)
+
+  reader = Tcl(read, find)
+  # a file that reads no other one need not be run
+  runs = any(re.search(r"\b"+READS+r"\b", read_text(p) or "") for p in given)
+  try:
+    for path in given:
+      if( path not in [q[0] for q in out] ):
+        add(path, True)
+  except TclJump:
+    print("rtlsch: warning: stopped after %d Tcl commands" % TCL_LIMIT, file=sys.stderr)
+  except RecursionError:
+    print("rtlsch: warning: the Tcl commands are nested too deeply", file=sys.stderr)
+  for name in sorted(reader.unset):
+    print("rtlsch: warning: the environment variable "+name+" is not set, files that it names are not read", file=sys.stderr)
+  # commands that depend on the design, as in a loop over find_objects, were not
+  # carried out: files that they name are found by the text
+  known = {k: v for k, v in reader.globals.items() if isinstance(v, str)}
+  runs = False
+  for path, text, _ in out:
+    reader.reading = [path]
     for words in RE_READ.findall(re.sub(r"(?m)^\s*#.*$", "", text)):
-      for word in expand(words.replace("\\\n", " "), known, folder).split():
+      for word in expand(words.replace("\\\n", " "), known, os.path.dirname(path)).split():
         word = word.strip('"{}[]')
-        if( word.startswith("-") or "." not in word ):
-          continue
-        places = [os.path.join(b, word) for b in [folder, os.getcwd()]+[os.path.dirname(os.path.abspath(p)) for p in paths]]
-        hit = [p for p in places if os.path.isfile(p)]
-        if( hit ):
-          more.append((os.path.normpath(os.path.abspath(hit[0])), False))
-    todo = more+todo
+        hit = find(word) if "." in word and not word.startswith("-") else None
+        new = hit and os.path.isfile(hit) and hit not in [q[0] for q in out]
+        if( new ):
+          add(hit, False)
   return out
 
 
 def shown(items):
-  """The texts for the page, with names that do not tell the whole path."""
+  """The texts for the page, with names that do not tell the whole path, and
+  the environment variables that they use."""
   paths = [q[0] for q in items]
   base = os.path.commonpath([os.path.dirname(p) for p in paths]) if paths else ""
-  return [{"n": os.path.relpath(p, base), "t": t, **({} if given else {"by": 1})} for p, t, given in items]
+  out = []
+  for path, text, given in items:
+    env = {n: plain_value(os.environ[n], base) for n in sorted(set(RE_ENV.findall(text))) if n in os.environ}
+    out.append({"n": os.path.relpath(path, base), "t": text, **({} if given else {"by": 1}), **({"env": env} if env else {})})
+  return out
+
+
+def plain_value(value, base):
+  """Value of an environment variable. A path is told only as far as it is
+  needed to find the files again: relative to them, or by its last part."""
+  if( not os.path.isabs(value) or os.pathsep in value ):
+    return value if os.sep not in value else os.path.basename(value.rstrip(os.sep))
+  near = os.path.relpath(value, base)
+  inside = not near.startswith("..") or re.match(r"\.\.(/\.\.)*$", near)
+  return near if inside else os.path.basename(value.rstrip(os.sep))
 
 
 def control_names(items):
@@ -394,6 +1491,14 @@ def merge_ranges(items):
   return out
 
 
+def bound(item):
+  """Does a bind directive put this instance into its module?"""
+  node = getattr(item, "syntax", None)
+  while( node is not None and node.kind.name in ("HierarchicalInstance", "HierarchyInstantiation", "CheckerInstanceStatement", "CheckerInstantiation") ):
+    node = node.parent
+  return node is not None and node.kind.name=="BindDirective"
+
+
 class Extractor:
   """Walks an elaborated slang design and emits one record per unique module."""
 
@@ -413,10 +1518,15 @@ class Extractor:
     self.sigs = {}
     self.syms = {}
     self.machines = []
+    # interfaces that a testbench uses: {key of the module: {name: instance}}
+    self.boxes = {}
+    self.box = {}
 
   # ---- helpers ----
   def file(self, sym_loc):
-    name = self.sm.getFileName(sym_loc)
+    return self.file_index(self.sm.getFileName(sym_loc))
+
+  def file_index(self, name):
     if( name not in self.file_ix ):
       self.file_ix[name] = len(self.files)
       self.files.append(name)
@@ -846,6 +1956,12 @@ class Extractor:
     hit = re.match(r"^(?:logic|wire|reg|bit)((?:\[-?\d+:-?\d+\])+)$", str(typ))
     return hit.group(1) if hit else ""
 
+  @staticmethod
+  def par_list(body):
+    """[[name, value]] of the parameters that can be set from outside"""
+    pars = [p for p in body.parameters if p.kind==SK.Parameter and not p.isLocalParam]
+    return [[p.name, re.sub(r"^\d+'s?d(\d+)$", r"\1", str(p.value))[:60]] for p in pars]
+
   def module(self, inst):
     """Emit the record of an instance's module; returns its key."""
     key = self.key_of(inst)
@@ -855,15 +1971,14 @@ class Extractor:
     name = inst.definition.name
     rec = {"name": name, "loc": self.loc(inst.definition.location, inst.definition.syntax), "par": [], "ports": [], "insts": [], "regs": [], "comb": [], "alias": [], "sig": {}}
     self.mods[key] = rec
-    for par in body.parameters:
-      if( par.kind==SK.Parameter and not par.isLocalParam ):
-        rec["par"].append([par.name, re.sub(r"^\d+'s?d(\d+)$", r"\1", str(par.value))[:60]])
+    rec["par"] = self.par_list(body)
     for port in body.portList:
       rec["ports"].append(self.port_rec(port))
     if( name in self.blackbox ):
       rec["bb"] = 1
       return key
     saved = self.context()
+    self.box = self.boxes.get(key, {})
     self.body = body
     self.prefix = inst.hierarchicalPath+"."
     self.ectx = ast.EvalContext(ast.ASTContext(body, ast.LookupLocation.max))
@@ -889,22 +2004,27 @@ class Extractor:
         self.machines.append((machine, rec, self.context()))
       for item in kids:
         self.child(item, rec)
+      for name_, (item, parts) in self.box.items():
+        self.interface(name_, item, rec, parts)
       self.infer_unknown(rec)
+      busy = {seg[2] for r in rec["insts"] for conn in r["c"].values() for seg in conn.get("p", [])}
       for sname, sval in self.sigs.items():
+        if( "box" in sval and sname not in busy ):
+          continue
         rec["sig"][sname] = [sval["w"], sval.get("if", ""), sval["l"]]
         # UPF and SDC use the declared index of a bit
         if( sval.get("r", "")!="" and sval["r"]!="["+str(sval["w"]-1)+":0]" ):
           rec["sig"][sname].append(sval["r"])
       done = [(irec, sub) for irec, sub in ((r, r.pop("_sub", None)) for r in rec["insts"]) if sub is not None]
     finally:
-      (self.body, self.prefix, self.ectx, self.ifports, self.sigs, self.syms) = saved
+      (self.body, self.prefix, self.ectx, self.ifports, self.sigs, self.syms, self.box) = saved
     for irec, sub in done:
       irec["m"] = self.module(sub)
     return key
 
   def context(self):
     """What the helpers need to know about the module they work in."""
-    return (self.body, self.prefix, self.ectx, self.ifports, self.sigs, self.syms)
+    return (self.body, self.prefix, self.ectx, self.ifports, self.sigs, self.syms, self.box)
 
   def named(self, names):
     """Nets for the names of control_names(): [(module, net)]"""
@@ -962,7 +2082,7 @@ class Extractor:
       if( machine.limit<=0 ):
         skipped.append(rec["name"])
         continue
-      (self.body, self.prefix, self.ectx, self.ifports, self.sigs, self.syms) = ctx
+      (self.body, self.prefix, self.ectx, self.ifports, self.sigs, self.syms, self.box) = ctx
       try:
         found = machine.run(self, wanted.get(id(rec)))
       except( RuntimeError, ValueError, AttributeError, TypeError ) as err:
@@ -974,7 +2094,7 @@ class Extractor:
       if( found ):
         rec["fsm"] = found
       left[asked] -= machine.steps
-    (self.body, self.prefix, self.ectx, self.ifports, self.sigs, self.syms) = saved
+    (self.body, self.prefix, self.ectx, self.ifports, self.sigs, self.syms, self.box) = saved
     return sorted(set(skipped))
 
   def scan(self, scope, kids, procs):
@@ -993,6 +2113,10 @@ class Extractor:
           name = item.hierarchicalPath[len(self.prefix):]
           self.sigs[name] = {"w": 1, "if": item.definition.name, "l": self.line(item.location)}
           self.iface(item.definition)
+          if( name in self.box ):
+            # its signals are drawn one by one, at a block for the interface
+            for label, part in self.inside(item.body):
+              self.sigs[name+"."+label] = {"w": self.width(part.type), "l": self.line(item.location), "r": self.ranges(part.type), "box": name}
         else:
           kids.append(item)
       elif( kind==SK.InstanceArray ):
@@ -1146,6 +2270,8 @@ class Extractor:
   def child(self, item, rec):
     name = item.hierarchicalPath[len(self.prefix):]
     irec = {"n": name, "loc": self.loc(item.location, self.statement(item)), "c": {}}
+    if( bound(item) ):
+      irec["b"] = 1
     if( item.kind==SK.UninstantiatedDef ):
       ports = []
       for idx, expr in enumerate(item.portConnections):
@@ -1189,6 +2315,88 @@ class Extractor:
     irec["_sub"] = item
     rec["insts"].append(irec)
 
+  def inside(self, body, start=""):
+    """[(name, signal)] of an interface and of the interfaces in it"""
+    for part in body:
+      if( part.kind in (SK.Net, SK.Variable) ):
+        yield start+part.name, part
+      elif( part.kind==SK.Instance and part.isInterface ):
+        yield from self.inside(part.body, start+part.name+".")
+
+  def interface(self, name, item, rec, parts):
+    """A block for an interface that a testbench uses. Its pins are the signals
+    that the module around it uses, or the interface as a whole where a port
+    takes it, and one pin for the virtual interface. parts: '' for that, or the
+    names of interfaces in it that a testbench uses, with their types"""
+    drives = set()
+    reads = set()
+    for irec in rec["insts"]:
+      sub = irec.get("_sub")
+      ways = {p.name: DIR_MAP.get(p.direction.name, "io") for p in sub.body.portList if p.kind==SK.Port} if sub is not None else {}
+      for pname, conn in irec["c"].items():
+        nets = {seg[2] for seg in conn.get("p", [])}
+        if( ways.get(pname, "i")!="i" ):
+          drives |= nets
+        if( ways.get(pname, "o")!="o" ):
+          reads |= nets
+    for comb in rec["comb"]:
+      drives |= {o[0] for o in comb["out"]}
+      reads |= {i[0] for i in comb["in"]}
+    for reg in rec["regs"]:
+      drives |= {o[0] for o in reg["out"]}
+      reads |= {i[0] for i in reg["in"]}|{reg["ck"][0]}|({reg["rs"][0]} if "rs" in reg else set())
+    for dst, _, _, src, _ in rec["alias"]:
+      drives.add(dst)
+      reads.add(src)
+    conns = {}
+    for pc in item.portConnections:
+      if( pc.port.kind==SK.Port ):
+        conns[pc.port.name] = self.conn_rec(pc.expression, DIR_MAP.get(pc.port.direction.name, "io"))
+        for seg in conns[pc.port.name].get("p", []):
+          reads.add(seg[2])
+    ports = [self.port_rec(p) for p in item.body.portList if p.kind==SK.Port]
+    for port in ports:
+      # u_if.clk used outside is the signal that comes in at that port
+      net = name+"."+port["n"]
+      if( net in reads ):
+        rec["alias"] += [[net, seg[0], seg[1], seg[2], seg[3]] for seg in conns.get(port["n"], {}).get("p", [])]
+    irec = {"n": name, "loc": self.loc(item.location, self.statement(item)), "c": conns}
+    known = {p["n"] for p in ports}
+    for label, part in self.inside(item.body):
+      net = name+"."+label
+      used = label not in known and (net in drives or net in reads)
+      if( used ):
+        port = {"n": label, "l": self.line(part.location), "d": "i" if net in drives else "o", "w": self.width(part.type)}
+        rng = self.ranges(part.type)
+        if( rng ):
+          port["r"] = rng
+        ports.append(port)
+        conns[label] = {"p": [[0, port["w"], net, 0]], "w": port["w"]}
+    defn = item.definition
+    line = self.line(defn.location)
+    whole = [p for r in rec["insts"] if "_sub" in r for p in map(self.port_rec, r["_sub"].body.portList) if "if" in p and any(seg[2]==name for seg in r["c"].get(p["n"], {}).get("p", []))]
+    if( whole ):
+      # named by the modport, when it is a single one
+      ways = {p["mp"] for p in whole}
+      label = ways.pop() if len(ways)==1 else ""
+      label = label if label and label not in {p["n"] for p in ports} else "interface"
+      ports.append({"n": label, "l": line, "d": "i" if all(p["d"]=="o" for p in whole) else "o", "w": 1, "if": defn.name, "mp": ""})
+      conns[label] = {"p": [[0, 1, name, 0]], "w": 1}
+    for sub, typ in sorted(parts.items()):
+      label = "virtual "+sub if sub else "virtual"
+      ports.append({"n": label, "l": line, "d": "i", "w": 1, "if": typ, "mp": "", "k": "vif"})
+      conns[label] = {"p": [[0, 1, "virtual "+name+( "."+sub if sub else "" ), 0]], "w": 1}
+    box = {
+      "name": defn.name, "loc": self.loc(defn.location, defn.syntax), "par": self.par_list(item.body), "ports": ports
+     ,"insts": [], "regs": [], "comb": [], "alias": [], "sig": {}, "u": {"k": "iface", "o": self.box_origin(defn)}
+    }
+    text = json.dumps(box, sort_keys=True)
+    irec["m"] = "if:"+hashlib.md5(text.encode()).hexdigest()
+    self.mods.setdefault(irec["m"], box)
+    rec["insts"].append(irec)
+
+  box_origin = staticmethod(lambda defn: "own")
+
   def infer_unknown(self, rec):
     """Guess port directions of modules without source from the other drivers."""
     driven = {}
@@ -1216,7 +2424,7 @@ class Extractor:
           for seg in irec["c"].get(port.name, {}).get("p", []):
             mark(seg[2], seg[3], seg[1])
     for irec in rec["insts"]:
-      if( "_sub" in irec ):
+      if( "_sub" in irec or "u" in self.mods[irec["m"]] ):
         continue
       for port in self.mods[irec["m"]]["ports"]:
         if( port["d"]!="u" ):
@@ -1767,7 +2975,9 @@ def classify(mods, tops):
   """Mark clock / reset signals and propagate them through the hierarchy."""
   clk = {k: set() for k in mods}
   rst = {k: set() for k in mods}
-  for key, mod in mods.items():
+  # the names of a testbench say nothing about clocks
+  design = {k: m for k, m in mods.items() if m.get("u", {}).get("k", "iface")=="iface"}
+  for key, mod in design.items():
     for reg in mod["regs"]:
       clk[key].add(reg["ck"][0])
       if( "rs" in reg ):
@@ -1785,7 +2995,7 @@ def classify(mods, tops):
   changed = True
   while( changed ):
     changed = False
-    for key, mod in mods.items():
+    for key, mod in design.items():
       for table in (clk, rst):
         size = len(table[key])
         for dst, dlo, w, src, slo in mod["alias"]:
@@ -1812,9 +3022,189 @@ def classify(mods, tops):
 def count_instances(mods, key, memo, unknown):
   """Module instances below and including key; unknown=0 skips source-less ones."""
   if( key not in memo ):
-    own = unknown if mods[key].get("unk") else 1
+    own = 0 if "u" in mods[key] else unknown if mods[key].get("unk") else 1
     memo[key] = own+sum(count_instances(mods, i["m"], memo, unknown) for i in mods[key]["insts"])
   return memo[key]
+
+
+# ---------------------------------------------------------------------------
+# UVM testbench around the design
+# ---------------------------------------------------------------------------
+MOST_TESTS = 12
+
+
+class Testbench:
+  """Joins the components of the tests to the modules of the design."""
+
+  def __init__(self, bench, ext, tops):
+    self.bench = bench
+    self.ext = ext
+    self.tops = tops
+    self.plan = uvm.Drawing(bench, ext)
+    self.done = []
+    self.device = []
+    ext.box_origin = lambda defn: "vip" if uvm.is_vip(defn.name, "", bench.sm.getFileName(defn.location)) else "own"
+
+  def look(self, name, sim=None):
+    """Elaborate one test and keep what belongs to it."""
+    bench = self.bench
+    if( bench.elaborate(name) is None ):
+      return False
+    added = bench.complete(sim["rows"]) if sim is not None else None
+    got = self.plan.test(name)
+    got.update(name=name, cfg=self.plan.config(), seq=self.plan.sequences(), over=self.plan.overrides(), reg=self.plan.registers(), msg=self.plan.checks(got["comps"], got["uses"]))
+    if( added is not None ):
+      got["sim"] = added
+    self.done.append(got)
+    return True
+
+  @staticmethod
+  def around(sym):
+    """Instance that holds this one"""
+    body = sym.parentScope.containingInstance
+    return body.parentInstance if body is not None else None
+
+  def boxes(self):
+    """Interfaces that get a block of their own, by the module that holds them:
+    {module: {instance: (symbol, {'' or the name of an interface in it: type})}}"""
+    out = {}
+    for path in sorted({p for got in self.done for p in got["ends"]}):
+      iface = self.bench.ifaces.get(path)
+      sym = iface.sym if iface is not None and iface.body is not None else None
+      up = self.around(sym) if sym is not None else None
+      while( up is not None and up.isInterface ):
+        sym = up
+        up = self.around(sym)
+      if( up is not None ):
+        whole = sym.hierarchicalPath
+        have = out.setdefault(self.ext.key_of(up), {}).setdefault(whole[len(up.hierarchicalPath)+1:], (sym, {}))
+        have[1][path[len(whole)+1:]] = iface.type
+    return out
+
+  def carry(self):
+    """Give every module on the way to such an interface a port for it. It is
+    called 'virtual u_if', since u_if is the net on the side of the design."""
+    for path in sorted({p for got in self.done for p in got["ends"]}):
+      typ = self.bench.ifaces[path].type if path in self.bench.ifaces else "interface"
+      way, name = self.levels(path)
+      if( way ):
+        self.unknown_box(way[-1], typ)
+      for key, inst in reversed(way):
+        rec = self.ext.mods[key]
+        irec = next(i for i in rec["insts"] if i["n"]==inst)
+        line = irec["loc"][1]
+        net = "virtual "+(inst+"."+name if name else inst)
+        if( name ):
+          irec["c"]["virtual "+name] = {"p": [[0, 1, net, 0]], "w": 1}
+        rec["sig"].setdefault(net, [1, typ, line, "", "vif"])
+        if( net not in [p["n"] for p in rec["ports"]] ):
+          rec["ports"].append({"n": net, "l": line, "d": "i", "w": 1, "if": typ, "mp": "", "k": "vif", "g": 1})
+        name = net[len("virtual "):]
+
+  def unknown_box(self, at, typ):
+    """An interface without source came as a module that nobody knows."""
+    key, inst = at
+    irec = next(i for i in self.ext.mods[key]["insts"] if i["n"]==inst)
+    sub = self.ext.mods[irec["m"]]
+    if( not sub.get("unk") ):
+      return
+    if( "u" not in sub ):
+      sub["u"] = {"k": "iface", "o": "vip" if uvm.is_vip(sub["name"], "", "") else "own", "gone": 1}
+      sub["ports"].append({"n": "virtual", "l": 0, "d": "i", "w": 1, "if": typ, "mp": "", "k": "vif"})
+    irec["c"]["virtual"] = {"p": [[0, 1, "virtual "+inst, 0]], "w": 1}
+
+  def levels(self, path):
+    """([(module, instance in it), ...] from the top module down to the block
+    of an interface, the name of an interface inside of that)"""
+    parts = path.split(".")
+    top = next((k for n, k in self.tops if n==parts[0]), None)
+    out = []
+    rest = parts[1:]
+    key = top
+    while( key is not None and rest ):
+      rec = self.ext.mods[key]
+      hit = next((i for i in rec["insts"] if ".".join(rest[:i["n"].count(".")+1])==i["n"]), None)
+      if( hit is None ):
+        # the way ends at the block, which holds the rest
+        return (out, ".".join(rest)) if out and self.ext.mods[key].get("u") else ([], "")
+      out.append((key, hit["n"]))
+      rest = rest[hit["n"].count(".")+1:]
+      key = hit["m"]
+    return out, ""
+
+  def roots(self):
+    """One record for everything above the design, for every test"""
+    out = []
+    for got in self.done:
+      insts = []
+      nets = {n: [1, typ if kind=="vif" else "", 1, "", kind] for n, (kind, typ, _) in got["nets"].items()}
+      for name, key, pins, loc in got["kids"]:
+        insts.append({"n": name, "loc": loc or [0, 1], "c": {p: {"p": [[0, 1, n, 0] for n in q], "w": 1} for p, q in pins.items()}, "m": key})
+      for name, key in self.tops:
+        rec = self.ext.mods[key]
+        conn = {}
+        for path, label in got["ends"].items():
+          if( path.split(".")[0]==name ):
+            conn["virtual "+path.split(".", 1)[1]] = {"p": [[0, 1, label, 0]], "w": 1}
+        for port in rec["ports"]:
+          conn.setdefault(port["n"], {"nc": 1})
+        insts.append({"n": name, "loc": rec["loc"][:2], "c": conn, "m": key})
+      key = "root:"+got["name"]
+      self.ext.mods[key] = {"name": uvm.ROOT, "loc": [0, 1], "par": [], "ports": [], "insts": insts, "regs": [], "comb": [], "alias": [], "sig": nets, "u": {"k": "root", "o": "own"}}
+      out.append(key)
+    return out
+
+  def find_dut(self):
+    """Path of the design under test: the largest module at the interfaces"""
+    memo = {}
+    best = []
+    for name, key in self.tops:
+      for irec in self.ext.mods[key]["insts"]:
+        sub = self.ext.mods[irec["m"]]
+        if( "u" in sub ):
+          continue
+        nets = {seg[2].split(".")[0] for c in irec["c"].values() for seg in c.get("p", [])}
+        near = any("u" in self.ext.mods[i["m"]] and i["n"] in nets for i in self.ext.mods[key]["insts"])
+        best.append((near, count_instances(self.ext.mods, irec["m"], memo, 1), [name, irec["n"]]))
+    self.device = max(best, key=lambda q: q[:2])[2] if best else [self.tops[0][0]]
+
+  def record(self, home, ids, roots, others):
+    """What the page knows about the testbench"""
+    tests = []
+    for got, key in zip(self.done, roots):
+      rec = {"n": got["name"], "top": ids[key], "comps": got["infos"]}
+      rec.update({k: got[k] for k in ("cfg", "seq", "over", "reg", "msg", "sim") if got.get(k)})
+      tests.append(rec)
+    return {"lib": self.bench.version(), "from": home, "tests": tests, "more": others, "pool": self.plan.pool, "dut": self.device}
+
+
+def read_bench(args, inp, drv, comp, root, ext, sim):
+  """The tests of a UVM testbench, None for a design without one"""
+  bench = uvm.Bench(comp, root, drv.sourceManager, inp.plus)
+  names = bench.tests()
+  if( not names ):
+    return None, []
+  given = args.test or [p[len("UVM_TESTNAME="):] for p in inp.plus if p.startswith("UVM_TESTNAME=")]
+  told = not given and sim is not None and sim["test"]
+  if( told ):
+    given = [sim["test"]]
+  for name in args.test or []:
+    if( name not in names ):
+      sys.exit("rtlsch: no test "+name+"; found: "+", ".join(names))
+  if( not given ):
+    bench.begin()
+    bench.initial_blocks()
+    given = [bench.asked] if bench.asked in names else []
+  order = [n for n in dict.fromkeys(given) if n in names]
+  if( not args.test ):
+    # a class that other tests are made of comes last
+    order += sorted((n for n in names if n not in order), key=lambda n: (bench.is_base(n), n))
+  todo = order if args.test else order[:MOST_TESTS]
+  tops = [[t.name, None] for t in root.topInstances]
+  out = Testbench(bench, ext, tops)
+  for name in todo:
+    out.look(name, sim if sim is not None and sim["test"]==name else None)
+  return out, order[len(todo):]
 
 
 # ---------------------------------------------------------------------------
@@ -1886,7 +3276,7 @@ def render(design, title):
 
 
 def read_view(par, path):
-  """State of a view that was saved in the page."""
+  """A view that was saved in the page: its state, and what was open around it."""
   try:
     with open(path, encoding="utf-8") as fh:
       data = json.load(fh)
@@ -1895,7 +3285,7 @@ def read_view(par, path):
   good = isinstance(data, dict) and data.get("fmt")=="rtlsch-view-1" and isinstance(data.get("state"), dict)
   if( not good ):
     par.error("--view needs a view saved in the page: "+path)
-  return data["state"]
+  return data
 
 
 def read_rules(par, name):
@@ -1933,8 +3323,40 @@ def save(path, text):
     sys.exit("rtlsch: cannot write "+path+": "+str(err.strerror))
 
 
+USAGE = """rtlsch [options] INPUT ... [-o OUTPUT.html]"""
+
+HELP = """
+INPUT, in any number and order:
+  FILE                     RTL file (.sv .v .svp .vp .svh .vh .h)
+  FOLDER                   every RTL file below it
+  -f LIST                  file list; its paths begin where the command runs
+  -F LIST                  file list; its paths begin at the list itself
+  +incdir+DIR[+DIR]        folders of `include, also as -incdir DIR
+  +define+NAME[=VALUE]     macro, also as -define NAME[=VALUE]
+  -v FILE, -y DIR          library file, library folder
+  +libext+.v[+.sv]         endings of the files in library folders
+  +UVM_TESTNAME=NAME       and other plusargs of a testbench
+  other options of xrun    are skipped, so that a command line of xrun works
+
+examples:
+  rtlsch --top soc_top rtl/ -o soc.html
+  rtlsch --top soc_top -f rtl.f -o soc.html
+  rtlsch --log xrun.log -o soc.html
+  rtlsch --log xrun.log rtl/ --top soc_top -o soc.html
+  rtlsch --top soc_top rtl/ --upf soc_top.upf --sdc soc_top.sdc -o soc.html
+  rtlsch -F design.f -F testbench.f --test my_test -o tb.html
+"""
+
+
+def guard(argv):
+  """Options of xrun that begin like -h or -o, such as -history_file and
+  -override_timescale, must not reach the argument parser as ours."""
+  return ["\0"+t if re.match(r"-(h\w|over)", t) else t for t in argv]
+
+
 def main(argv=None):
-  par = argparse.ArgumentParser(prog="rtlsch", description="RTL files and/or an xrun log -> interactive RTL schematic", allow_abbrev=False)
+  argv = sys.argv[1:] if argv is None else argv
+  par = argparse.ArgumentParser(prog="rtlsch", usage=USAGE, description="RTL files and/or an xrun log -> interactive RTL schematic (one HTML file)", epilog=HELP, formatter_class=argparse.RawDescriptionHelpFormatter, allow_abbrev=False)
   par.add_argument("--log", help="xrun log (irun / xmelab logs are accepted too)")
   par.add_argument("--log-cwd", help="directory xrun was started in (default: directory of the log)")
   par.add_argument("--path-map", action="append", default=[], metavar="OLD=NEW", help="replace a path prefix found in the log or file lists")
@@ -1944,13 +3366,20 @@ def main(argv=None):
   par.add_argument("--if-def", help="JSON file with additional interface grouping rules")
   par.add_argument("--upf", action="append", default=[], metavar="FILE", help="power intent (IEEE 1801); a file named in the log by -lps_1801 is read without this option")
   par.add_argument("--sdc", action="append", default=[], metavar="FILE", help="timing constraints of the top module")
+  par.add_argument("--test", action="append", metavar="NAME", help="UVM test to put into the page, may be given several times (default: up to %d tests, beginning with the one of +UVM_TESTNAME, of the log or of run_test)" % MOST_TESTS)
+  par.add_argument("--uvm-home", default="", metavar="DIR", help="folder of the UVM library (default: UVM_HOME, else the library that comes with this tool)")
+  par.add_argument("--no-uvm", action="store_true", help="show the modules only, without the components of a UVM testbench")
   par.add_argument("--no-source", action="store_true", help="do not store the RTL text in the HTML")
   par.add_argument("--view", help="view saved in the page (JSON): open with its bundles, colours and levels")
   par.add_argument("-o", "--output", default="schematic.html", help="output HTML")
   par.add_argument("--json", help="also write the extracted design as JSON")
   par.add_argument("--title", help="page title")
   par.add_argument("--version", action="version", version="rtlsch "+VERSION)
-  args, rest = par.parse_known_args(argv)
+  if( not argv ):
+    par.print_help(sys.stderr)
+    return 2
+  args, rest = par.parse_known_args(guard(argv))
+  rest = [t.lstrip("\0") for t in rest]
   view = read_view(par, args.view) if args.view else None
   rules = read_rules(par, args.if_def) if args.if_def else None
   remap = []
@@ -1962,6 +3391,7 @@ def main(argv=None):
   inp = Inputs()
   start = time.time()
   log = None
+  base = ""
   if( args.log ):
     if( not os.path.isfile(args.log) ):
       par.error("log not found: "+args.log)
@@ -1984,6 +3414,8 @@ def main(argv=None):
   headers = [f for f in inp.files if f.lower().endswith(HDR_EXT)]
   if( len(headers)<len(inp.files) and log is None ):
     inp.files = [f for f in inp.files if f not in headers]
+  drop_included(inp)
+  home = uvm_library(inp, args.uvm_home)
   for item in inp.missing:
     print("rtlsch: warning: not readable: "+item, file=sys.stderr)
   if( not inp.files ):
@@ -1998,15 +3430,31 @@ def main(argv=None):
     print("rtlsch: error: no top module found; use --top", file=sys.stderr)
     return 2
   ext = Extractor(comp, drv.sourceManager, args.blackbox)
+  bench = None
+  others = []
+  if( home and not args.no_uvm ):
+    for item in tops:
+      # the text of a testbench begins with its top modules
+      ext.file(item.definition.location)
+    sim = uvm.read_topology(args.log) if args.log else None
+    bench, others = read_bench(args, inp, drv, comp, root, ext, sim)
+  if( bench is not None ):
+    ext.boxes = bench.boxes()
   top_keys = [[t.name, ext.module(t)] for t in tops]
+  roots = []
+  if( bench is not None ):
+    bench.tops = top_keys
+    bench.carry()
+    bench.find_dut()
+    roots = bench.roots()
   for item in args.upf+args.sdc:
     if( not os.path.isfile(item) ):
       par.error("not readable: "+item)
-  upf = gather(args.upf or [p for p in inp.upf if os.path.isfile(p)])
-  sdc = gather(args.sdc)
+  upf = gather(args.upf or [p for p in inp.upf if os.path.isfile(p)], base, remap)
+  sdc = gather(args.sdc, base, remap)
   skipped = ext.walk_states(control_names(upf))
   for pkg in comp.getPackages():
-    if( pkg.name!="std" ):
+    if( pkg.name!="std" and pkg.name not in uvm.LIBRARY ):
       ext.file(pkg.location)
   diag = diagnostics(drv, comp)
   classify(ext.mods, top_keys)
@@ -2014,19 +3462,19 @@ def main(argv=None):
   total = sum(count_instances(ext.mods, k, memo, 1) for _, k in top_keys)
   memo = {}
   resolved = sum(count_instances(ext.mods, k, memo, 0) for _, k in top_keys)
-  common = os.path.commonpath([os.path.abspath(f) for f in ext.files]) if ext.files else ""
-  common = common if os.path.isdir(common) else os.path.dirname(common)
   ids = {k: "m"+str(i) for i, k in enumerate(ext.mods)}
   for mod in ext.mods.values():
     for inst in mod["insts"]:
       inst["m"] = ids[inst["m"]]
+  body = json.dumps([top_keys, list(ext.mods.values())], sort_keys=True, default=str)
   design = {
     "fmt": "rtlsch-1"
-   ,"tops": [[n, ids[k]] for n, k in top_keys]
+   ,"tops": [[uvm.ROOT, ids[roots[0]]]] if roots else [[n, ids[k]] for n, k in top_keys]
    ,"mods": {ids[k]: v for k, v in ext.mods.items()}
-   ,"files": [os.path.relpath(os.path.abspath(f), common) for f in ext.files]
+   ,"files": short_names(ext.files, os.path.dirname(os.path.abspath(home)) if home else "")
    ,"meta": {
       "tool": "rtlsch "+VERSION
+     ,"sig": hashlib.md5(body.encode()).hexdigest()[:12]
      ,"slang": str(pyslang.__version__)
      ,"instances": total
      ,"resolved": resolved
@@ -2039,6 +3487,9 @@ def main(argv=None):
      ,"ignored": inp.ignored[:80]
     }
   }
+  if( roots ):
+    where = "bundled" if home.startswith(tempfile.gettempdir()+os.sep+"rtlsch_uvm_") else home
+    design["uvm"] = bench.record(where, ids, roots, others)
   if( ext.ifs ):
     design["ifs"] = ext.ifs
   if( not args.no_source ):
@@ -2050,11 +3501,20 @@ def main(argv=None):
   if( rules ):
     design["ifdefs"] = rules
   if( view ):
-    design["view"] = view
+    design["view"] = view["state"]
+    if( isinstance(view.get("ui"), dict) ):
+      design["desk"] = view["ui"]
   if( args.json ):
     save(args.json, json.dumps(design, ensure_ascii=False, separators=(",", ":")))
   save(args.output, render(design, args.title or tops[0].name+" schematic"))
   print("rtlsch: top=%s, %d module instances, %d unique, %d errors, %.1f s -> %s" % (",".join(t.name for t in tops), total, len(ext.mods), diag["err"], time.time()-start, args.output))
+  if( bench is not None ):
+    for got in bench.done:
+      comps = [c for c in got["comps"].values() if not c.port]
+      bad = sum(1 for m in got["msg"] if m["sev"]=="error")
+      print("  UVM test %s: %d components, %d interfaces, %d sequences%s" % (got["name"], len(comps), len(got["ends"]), len(got["seq"]), ", %d problems" % bad if bad else ""))
+    if( others ):
+      print("  not read, use --test NAME: "+", ".join(others))
   if( upf or sdc ):
     print("  "+", ".join("%s %d file%s" % (n, len(q), "" if len(q)==1 else "s") for n, q in (("UPF", upf), ("SDC", sdc)) if q))
   for msg in diag["msgs"][:10]:

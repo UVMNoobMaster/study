@@ -1,10 +1,12 @@
-// writes the figures and the port table in doc/ and the stored view in sample/
+// writes the figures and the port table in doc/, the stored view in sample/ and
+// the figures of the sample project
 // usage: node tools/make_doc.js
 'use strict';
 
 var fs = require( 'fs' );
 var path = require( 'path' );
 var load = require( '../tests/load.js' );
+var PROJECT = path.join( __dirname, '..', 'sample', 'project' );
 var D = load.sample();
 var M = load.model( D );
 var doc = path.join( __dirname, '..', 'doc' );
@@ -55,9 +57,15 @@ function sizes( change ) {
 
 /** Arrange a view for a frame w : h (0 : 0 without a frame) and save it. */
 function figure( name, change, w, h, page ) {
+  arrange( D, M, path.join( doc, name ), change, w, h, page );
+}
+
+function arrange( D, M, file, change, w, h, page ) {
   var S = Object.assign( RC.defaults( D ), change );
-  var V = RC.build( M, S );
   var ratio = h ? w/h : 0;
+  var V;
+  RM.apply( D, S );
+  V = RC.build( M, S );
   var g = RL.search( V, S, ratio, { seed: 1, effort: 2 } );
   var r = g.next();
   var G;
@@ -65,9 +73,19 @@ function figure( name, change, w, h, page ) {
     r = g.next();
   }
   G = RL.draw( V, S, ratio, r.value[0] );
-  fs.writeFileSync( path.join( doc, name+'.svg' ), RD.svgFile( V, G, page ) );
-  fs.writeFileSync( path.join( doc, name+'.drawio' ), RB.file( RD.scene( V, G ), { page: !!h } ) );
-  console.log( name, G.w+' x '+G.h, 'straight', RC.score( V, G ).straight, 'of', V.edges.length, 'crossings', RC.score( V, G ).cross );
+  fs.writeFileSync( file+'.svg', RD.svgFile( V, G, page ) );
+  fs.writeFileSync( file+'.drawio', RB.file( RD.scene( V, G ), { page: !!h } ) );
+  console.log( path.basename( file ), G.w+' x '+G.h, 'straight', RC.score( V, G ).straight, 'of', V.edges.length, 'crossings', RC.score( V, G ).cross );
+}
+
+/** The figures of the sample project: the design block, and its testbench. */
+function project() {
+  var B = load.bench();
+  var N = load.model( B );
+  var ip = load.extract( ['--top', 'img_ss', '-F', path.join( PROJECT, 'verif', 'project', 'sim', 'bulid', 'design_rtl.f' )] );
+  arrange( ip, load.model( ip ), path.join( PROJECT, 'design', 'ip', 'img_ss', 'doc', 'img_ss' ), {}, 16, 9 );
+  arrange( B, N, path.join( PROJECT, 'verif', 'project', 'doc', 'testbench' ), { test: 'img_ss__crop' }, 16, 9 );
+  arrange( B, N, path.join( doc, 'testbench' ), { test: 'img_ss__crop' }, 16, 9 );
 }
 
 figure( 'soc_top_unbundled', {}, 16, 9 );
@@ -80,6 +98,7 @@ figure( 'soc_top_depth2_16x9', { grp: dma, depth: 2 }, 16, 9 );
 figure( 'soc_top_upf', { grp: dma, upf: true }, 16, 9 );
 figure( 'soc_top_supply', { grp: dma, upf: true, sup: 'only', pw: { t: 'row', tab: 0, row: 2 } }, 16, 9 );
 figure( 'soc_top_sdc', { grp: dma, sdc: true }, 16, 9 );
+project();
 fs.writeFileSync( path.join( doc, '..', 'sample', 'soc_top_view.json' ), JSON.stringify( { fmt: 'rtlsch-view-1', state: Object.assign( RC.defaults( D ), { grp: dma, colK: { 'AXI-Stream': '#0891b2', APB: '#a16207' }, look: look } ) }, null, 1 ) );
 M.use( { grp: dma } );
 table( root, 'soc_top' );

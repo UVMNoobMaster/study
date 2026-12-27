@@ -1,0 +1,6 @@
+# testbench.upf : for low-power simulation. It only loads the power intent of
+# the design, which is the instance hw_top/u_soc_top of the testbench.
+upf_version 2.1
+
+set upf_dir [file dirname [info script]]
+load_upf $upf_dir/soc_top.upf -scope hw_top/u_soc_top

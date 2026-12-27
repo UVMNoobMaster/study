@@ -10,7 +10,7 @@ var ROOT = path.join( __dirname, '..' );
 var tmp = '';
 var count = 0;
 
-[['RC', 'core'], ['RN', 'level'], ['RL', 'layout'], ['RT', 'tcl'], ['RF', 'find'], ['RU', 'upf'], ['RS', 'sdc'], ['RW', 'weave'], ['RK', 'link'], ['RX', 'text'], ['RP', 'panes'], ['RD', 'draw'], ['RB', 'drawio'], ['RZ', 'pack'], ['RG', 'font'], ['RQ', 'pdf'], ['RO', 'office'], ['RE', 'export'], ['RY', 'look']].forEach( function ( q ) {
+[['RC', 'core'], ['RN', 'level'], ['RL', 'layout'], ['RT', 'tcl'], ['RF', 'find'], ['RU', 'upf'], ['RS', 'sdc'], ['RW', 'weave'], ['RK', 'link'], ['RX', 'text'], ['RP', 'panes'], ['RD', 'draw'], ['RB', 'drawio'], ['RZ', 'pack'], ['RG', 'font'], ['RQ', 'pdf'], ['RO', 'office'], ['RE', 'export'], ['RY', 'look'], ['RV', 'keep'], ['RM', 'bench']].forEach( function ( q ) {
   global[q[0]] = require( path.join( ROOT, 'src', q[1]+'.js' ) );
 } );
 
@@ -38,11 +38,17 @@ exports.sample = function () {
   return exports.extract( ['--top', 'soc_top', path.join( dir, 'rtl' ), '--upf', path.join( dir, 'upf', 'soc_top.upf' ), '--sdc', path.join( dir, 'sdc', 'soc_top.sdc' )] );
 };
 
+/** The UVM environment of the samples: testbench and design together. */
+exports.bench = function () {
+  var dir = path.join( ROOT, 'sample', 'project', 'verif', 'project', 'sim' );
+  return exports.extract( ['-F', path.join( dir, 'bulid', 'design_rtl.f' ), '-F', path.join( dir, 'bulid', 'testbench.f' ), '--upf', path.join( dir, 'upf', 'testbench.upf' )] );
+};
+
 /** Model of a design, with UPF and SDC as the page attaches them. */
 exports.model = function ( D ) {
   var M = new RC.Model( D );
-  M.U = D.upf ? new RU.Power( M, D.upf ) : null;
-  M.C = D.sdc ? new RS.Times( M, D.sdc ) : null;
+  M.U = D.upf ? RU.open( RU.Power, M, D.upf ) : null;
+  M.C = D.sdc ? RU.open( RS.Times, M, D.sdc ) : null;
   return M;
 };
 
@@ -57,7 +63,9 @@ exports.dma = function ( M, D, name ) {
 /** A view with its arrangement: { S, V, G, s: scene } */
 exports.figure = function ( M, D, change, ratio, effort ) {
   var S = Object.assign( RC.defaults( D ), change );
-  var V = RC.build( M, S );
+  var V;
+  RM.apply( D, S );
+  V = RC.build( M, S );
   var run = RL.search( V, S, ratio, { seed: 1, effort: effort } );
   var r = run.next();
   var G;
@@ -80,6 +88,16 @@ exports.views = function ( M, D ) {
    ,logic: Object.assign( { root: img, depth: 3, reg: 'all', comb: true, upf: true }, wires )
    ,supply: { upf: true, sup: 'only', pw: { t: 'row', tab: 0, row: 2 } }
    ,limits: { grp: dma, sdc: true, bundle: false, strict: 'io' }
+  };
+};
+
+/** Views of the testbench: as it opens, everything open, another test. */
+exports.benches = function () {
+  return {
+    'bench start': {}
+   ,'bench open': { depth: 9, ex: {}, clk: 'line', upf: true }
+   ,'bench scale': { test: 'img_ss__scale', depth: 4, ex: { '$root/hw_top': 0 }, bound: false }
+   ,'bench without wires': { tlm: false, vif: false, han: false, depth: 4, ex: { '$root/hw_top/u_img_ss': 0 } }
   };
 };
 

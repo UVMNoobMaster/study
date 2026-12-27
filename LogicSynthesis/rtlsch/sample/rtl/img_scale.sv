@@ -10,7 +10,6 @@ module img_scale #(
 );
 
   logic          phase_q;
-  logic          last_q;
   logic          fifo_wr;
   logic          fifo_ready;
   logic [DW-1:0] avg;
@@ -19,32 +18,30 @@ module img_scale #(
   assign avg = scale_en ? (prev_q>>1)+(s_axis.tdata>>1) : s_axis.tdata;
   assign fifo_wr = s_axis.tvalid&&(phase_q||!scale_en);
   assign s_axis.tready = fifo_ready;
-  assign m_axis.tlast = last_q;
 
   always_ff @( posedge clk or negedge rst_n ) begin
     if( !rst_n ) begin
       phase_q <= 1'b0;
       prev_q <= '0;
-      last_q <= 1'b0;
     end else if( s_axis.tvalid&&fifo_ready ) begin
-      phase_q <= !phase_q;
+      phase_q <= !(phase_q|s_axis.tlast);
       prev_q <= s_axis.tdata;
-      last_q <= s_axis.tlast;
     end
   end
 
+  // the end of a line goes through the FIFO with its pixel
   sync_fifo #(
-    .DW(DW)
+    .DW(DW+1)
    ,.AW(3)
   ) u_sync_fifo (
     .clk     (clk)
    ,.rst_n   (rst_n)
    ,.wr_valid(fifo_wr)
    ,.wr_ready(fifo_ready)
-   ,.wr_data (avg)
+   ,.wr_data ({s_axis.tlast, avg})
    ,.rd_valid(m_axis.tvalid)
    ,.rd_ready(m_axis.tready)
-   ,.rd_data (m_axis.tdata)
+   ,.rd_data ({m_axis.tlast, m_axis.tdata})
   );
 
 endmodule : img_scale

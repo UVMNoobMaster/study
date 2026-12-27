@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Bundle src/ into dist/rtlsch_viewer.html, and copy rtlsch.py."""
+"""Bundle src/ into dist/rtlsch_viewer.html, and copy the command, which is
+the shell script rtlsch, with its Python files.
+dist/uvm-core.zip is made by make_uvm_pack.py and stays as it is."""
 import os
 import shutil
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # every script only uses those before it when the page is loaded
-SCRIPTS = ("core", "level", "layout", "tcl", "find", "upf", "sdc", "weave", "link", "text", "panes", "draw", "drawio", "pack", "font", "pdf", "office", "export", "look", "ui")
+SCRIPTS = ("core", "level", "layout", "tcl", "find", "upf", "sdc", "weave", "link", "text", "panes", "draw", "drawio", "pack", "font", "pdf", "office", "export", "look", "keep", "bench", "ui")
 
 
 def read(*parts):
@@ -23,7 +25,8 @@ def main():
   os.makedirs(os.path.join(ROOT, "dist"), exist_ok=True)
   with open(os.path.join(ROOT, "dist", "rtlsch_viewer.html"), "w", encoding="utf-8") as fh:
     fh.write(page)
-  shutil.copy(os.path.join(ROOT, "src", "rtlsch.py"), os.path.join(ROOT, "dist", "rtlsch.py"))
+  for name in ("rtlsch", "rtlsch.py", "rtlsch_uvm.py"):
+    shutil.copy(os.path.join(ROOT, "src", name), os.path.join(ROOT, "dist", name))
   print("built dist/rtlsch_viewer.html", len(page))
 
 

@@ -657,7 +657,8 @@ var RW = ( function () {
         } );
         cuts += cut ? 1 : 0;
       }
-      if( e.cls==='clk' ) {
+      // nothing is constrained outside of the design, in a testbench
+      if( e.cls==='clk'||path.length<C.top.length ) {
         return;
       }
       ix.forEach( one );

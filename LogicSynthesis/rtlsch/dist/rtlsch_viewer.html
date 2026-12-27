@@ -58,6 +58,8 @@ button[aria-pressed=true]{background:#fde8dc;border-color:var(--act);box-shadow:
 #pop .chips i{border:1.5px solid var(--sub);flex:none}#pop .cur{border-color:var(--act);box-shadow:inset 0 0 0 1px var(--act)}#pop .cur i{border-color:var(--act)}
 .pop .own{display:flex;gap:7px;align-items:center;margin-top:9px;flex-wrap:wrap}#pop .own input{width:4.6em}#pop .own button{padding:7px 10px}
 #out{width:430px;max-height:calc(100vh - 12px);overflow:auto}#out .fmts{grid-template-columns:repeat(4,1fr);margin-bottom:12px}#out .fmts button{display:block;padding:7px 4px;text-align:center;line-height:1.3}#out small{display:block;color:var(--sub);font-size:11px}#out .own>span:first-child{width:4.2em;font-size:12px;color:var(--sub)}#out .now{min-height:62px;line-height:1.6}#out .now button{font-size:12px;padding:4px 9px;color:var(--ink);margin-top:3px}#out .now b{color:#8a2c0d;font-weight:600}#out .go{background:var(--act);border-color:var(--act);color:#fff;padding:8px 22px}#out .fn{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);width:auto!important;overflow-wrap:anywhere}
+#keep{width:360px;max-height:calc(100vh - 12px);overflow:auto}#keep h3:not(:first-child){margin-top:14px;font-size:13px}#keep .bad{color:#b42318}#keep .note{margin:7px 0 0}#keep .ck{display:flex;gap:8px;align-items:flex-start}#keep small{display:block;color:var(--sub);font-size:11.5px;font-weight:400}#keep #kname{flex:1;width:auto;min-width:0}#keep .own{margin-top:6px}#keep .own.now{margin-top:14px}
+#keep .vws{margin-top:7px;max-height:212px;overflow:auto;border:solid var(--line);border-width:1px 0}#keep .vw{display:flex;gap:4px;align-items:center;border-bottom:1px solid var(--line)}#keep .vw:last-child{border-bottom:0}#keep .vw button{border:0;border-radius:0}#keep .vw button:first-child{flex:1;min-width:0;text-align:left;white-space:normal;overflow-wrap:anywhere;padding:6px 5px}#keep .vw button:hover{background:var(--bar)}#keep .vw .sure{color:#b42318;font-weight:600}
 #menu{position:fixed;z-index:20;background:#fff;border:1px solid var(--sub);border-radius:5px;box-shadow:0 6px 22px rgba(20,24,32,.22);padding:4px 0;min-width:230px;max-width:330px;max-height:86vh;overflow:auto}
 #menu h4{margin:0;padding:5px 12px 6px;font:600 12px ui-monospace,Menlo,Consolas,monospace;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 #menu>button{display:block;width:100%;text-align:left;border:0;border-radius:0;padding:6px 12px;background:none;white-space:normal}#menu>button:hover{background:var(--bar)}
@@ -67,7 +69,7 @@ button[aria-pressed=true]{background:#fde8dc;border-color:var(--act);box-shadow:
 #menu .sz .sw{padding:0}.sz .sw{flex:none}.who{display:flex!important;margin:2px 0 8px}.who button{flex:1;padding:5px 4px;font-size:12px}
 #menu hr{border:0;border-top:1px solid var(--line);margin:3px 0}
 #tabs,#ctabs{display:flex;border-bottom:1px solid var(--line);flex:none;background:var(--bar)}#tabs button,#ctabs [data-d]{flex:1 1 auto;border:0;border-radius:0;background:var(--bar);padding:8px 3px}#tabs .sel,#ctabs .sel{background:#fff;font-weight:600;box-shadow:inset 0 2px var(--act)}
-#ctabs .bd{display:inline-block;min-width:16px;margin-left:5px;padding:0 5px;border-radius:8px;background:var(--act);color:#fff;font:600 11px/16px var(--ui)}#ctabs .bd.z{background:#c9cdd5;color:var(--ink)}#ctabs .ct{border:0;background:none;padding:4px 9px;color:var(--sub);font-size:12px}#ctabs .ct[aria-pressed=true]{background:#fde8dc;color:var(--ink)}
+:is(#tabs,#ctabs) .bd{display:inline-block;min-width:16px;margin-left:5px;padding:0 5px;border-radius:8px;background:var(--act);color:#fff;font:600 11px/16px var(--ui)}:is(#tabs,#ctabs) .bd.z{background:#c9cdd5;color:var(--ink)}#ctabs .ct{border:0;background:none;padding:4px 9px;color:var(--sub);font-size:12px}#ctabs .ct[aria-pressed=true]{background:#fde8dc;color:var(--ink)}
 #cbox{flex:1;min-height:0;display:flex;flex-direction:column}
 .tx{flex:1 1 0;min-height:0;display:flex;flex-direction:column;border-top:1px solid var(--line)}.tx:first-child{border-top:0}
 .txh{display:flex;gap:5px;align-items:center;padding:5px 7px;border-bottom:1px solid var(--line);flex:none}.txh b{font-size:12px}.txf{flex:1 1 60px;min-width:0;font:12px ui-monospace,Menlo,Consolas,monospace}.txq{flex:1 1 70px;min-width:0;width:70px}.txh button{padding:3px 8px}.txn{font-size:11px;color:var(--sub);min-width:40px;text-align:center;white-space:nowrap}
@@ -107,7 +109,7 @@ button[aria-pressed=true]{background:#fde8dc;border-color:var(--act);box-shadow:
 #pane h4{margin:9px 0 3px;font:600 12px ui-monospace,Menlo,Consolas,monospace}#pane h4 small{color:var(--sub);font-weight:400}
 #pane .li{display:flex;align-items:center;gap:8px;width:100%;margin:0;padding:6px 4px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;text-align:left;white-space:normal;font-size:12px}#pane button.li:hover{background:var(--bar)}#pane .li>span{flex:1;min-width:0;overflow-wrap:anywhere}#pane .li small{display:block;color:var(--sub);font-size:11.5px;line-height:1.4}#pane .li.warn{color:#8a2c0d}#pane .li .fr{font-style:normal;white-space:nowrap}
 .dot{display:inline-block;flex:none;width:11px;height:11px;border-radius:2px;border:1px solid rgba(20,24,32,.25);margin-right:4px;vertical-align:-1px}#pane .li .dot{margin:0}
-#pane .stm{border-bottom:1px solid var(--line);padding:4px 0;font-size:12px;overflow-wrap:anywhere}#pane .stm p{margin:0 0 4px}#pane .bad{color:#b42318}#pane td.wrap{white-space:normal;overflow-wrap:anywhere}
+#pane .stm{border-bottom:1px solid var(--line);padding:4px 0;font-size:12px;overflow-wrap:anywhere}#pane .stm p{margin:0 0 4px}#pane :is(.stm,.note,td) .lk{margin:0 -4px;white-space:normal;text-align:left}#pane .bad{color:#b42318}#pane td.wrap{white-space:normal;overflow-wrap:anywhere}
 #hits{position:absolute;z-index:15;background:#fff;border:1px solid var(--sub);max-height:60vh;overflow:auto;min-width:300px;max-width:95vw;box-shadow:0 6px 22px rgba(20,24,32,.22)}
 #hits button{display:block;width:100%;border:0;border-radius:0;text-align:left;font:12px ui-monospace,Menlo,Consolas,monospace;padding:6px 10px;white-space:normal;overflow-wrap:anywhere}#hits button:hover{background:var(--bar)}#hits i{font-style:normal;color:var(--sub)}
 #drop{position:absolute;inset:0;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;z-index:5}#drop pre{text-align:left;background:var(--bar);padding:10px 14px;overflow:auto;max-width:100%}
@@ -124,15 +126,16 @@ button[aria-pressed=true]{background:#fde8dc;border-color:var(--act);box-shadow:
   <span class="grp"><button id="bOut" title="図を PNG、JPEG、SVG、PDF、PowerPoint、Excel、Word、draw.io のファイルにする" aria-haspopup="dialog" aria-expanded="false">出力</button></span>
   <span class="grp"><button id="bClk" aria-pressed="false" title="クロックを線で表示するか、名前だけにするか">クロック線</button><button id="bRst" aria-pressed="false" title="リセットを線で表示するか、名前だけにするか">リセット線</button></span>
   <span class="grp"><span class="gl">図に反映</span><button id="bUpf" aria-pressed="false">UPF</button><button id="bSdc" aria-pressed="false">SDC</button></span>
-  <span class="grp"><button id="bUndo" class="ic" title="元に戻す (Ctrl+Z)" aria-label="元に戻す"><svg viewBox="0 0 16 16"><path d="M5.5 2.5 2 6l3.5 3.5M2.5 6H9a4 4 0 0 1 0 8H5"/></svg></button><button id="bRedo" class="ic" title="やり直す (Ctrl+Y)" aria-label="やり直す"><svg viewBox="0 0 16 16"><path d="M10.5 2.5 14 6l-3.5 3.5M13.5 6H7a4 4 0 0 0 0 8h4"/></svg></button><button id="bInit" title="階層、枠、表示の指定を最初に戻す。手動のまとめと色は残る">初期表示</button></span>
+  <span class="grp"><button id="bUndo" class="ic" title="元に戻す (Ctrl+Z)" aria-label="元に戻す"><svg viewBox="0 0 16 16"><path d="M5.5 2.5 2 6l3.5 3.5M2.5 6H9a4 4 0 0 1 0 8H5"/></svg></button><button id="bRedo" class="ic" title="やり直す (Ctrl+Y)" aria-label="やり直す"><svg viewBox="0 0 16 16"><path d="M10.5 2.5 14 6l-3.5 3.5M13.5 6H7a4 4 0 0 0 0 8h4"/></svg></button><button id="bInit" title="階層、枠、表示の指定を最初に戻す。手動のまとめと色は残る">初期表示</button><button id="bKeep" title="表示の状態を保存する、開く" aria-haspopup="dialog" aria-expanded="false">状態</button></span>
   <span class="grp"><input id="q" type="search" placeholder="モジュール / 信号を検索" aria-label="検索"></span>
   <span class="grp"><span class="gl">記述</span><button data-doc="rtl" aria-pressed="false">RTL</button><button data-doc="upf" aria-pressed="false">UPF</button><button data-doc="sdc" aria-pressed="false">SDC</button></span>
-  <span class="grp"><button id="bSide" aria-pressed="false">パネル</button></span>
+  <span class="grp"><button id="bSide" aria-pressed="false">制御パネル</button></span>
 </div>
-<div id="opts" class="off" role="toolbar" aria-label="UPF と SDC の表示"></div>
+<div id="opts" class="off" role="toolbar" aria-label="UVM、UPF、SDC の表示"></div>
 <div id="where"><div id="crumb"></div><div id="leg"></div></div>
 <div id="pop" class="off pop" role="dialog" aria-label="枠に合わせて再配置"></div>
 <div id="out" class="off pop" role="dialog" aria-label="図を出力"></div>
+<div id="keep" class="off pop" role="dialog" aria-label="表示の状態"></div>
 <div id="main">
   <nav id="tree" aria-label="モジュール階層"></nav>
   <div id="cv"><svg xmlns="http://www.w3.org/2000/svg"><g id="vp"></g></svg><div id="area" class="off"></div><div id="busy" class="off">配置中</div></div>
@@ -142,8 +145,8 @@ button[aria-pressed=true]{background:#fde8dc;border-color:var(--act);box-shadow:
     <div id="gripy" class="off" title="ドラッグで高さを変える"></div>
     <aside id="side"><div id="tabs" role="tablist"></div><div id="pane"></div></aside>
   </div>
-  <div id="drop" class="off"><h2>設計データがありません</h2><p>rtlsch.py で作成した JSON を開くか、下のコマンドで設計入りの HTML を作成してください。</p><pre>python3 rtlsch.py --top soc_top -f rtl.f -o soc.html
-python3 rtlsch.py --log xrun.log -o soc.html</pre><button id="bOpen">JSON を開く</button></div>
+  <div id="drop" class="off"><h2>設計データがありません</h2><p>rtlsch で作成した JSON を開くか、下のコマンドで設計入りの HTML を作成してください。</p><pre>rtlsch --top soc_top -f rtl.f -o soc.html
+rtlsch --log xrun.log -o soc.html</pre><button id="bOpen">JSON を開く</button></div>
   <div id="msg" role="status"></div>
 </div>
 <input id="file" type="file" accept=".json,.upf,.sdc,.tcl" multiple class="off">
@@ -386,6 +389,9 @@ var RC = ( function () {
     M.clk.forEach( function ( n ) { clk[n] = 1; } );
     M.rst.forEach( function ( n ) { rst[n] = 1; } );
 
+    function isBound( u ) {
+      return u.ep.t==='I'&&M.insts[u.ep.i].b ? 1 : 0;
+    }
     function isIf( net ) {
       var s = M.sig[net];
       var b = net.split( '[' )[0];
@@ -480,6 +486,10 @@ var RC = ( function () {
       } );
     }
     function cls( e ) {
+      // wires between the components of a testbench
+      if( M.sig[e.net]&&M.sig[e.net][4] ) {
+        return M.sig[e.net][4];
+      }
       if( e.d.ck||clk[e.net] ) {
         return 'clk';
       }
@@ -503,13 +513,16 @@ var RC = ( function () {
     } );
     // SystemVerilog interfaces: one hub, every other user is connected to it
     Object.keys( star ).concat( M.ports.filter( function ( p ) { return !!p['if']; } ).map( function ( p ) { return p.n; } ) ).forEach( function ( net, k, all ) {
-      var base = net.split( '[' )[0];
+      // the port itself, or the one that has it as an element: s_axi[0]
+      var base = pd[net] ? net : net.split( '[' )[0];
       var own = pd[base]&&pd[base]['if'] ? pd[base] : null;
       var users = star[net]||[];
       var hub;
       if( all.indexOf( net )!==k ) {
         return;
       }
+      // a module that bind puts there only listens, and can be hidden
+      users.sort( function ( p, q ) { return ( isBound( p )-isBound( q ) ); } );
       if( own ) {
         hub = { ep: { t: 'P', p: own.n }, d: own.d==='o' ? 'i' : 'o' };
       } else {
@@ -583,8 +596,9 @@ var RC = ( function () {
   // view state
   // ------------------------------------------------------------------------
   function defaults( D ) {
+    var open = opening( D );
     return {
-      root: [D.tops[0][0]], depth: 1, ex: {}, bbM: {}, bbI: {}
+      root: [D.tops[0][0]], depth: open.depth, ex: open.ex, bbM: {}, bbI: {}
      ,reg: 'none', regSel: {}, comb: false, cloud: true, clk: 'label', rst: 'label'
      ,bundle: true, unb: {}, name: true, width: true, net: true, nc: true
      ,hName: {}, hWidth: {}, hNet: {}, hNetW: {}, hEdge: {}, fan: 0
@@ -596,12 +610,62 @@ var RC = ( function () {
       // only), ground, chosen power state. Constraints: groups on display
      ,upf: false, upc: 'line', sup: '', gnd: false, pw: null
      ,sdc: false, sdk: { clock: true, delay: true, exception: true, global: false }
+      // testbench: chosen test, TLM connections, virtual interfaces, handles
+     ,test: '', tlm: true, vif: true, han: true
+      // modules that are bound to those of the design
+     ,bound: true
     };
+  }
+
+  /** Levels that are open at first. With a testbench: down to the parts of its
+      environment, while the blocks around the design under test are closed. */
+  function opening( D ) {
+    var out = { depth: 1, ex: {} };
+    var top = D.tops[0];
+    var kids;
+    var envs;
+    function inside( mid ) {
+      return D.mods[mid].insts;
+    }
+    if( !D.uvm ) {
+      return out;
+    }
+    kids = inside( top[1] ).filter( function ( i ) { return i.n==='uvm_test_top'; } );
+    while( kids.length===1&&inside( kids[0].m ).length>0&&inside( kids[0].m ).length<=MOST_KIDS ) {
+      out.depth += 1;
+      kids = inside( kids[0].m );
+      // a level with a single block is only a step on the way, and so is a test
+      envs = out.depth===2 ? kids.filter( function ( i ) { return ( D.mods[i.m].u||{} ).k==='env'; } ) : [];
+      kids = envs.length===1 ? envs : kids;
+    }
+    if( out.depth<3 ) {
+      return out;
+    }
+    inside( top[1] ).forEach( function ( t ) {
+      inside( t.m ).forEach( function ( i ) {
+        if( !D.mods[t.m].u&&inside( i.m ).length>0 ) {
+          out.ex[pkey( [top[0], t.n, i.n] )] = 0;
+        }
+      } );
+    } );
+    return out;
   }
 
   function pkey( path ) {
     return path.join( '/' );
   }
+
+  /** A wire of a testbench is no signal of the RTL: TLM, handle, virtual
+      interface. */
+  function isBench( e ) {
+    return e.vif||e.cls==='tlm'||e.cls==='han';
+  }
+
+  var MOST_KIDS = 24; // blocks that a level may have to be open at first
+
+  // what a component of a testbench is, as a mark in its block. OVR in front:
+  // the factory made it instead of another class, !: something to look at
+  var TAG = { test: 'TEST', env: 'ENV', agent: 'AGENT', driver: 'DRV', monitor: 'MON', sequencer: 'SQR', vsequencer: 'VSQR', scoreboard: 'SB', subscriber: 'SUB', predictor: 'PRED', fifo: 'FIFO', iface: 'IF' };
 
   function isBB( M, S, path, mid ) {
     return !!( M.mod( mid ).bb||S.bbM[M.mod( mid ).name]||S.bbI[pkey( path )] );
@@ -685,6 +749,17 @@ var RC = ( function () {
       var mod = M.mod( at.mid );
       var G = M.groups( at.mid );
       var node = mkNode( { id: pkey( path ), kind: 'inst', path: path, mid: at.mid, name: at.inst ? at.inst.n : path[0], mod: mod.name, bb: isBB( M, S, path, at.mid ), unk: !!mod.unk, parent: pnode, pmid: parent, kidsN: mod.insts.length } );
+      if( mod.u ) {
+        // component of a testbench, or an interface that one uses
+        node.u = mod.u;
+        node.unk = !!mod.u.gone;
+        node.flag = M.D.uvm&&M.D.uvm.flags ? M.D.uvm.flags[path.slice( 1 ).join( '.' )]||'' : '';
+        node.tag = ( node.flag ? '! ' : '' )+( mod.u.over ? 'OVR ' : '' )+( TAG[mod.u.k]||'' );
+      } else if( at.inst&&at.inst.b ) {
+        // not a part of the design: put there by bind, as assertions are
+        node.u = { k: 'bind', o: 'own' };
+        node.tag = 'BIND';
+      }
       node.can = !node.bb&&expandable( mod );
       var clk = {};
       var rst = {};
@@ -705,8 +780,12 @@ var RC = ( function () {
         if( nc&&!S.nc ) {
           return;
         }
-        o = { kind: p['if'] ? 'bus' : 'port', name: p.n, range: p['if'] ? ' <'+p['if']+( p.mp ? '.'+p.mp : '' )+'>' : range( p ), d: p.d, w: p.w, nc: nc, tie: tie, guess: !!p.g, src: p };
-        o.cls = p['if'] ? 'bus' : ( clk[p.n] ? 'clk' : ( rst[p.n] ? 'rst' : ( p.w>1 ? 'dat' : 'sig' ) ) );
+        if( p.k&&!S[p.k] ) {
+          return;
+        }
+        o = { kind: p['if'] ? 'bus' : 'port', name: p.k==='vif' ? p.n.replace( /^virtual (?=.)/, '' ) : p.n, range: p['if'] ? ' <'+p['if']+( p.mp ? '.'+p.mp : '' )+'>' : ( p.k==='tlm'&&p.t ? ' <'+p.t+'>' : range( p ) ), d: p.d, w: p.w, nc: nc, tie: tie, guess: !!p.g&&!p.k, src: p };
+        o.cls = p['if'] ? 'bus' : ( p.k||( clk[p.n] ? 'clk' : ( rst[p.n] ? 'rst' : ( p.w>1 ? 'dat' : 'sig' ) ) ) );
+        o.vif = p.k==='vif';
         if( tie ) {
           o.net = tie;
         }
@@ -727,9 +806,15 @@ var RC = ( function () {
       node.open = true;
       mod.insts.forEach( function ( inst, i ) {
         var path = node.path.concat( [inst.n] );
-        var k = instNode( path, { mid: inst.m, inst: inst }, node.mid, node.id );
-        var id = k.id;
-        var n = has( S.ex, id ) ? S.ex[id] : rem-1;
+        var k;
+        var id;
+        var n;
+        if( inst.b&&!S.bound ) {
+          return;
+        }
+        k = instNode( path, { mid: inst.m, inst: inst }, node.mid, node.id );
+        id = k.id;
+        n = has( S.ex, id ) ? S.ex[id] : rem-1;
         node.kids.push( id );
         sub[i] = k;
         if( n>0&&!k.bb ) {
@@ -786,6 +871,9 @@ var RC = ( function () {
           return ports[node.id+'|'+pid( node.mid, ep.p )]||null;
         }
         if( ep.t==='I' ) {
+          if( !sub[ep.i] ) {
+            return null;
+          }
           return ports[sub[ep.i].id+'|'+pid( mod.insts[ep.i].m, ep.p )]||null;
         }
         if( vis( ep ) ) {
@@ -893,6 +981,7 @@ var RC = ( function () {
         var hk = mod.name+':'+net;
         var wide;
         var many = S.fan>0&&fan[g.a.id]>=S.fan&&!g.bus;
+        var tells = S.net&&g.cls!=='tlm'&&g.cls!=='han'; // the name says something
         if( many&&!g.own ) {
           mode = 'label';
         }
@@ -910,7 +999,7 @@ var RC = ( function () {
           [g.a, g.b].forEach( function ( p ) { p.word = { k: hk, cls: g.cls }; } );
           return;
         }
-        if( S.net&&!labelled[g.a.id] ) {
+        if( tells&&!labelled[g.a.id] ) {
           if( g.bus ) {
             txt = '';
           } else if( names.length===1&&!S.hNet[hk] ) {
@@ -924,7 +1013,7 @@ var RC = ( function () {
           }
           labelled[g.a.id] = 1;
         }
-        edges.push( { id: 'e'+edges.length, a: g.a.id, b: g.b.id, cls: g.cls, nets: g.nets, box: node.id, mod: mod.name, label: txt, ix: g.ix } );
+        edges.push( { id: 'e'+edges.length, a: g.a.id, b: g.b.id, cls: g.cls, nets: g.nets, box: node.id, mod: mod.name, label: txt, ix: g.ix, vif: !!( g.a.vif||g.b.vif ), guess: [g.a, g.b].some( function ( p ) { return !!( p.src&&p.src.k&&p.src.guess ); } ) } );
       } );
       Object.keys( uf ).forEach( function ( k ) {
         var c = cloud[top( k )];
@@ -1087,7 +1176,7 @@ var RC = ( function () {
       var a = pin( e.a );
       var b = pin( e.b );
       var blocks = V.nodes[a.node].kind==='inst'&&V.nodes[b.node].kind==='inst'&&a.node!==b.node;
-      var done = ( a.kind==='bus'&&b.kind==='bus' )||e.cls==='clk'||e.cls==='rst'||!!e.upf;
+      var done = ( a.kind==='bus'&&b.kind==='bus' )||e.cls==='clk'||e.cls==='rst'||!!e.upf||isBench( e );
       var both = [a.node, b.node].sort();
       var k = both.join( '>' );
       if( !blocks||done ) {
@@ -1121,7 +1210,7 @@ var RC = ( function () {
       var p = V.ports[e.a].node;
       var q = V.ports[e.b].node;
       var fits = ( p===a&&q===b )||( p===b&&q===a );
-      return e.box===box&&fits;
+      return e.box===box&&fits&&!isBench( e );
     } ).map( function ( e ) {
       var fwd = V.ports[e.a].node===a;
       var p = V.ports[fwd ? e.a : e.b];
@@ -1436,6 +1525,9 @@ var RC = ( function () {
     if( p.kind!=='bus' ) {
       return p.cls;
     }
+    if( p.vif ) {
+      return 'vif';
+    }
     return p.src ? p.src['if'] : p.proto||'bus';
   }
 
@@ -1734,7 +1826,12 @@ var RC = ( function () {
       var n = V.nodes[id];
       n.ports.forEach( function ( pid ) {
         var p = V.ports[pid];
+        // a wire of a testbench that only passes an open block: the name does
+        var passes = n.open&&!!p.src&&!!p.src.k&&!!p.src.g;
         p.text = n.kind==='inst' ? portText( S, n.mod, p ) : '';
+        if( passes&&p.text.indexOf( p.name )===0 ) {
+          p.text = p.name;
+        }
       } );
     } );
   }
@@ -1798,7 +1895,7 @@ var RC = ( function () {
   return {
     Model: Model, domText: domText, cellText: cellText, cols: cols, room: room, defaults: defaults, build: build, texts: texts, title: title, score: score, num: num
    ,WIDTH: WIDTH, BORDER: BORDER, THIN: THIN, THICK: THICK, SMALL: SMALL, LARGE: LARGE, inset: inset, borderOf: borderOf, nameLine: nameLine, nameEnd: nameEnd, lift: lift, over: over
-   ,lookOf: lookOf, looks: looks, upfName: upfName, pkey: pkey, isBB: isBB, regShown: regShown, expandable: expandable, ends: ends, pairs: pairs, head: head, links: links, guess: guess, bind: bind, alive: alive, prefix: prefix, kinds: kinds, signals: signals, spread: spread, HANDS: HANDS, bits: bits, esc: esc, has: has, group: group, sigTable: sigTable, PROTO: PROTO, FAMILY: FAMILY
+   ,TAG: TAG, isBench: isBench, lookOf: lookOf, looks: looks, upfName: upfName, pkey: pkey, isBB: isBB, regShown: regShown, expandable: expandable, ends: ends, pairs: pairs, head: head, links: links, guess: guess, bind: bind, alive: alive, prefix: prefix, kinds: kinds, signals: signals, spread: spread, HANDS: HANDS, bits: bits, esc: esc, has: has, group: group, sigTable: sigTable, PROTO: PROTO, FAMILY: FAMILY
   };
 }() );
 if( typeof module!=='undefined' ) {
@@ -2426,7 +2523,7 @@ var RL = ( function () {
 
   function titleWidth( n ) {
     var z = n.tz||1;
-    return Math.max.apply( null, RC.title( n, true ).map( function ( s ) { return RC.cols( s )*6.7*z; } ) )+( n.kind==='inst' ? 44 : 22 )+2*RC.inset( n );
+    return Math.max.apply( null, RC.title( n, true ).map( function ( s, i ) { return RC.cols( s )*6.7*z+( n.tag&&!i ? RC.cols( n.tag )*6+8 : 0 ); } ) )+( n.kind==='inst' ? 44 : 22 )+2*RC.inset( n );
   }
 
   /** The next level of the lattice. */
@@ -5423,13 +5520,20 @@ var RT = ( function () {
   // ------------------------------------------------------------------------
   // the interpreter
   // ------------------------------------------------------------------------
-  /** files: [{ n: name, t: text, by: only read by other files }]
+  /** files: [{ n: name, t: text, by: 1 for a file that another one reads,
+      env: values of the environment variables that it uses }]
       host: { call( name, args ) } returns the result, or undefined when it does
       not know the command. The commands of the language itself come first. */
   function Interp( files, host ) {
+    var self = this;
     this.files = files;
     this.host = host;
     this.global = Object.create( null );
+    files.forEach( function ( f ) {
+      if( f.env ) {
+        self.global.env = Object.assign( self.global.env||Object.create( null ), f.env );
+      }
+    } );
     this.frames = [this.global];
     this.procs = Object.create( null );
     this.trail = [];
@@ -5437,6 +5541,8 @@ var RT = ( function () {
     this.count = 0;
     this.reading = [];
     this.used = {};
+    this.first = {}; // files that were started by themselves
+    this.inner = {}; // files that another one has read
   }
 
   var P = Interp.prototype;
@@ -5844,12 +5950,43 @@ var RT = ( function () {
     return out;
   };
 
-  /** Read a file that belongs to the texts. The longest common end of the
-      path decides, because folders can have been moved. */
+  /** Parts of a path without . and .., null when it leads out of the texts. */
+  function tidy( parts ) {
+    var out = [];
+    var lost = false;
+    parts.forEach( function ( s ) {
+      if( s==='..' ) {
+        lost = lost||!out.length;
+        out.pop();
+      } else if( s&&s!=='.' ) {
+        out.push( s );
+      }
+    } );
+    return lost ? null : out;
+  }
+
+  /** Parts of a path that is relative to the file that is being read. */
+  P.near = function ( path ) {
+    var here = this.reading.length ? this.files[this.reading[this.reading.length-1]].n.split( '/' ).slice( 0, -1 ) : [];
+    return path[0]==='/' ? null : tidy( here.concat( path.split( '/' ) ) );
+  };
+
+  /** Read a file that belongs to the texts. It is looked for beside the file
+      that names it. Folders can have been moved: otherwise the longest common
+      end of the path decides. */
   P.include = function ( name ) {
-    var want = name.replace( /\\/g, '/' ).split( '/' ).filter( function ( s ) { return s&&s!=='.'&&s!=='..'; } );
+    var path = name.replace( /\\/g, '/' );
+    var want = path.split( '/' ).filter( function ( s ) { return s&&s!=='.'&&s!=='..'; } );
+    var exact = [this.near( path ), tidy( path.split( '/' ) )].map( function ( q ) { return q ? q.join( '/' ) : ''; } );
     var best = -1;
     var size = 0;
+    exact.forEach( function ( q ) {
+      best = best<0&&q ? this.files.map( function ( f ) { return f.n; } ).indexOf( q ) : best;
+    }, this );
+    if( best>=0 ) {
+      this.file( best );
+      return true;
+    }
     this.files.forEach( function ( f, i ) {
       var have = f.n.split( '/' );
       var n = 0;
@@ -5873,11 +6010,25 @@ var RT = ( function () {
       throw new Error( 'the file reads itself: '+this.files[k].n );
     }
     this.used[k] = 1;
+    ( this.reading.length ? this.inner : this.first )[k] = 1;
     this.reading.push( k );
     try {
       this.text( { t: this.files[k].t, f: k } );
     } finally {
       this.reading.pop();
+    }
+  };
+
+  /** Do something that leaves the variables as they were. */
+  P.apart = function ( fn ) {
+    var all = this.global;
+    var was = Object.create( null );
+    Object.keys( all ).forEach( function ( n ) { was[n] = all[n]&&typeof all[n]==='object' ? Object.assign( Object.create( null ), all[n] ) : all[n]; } );
+    try {
+      return fn();
+    } finally {
+      Object.keys( all ).forEach( function ( n ) { delete all[n]; } );
+      Object.assign( all, was );
     }
   };
 
@@ -6893,6 +7044,37 @@ var RT = ( function () {
         default: throw new Error( '"file '+a[0].v+'" is not possible here' );
       }
     }
+   ,pwd: function () { return '.'; }
+   ,glob: function ( a ) {
+      var t = texts( a );
+      var self = this;
+      var dir = '';
+      var tails = false;
+      var out = [];
+      while( /^-/.test( t[0]||'' ) ) {
+        tails = tails||t[0]==='-tails';
+        if( /^-(directory|dir|path|types)$/.test( t[0] ) ) {
+          dir = t[0]==='-directory'||t[0]==='-dir' ? t[1] : dir;
+          t.shift();
+        }
+        t.shift();
+      }
+      t.forEach( function ( p ) {
+        var path = dir ? dir+'/'+p : p;
+        var near = self.near( path );
+        var far = path.split( '/' ).filter( function ( s ) { return s&&s!=='.'&&s!=='..'; } );
+        function fits( parts, whole ) {
+          return self.files.map( function ( f ) { return f.n; } ).filter( function ( n ) {
+            var have = n.split( '/' );
+            var at = have.length-parts.length;
+            return at>=0&&( !whole||at===0 )&&parts.every( function ( q, k ) { return glob( q ).test( have[at+k] ); } );
+          } );
+        }
+        var hits = near ? fits( near, true ) : [];
+        out = out.concat( ( hits.length ? hits : fits( far, false ) ).sort() );
+      } );
+      return fromList( out.filter( function ( n, i ) { return out.indexOf( n )===i; } ).map( function ( n ) { return tails ? n.split( '/' ).pop() : n; } ) );
+    }
    ,source: function ( a ) {
       var name = texts( a ).filter( function ( s ) { return s[0]!=='-'&&s!=='utf-8'; } ).pop()||'';
       if( !this.include( name ) ) {
@@ -6908,7 +7090,67 @@ var RT = ( function () {
    ,exit: function () { throw new Stop( 'return', '' ); }
   };
 
-  return { Interp: Interp, toList: toList, fromList: fromList, glob: glob, number: number, show: show, command: command, CMD: CMD };
+  /** Names of files as short as they are different:
+      'a/upf/x.upf', 'b/upf/x.upf', 'b/y.upf' -> 'a/upf/x.upf', 'b/upf/x.upf', 'y.upf' */
+  function tails( names ) {
+    var all = names.map( function ( n ) { return { p: n.split( '/' ), k: 1 }; } );
+    var again = true;
+    var count;
+    function tail( q ) {
+      return q.p.slice( -q.k ).join( '/' );
+    }
+    function grow( q ) {
+      if( count[tail( q )]>1&&q.k<q.p.length ) {
+        q.k += 1;
+        again = true;
+      }
+    }
+    while( again ) {
+      again = false;
+      count = Object.create( null );
+      all.forEach( function ( q ) { count[tail( q )] = ( count[tail( q )]||0 )+1; } );
+      all.forEach( grow );
+    }
+    return all.map( tail );
+  }
+
+  /** Environment variables that name a folder in a text: {name: name}. For
+      files that come without their environment, where the rest of the path
+      tells which file is meant. */
+  function folders( text ) {
+    var out = {};
+    ( text.match( /\benv\(\w+\)\}?(?=\/)/g )||[] ).forEach( function ( q ) {
+      var name = /\((\w+)\)/.exec( q )[1];
+      out[name] = name;
+    } );
+    return out;
+  }
+
+  /** Numbers of the files that another one reads: they are no start of their
+      own. reads: commands that read a file, the others do nothing here. */
+  function inner( files, reads ) {
+    var out = {};
+    files.forEach( function ( f, k ) {
+      var T = new Interp( files, { call: function ( name, args ) {
+        var free = args.filter( function ( q ) { return q[0]!=='-'; } );
+        var word = args.filter( function ( q, i ) { return q[0]!=='-'&&!/^-(?!hide_globals)/.test( args[i-1]||'' ); } )[0]||free.pop();
+        if( reads.test( name )&&word ) {
+          T.include( word );
+        }
+        return '';
+      } } );
+      try {
+        T.file( k );
+      } catch( err ) {
+        // an endless loop: what was found until then counts
+        T.used[k] = 1;
+      }
+      Object.keys( T.used ).forEach( function ( i ) { out[i] = out[i]||Number( i )!==k; } );
+    } );
+    return Object.keys( out ).filter( function ( i ) { return out[i]; } ).map( Number );
+  }
+
+  return { Interp: Interp, inner: inner, folders: folders, tails: tails, toList: toList, fromList: fromList, glob: glob, number: number, show: show, command: command, CMD: CMD };
 }() );
 if( typeof module!=='undefined' ) {
   module.exports = RT;
@@ -6936,9 +7178,20 @@ var RF = ( function () {
     return /[*?]/.test( s );
   }
 
-  function Finder( M ) {
+  /** First part of a path that lies outside of the figure: in a testbench
+      around the design, or in a block that the design does not have. */
+  var OUTSIDE = '..';
+
+  /** how: { root: the top module that names belong to, the first one without
+                   it, or the path of a block: the design in a testbench
+             at: path of the design in the testbench a file was written for } */
+  function Finder( M, how ) {
     this.M = M;
-    this.top = [M.D.tops[0][0]];
+    this.root = [].concat( how&&how.root||M.D.tops[0][0] );
+    this.top = this.root; // the block that the present file is written for
+    this.deep = 0;        // how many files were loaded for a block of their own
+    this.at = how&&how.at||null;
+    this.hits = {};
     this.memo = {};
     this.index = new Map();
   }
@@ -7116,17 +7369,62 @@ var RF = ( function () {
     return hits.filter( function ( q ) { return q[1]!==false; } ).map( function ( q ) { return { t: 'reg', p: path, n: q[0].n, b: q[1] }; } );
   };
 
-  /** Objects with a name relative to a block.
-      want: kinds in the order of preference, e.g. ['inst', 'port'] */
-  P.find = function ( scope, name, want ) {
-    var self = this;
-    var parts = this.parts( name );
-    var out = {};
-    var abs = name[0]==='/';
-    var from = abs ? this.top : scope;
-    var again;
-    var rooted;
+  /** Whole path of a scope: from the top of the testbench that a file was
+      written for, else from the top of the figure. */
+  P.path = function ( scope ) {
+    return scope[0]===OUTSIDE ? scope.slice( 1 ) : ( this.at||[] ).concat( scope.slice( this.root.length ) );
+  };
 
+  /** Where names begin that start with /: at the outermost top, or at the block
+      that a file was loaded for. */
+  P.base = function () {
+    return this.deep||this.top!==this.root ? this.path( this.top ) : [];
+  };
+
+  /** Whole path of a name, whether the figure has it or not. */
+  P.going = function ( scope, name ) {
+    return ( name[0]==='/' ? this.base() : this.path( scope ) ).concat( this.parts( name ) );
+  };
+
+  /** Does a whole path lead into the figure? */
+  P.within = function ( path ) {
+    return ( this.at||[] ).every( function ( s, i ) { return s===path[i]; } );
+  };
+
+  /** Objects at a whole path. */
+  P.reach = function ( path, want ) {
+    return this.within( path ) ? this.search( this.root, path.slice( ( this.at||[] ).length ), want ) : [];
+  };
+
+  /** Objects with a name relative to a block.
+      want: kinds in the order of preference, e.g. ['inst', 'port']
+      exact: / in front means only what the standard says. Otherwise a name that
+      leads nowhere may also begin at the block of the file, or at the chip. */
+  P.find = function ( scope, name, want, exact ) {
+    var parts = this.parts( name );
+    var free = name[0]==='/'&&!exact;
+    var out;
+    if( name[0]!=='/'&&scope[0]!==OUTSIDE ) {
+      return this.search( scope, parts, want );
+    }
+    out = this.reach( this.going( scope, name ), want );
+    if( free&&!out.length ) {
+      out = this.search( this.top, parts, want );
+      out = out.length ? out : this.search( this.root, parts, want );
+    }
+    return out;
+  };
+
+  /** Objects below a block of the figure. parts: the name, taken apart */
+  P.search = function ( from, parts, want ) {
+    var self = this;
+    var out = {};
+    var own = this.mod( this.root );
+    var top = own ? [this.root[this.root.length-1], own.name] : [];
+
+    function found() {
+      return Object.keys( out ).length>0;
+    }
     function add( list ) {
       list.forEach( function ( o ) { out[self.key( o )] = o; } );
       return list.length>0;
@@ -7160,17 +7458,17 @@ var RF = ( function () {
     if( !parts.length ) {
       return want.indexOf( 'inst' )>=0 ? [{ t: 'inst', p: from, n: '' }] : [];
     }
-    rooted = abs&&parts[0]===this.top[0]&&parts.length>1;
-    if( rooted ) {
-      parts.shift();
-    }
     walk( from, 0 );
-    // names that begin with the top module or its instance in a testbench
-    again = !Object.keys( out ).length&&parts.length>1&&( parts[0]===this.top[0]||abs );
-    if( again ) {
-      parts.shift();
-      walk( this.top, 0 );
+    // the name of the top module itself, or names that begin with it
+    if( !found()&&top.indexOf( parts[0] )>=0 ) {
+      if( parts.length>1 ) {
+        parts = parts.slice( 1 );
+        walk( this.root, 0 );
+      } else if( want.indexOf( 'inst' )>=0 ) {
+        add( [{ t: 'inst', p: this.root, n: '' }] );
+      }
     }
+    Object.assign( this.hits, out );
     return Object.keys( out ).map( function ( k ) { return out[k]; } );
   };
 
@@ -7188,7 +7486,7 @@ var RF = ( function () {
     }( path, at ? at.mid : null ) );
   };
 
-  return { Finder: Finder, plain: plain, wild: wild, bits: bits, index: index };
+  return { Finder: Finder, OUTSIDE: OUTSIDE, plain: plain, wild: wild, bits: bits, index: index };
 }() );
 if( typeof module!=='undefined' ) {
   module.exports = RF;
@@ -7390,12 +7688,14 @@ var RU = ( function () {
     return lo+1;
   }
 
-  /** Reader that both UPF and SDC are built on. table: { command: function } */
-  function Reader( M, files, table ) {
+  /** Reader that both UPF and SDC are built on. table: { command: function }
+      how: where names begin, as for the finder */
+  function Reader( M, files, table, how ) {
     var self = this;
+    var short = RT.tails( files.map( function ( f ) { return f.n; } ) );
     this.M = M;
-    this.F = new RF.Finder( M );
-    this.files = files.map( function ( f ) { return { n: f.n, t: f.t, by: f.by, at: lines( f.t ) }; } );
+    this.F = new RF.Finder( M, how );
+    this.files = files.map( function ( f, i ) { return { n: f.n, s: short[i], t: f.t, by: f.by, env: f.env, at: lines( f.t ) }; } );
     this.stmts = [];
     this.warns = [];
     this.unknown = {};
@@ -7448,6 +7748,10 @@ var RU = ( function () {
     if( q ) {
       return '読み込むファイルがありません: '+q[1];
     }
+    q = /^can't read "(?:::)?env\((.*)\)": no such variable$/.exec( m );
+    if( q ) {
+      return '環境変数が決まっていません: '+q[1]+' (値を設定してから、この HTML を作り直してください)';
+    }
     q = /^can't read "(.*)": no such variable$/.exec( m );
     if( q ) {
       return '変数が決まっていません: '+q[1];
@@ -7458,8 +7762,19 @@ var RU = ( function () {
   // ------------------------------------------------------------------------
   // power intent
   // ------------------------------------------------------------------------
-  function Power( M, files ) {
-    this.scope = [M.D.tops[0][0]];
+  /** how: { root: top module of the figure or path of the design in it, at:
+      path of the design in a testbench that the figure lacks }. Without it,
+      the files are read in the way that fits. */
+  function Power( M, files, how ) {
+    var self = this;
+    if( !how ) {
+      return fitting( M, files );
+    }
+    this.at = how.at||null;
+    this.scope = [].concat( this.at ? RF.OUTSIDE : how.root );
+    this.sure = false;   // the outermost file names the top of the figure as its own
+    this.claim = 0;      // does the file for the design name it as its top? 1 yes, -1 another
+    this.astray = [];    // scopes that the design lacks: { p: path, s: only that of load_upf -scope }
     this.version = null; // that of the file being read
     this.doms = {};
     this.up = {};
@@ -7477,40 +7792,135 @@ var RU = ( function () {
     this.memo = {};
     this.sm = {};
     this.og = {};
-    Reader.call( this, M, files, CMD );
+    Reader.call( this, M, files, CMD, how );
     this.finish();
-    this.complete();
+    // how well this reading suits the design: names that it finds, domains
+    this.fits = Object.keys( this.F.hits ).length+CHANCE*( this.claim+( this.at&&this.named() ? 1 : 0 ) );
+    this.shows = Object.keys( this.doms ).filter( function ( k ) { return self.doms[k].els.length>0; } ).length;
   }
 
   var P = Power.prototype = Object.create( Reader.prototype );
+  var CHANCE = 3; // so many names of a design are found by chance
+
+  /** Blocks at which the names of a file can begin. With a testbench: the
+      design under test, then the testbench as a whole and its modules. */
+  function starts( M ) {
+    var top = M.D.tops[0];
+    if( !M.D.uvm ) {
+      return M.D.tops.slice( 0, 20 ).map( function ( t ) { return [t[0]]; } );
+    }
+    return [[top[0]].concat( M.D.uvm.dut ), [top[0]]].concat( M.mod( top[1] ).insts.filter( function ( i ) { return !M.mod( i.m ).u; } ).map( function ( i ) { return [top[0], i.n]; } ) );
+  }
+
+  /** The reading that suits the design. First names begin in the first top
+      module of the figure, then in the others, and at last in a testbench that
+      the figure lacks: load_upf dut.upf -scope tb/u_dut
+      A design that lacks one of its blocks looks alike, but then most names are
+      found all the same, and it has power domains of its own. */
+  function fitting( M, files ) {
+    var roots = starts( M );
+    var best = new Power( M, files, { root: roots[0] } );
+    var other = null;
+    var more;
+    var suits;
+    if( best.fits<=CHANCE ) {
+      roots.slice( 1 ).forEach( function ( root ) {
+        var next = new Power( M, files, { root: root } );
+        best = next.fits>best.fits ? next : best;
+      } );
+    }
+    best.astray.filter( function ( q ) { return q.p.length>0&&( q.s ? best.fits<=CHANCE : !best.sure ); } ).map( function ( q ) { return join( q.p ); } ).filter( uniq ).slice( 0, 8 ).forEach( function ( path ) {
+      ( best.fits<=CHANCE ? roots : [best.F.root] ).forEach( function ( root ) {
+        var next = new Power( M, files, { root: root, at: path.split( '/' ) } );
+        other = !other||next.fits>other.fits ? next : other;
+      } );
+    } );
+    // names that it must find in addition when the first reading shows something
+    more = best.fits ? CHANCE : CHANCE-1;
+    suits = other&&other.shows&&other.fits>=best.fits+( best.shows ? more : 0 );
+    best = suits ? other : best;
+    best.complete();
+    return best;
+  }
+
+  /** Does the instance in the testbench have the name of the design, or dut? */
+  P.named = function () {
+    var name = this.F.mod( this.F.root ).name.replace( /\W/g, '\\$&' );
+    return new RegExp( '(^|_)(dut|'+name+')\\d*(_|$)', 'i' ).test( this.at[this.at.length-1] );
+  };
+
+  P.outside = function ( scope ) {
+    return scope[0]===RF.OUTSIDE;
+  };
+
+  /** Is a supply, by its key 'n:soc_top/VDD', part of the figure? */
+  P.inside = function ( k ) {
+    return k.slice( 2, 2+RF.OUTSIDE.length+1 )!==RF.OUTSIDE+'/';
+  };
+
+  /** What is said outside of the figure has nothing that could be missing. For
+      a block whose RTL was not read, the reason is told. */
+  P.miss = function ( st, text, scope ) {
+    var at = scope||this.scope;
+    var mod = this.outside( at ) ? null : this.F.mod( at );
+    var closed = mod&&mod.bb&&/^(設計|制御信号)/.test( text );
+    if( !this.outside( at ) ) {
+      Reader.prototype.miss.call( this, st, closed ? text+' ('+at[at.length-1]+' の RTL を読んでいないため)' : text );
+    }
+  };
+
+  /** Scope for the name that set_scope gives. One that the figure lacks lies
+      outside: what is said there changes nothing in the figure. */
+  P.move = function ( name ) {
+    var F = this.F;
+    var path = F.going( this.scope, name==='.'||name==='..' ? '' : name );
+    var hit;
+    if( name==='..' ) {
+      // a file cannot leave the block that it was loaded for
+      path = path.length>F.base().length ? path.slice( 0, -1 ) : path;
+      hit = F.reach( path, ['inst'] )[0];
+    } else {
+      hit = F.find( this.scope, name==='.' ? '' : name, ['inst'], true )[0];
+    }
+    return hit ? hit.p : [RF.OUTSIDE].concat( path );
+  };
 
   // ---- names ----
   /** Full name of an object that lives in a scope of the design. */
   P.full = function ( name, scope ) {
     var i = name.lastIndexOf( '/' );
     var at = scope||this.scope;
+    var where;
     var hit;
     if( i<0 ) {
       return join( at )+'/'+name;
     }
-    hit = this.F.find( at, name.slice( 0, i )||'/', ['inst'] )[0];
-    return join( hit ? hit.p : at.concat( [name.slice( 0, i )] ) )+'/'+name.slice( i+1 );
+    where = name.slice( 0, i )||'/';
+    hit = this.F.find( at, where, ['inst'], true )[0];
+    // not a block: a switch, as in SW/out, or one that the design lacks
+    return join( hit ? hit.p : ( i&&name[0]!=='/' ? at.concat( [where] ) : [RF.OUTSIDE].concat( this.F.going( at, where ) ) ) )+'/'+name.slice( i+1 );
   };
 
-  /** Name in a table, first in this scope and then in those above it. */
+  /** Name in a table, first in this scope and then in those above it. One with
+      / in front that the block of the file lacks may be meant from the chip. */
   P.look = function ( table, name ) {
     var at = this.scope.slice();
     var k = this.full( name );
-    while( !has( table, k )&&at.length>1 ) {
+    var least = this.outside( at ) ? 1 : this.F.root.length;
+    while( !has( table, k )&&at.length>least ) {
       at.pop();
       k = this.full( name, at );
+    }
+    if( !has( table, k )&&name[0]==='/' ) {
+      k = this.full( name.slice( 1 ), this.F.root );
     }
     return has( table, k ) ? k : '';
   };
 
   P.short = function ( full ) {
-    var top = this.F.top[0]+'/';
-    return full.indexOf( top )===0 ? full.slice( top.length ) : full;
+    var top = join( this.F.root )+'/';
+    var out = RF.OUTSIDE+'/';
+    return full.indexOf( top )===0 ? full.slice( top.length ) : ( full.indexOf( out )===0 ? full.slice( out.length ) : full );
   };
 
   // ---- supplies: nets and ports that are connected are one rail ----
@@ -7804,13 +8214,28 @@ var RU = ( function () {
     }
    ,set_design_top: function ( a, n ) {
       var st = this.note( n, 'other' );
-      var name = ( a[0]||'' ).split( '/' ).pop();
+      // set_design_top TB -testbench: an option of some simulators
+      var name = ( a.filter( function ( s ) { return s[0]!=='-'; } )[0]||'' ).split( '/' ).pop();
       var M = this.M;
       var hit = null;
       var F = this.F;
-      if( name===M.mod( M.D.tops[0][1] ).name||name===M.D.tops[0][0] ) {
+      var out = this.outside( this.scope );
+      var here = F.mod( this.scope );
+      var own = !!here&&here.name===name; // a file that was loaded for this block
+      var known = !out&&( name===F.mod( F.root ).name||name===F.root[F.root.length-1] );
+      var top;
+      this.sure = this.sure||( known&&!this.F.deep );
+      top = !!this.at&&!out&&this.scope.length===F.root.length;
+      if( top ) {
+        // the instance in a testbench can have another name: tb/u_dut
+        this.claim = own||name===this.at[this.at.length-1] ? 1 : ( /\//.test( a.join( ' ' ) ) ? this.claim : -1 );
+      }
+      if( known&&!own ) {
         this.scope = F.top.slice();
-      } else {
+      }
+      if( own||known ) {
+        F.hits['top|'+join( this.scope )] = 1;
+      } else if( !this.F.deep&&!out ) {
         // the power intent of a block that is part of this design
         F.each( F.top, function ( p, mod ) {
           if( !hit&&mod.name===name ) {
@@ -7823,44 +8248,87 @@ var RU = ( function () {
         }
       }
       st.say = '対象の最上位: '+name+( hit ? ' (この図では '+join( hit )+')' : '' );
-      st.refs.push( 'inst|'+join( this.scope )+'|' );
+      if( !this.outside( this.scope ) ) {
+        st.refs.push( 'inst|'+join( this.scope )+'|' );
+      }
     }
    ,set_scope: function ( a, n ) {
-      var was = join( this.scope );
+      var F = this.F;
+      var was = this.scope;
+      var back = '/'+join( F.path( was ).slice( F.base().length ) );
       var name = a[0]||'/';
-      var hit = name==='..' ? { p: this.scope.length>this.F.top.length ? this.scope.slice( 0, -1 ) : this.scope } : this.F.find( this.scope, name==='.' ? '' : name, ['inst'] )[0];
-      var st;
-      if( hit ) {
-        this.scope = hit.p;
+      var st = this.note( n, 'other' );
+      var path;
+      var lost;
+      this.scope = this.move( name );
+      path = F.path( this.scope );
+      if( !this.outside( this.scope ) ) {
+        st.say = '以降の名前の基準: '+join( this.scope );
+        st.refs.push( 'inst|'+join( this.scope )+'|' );
+        return back;
       }
-      st = this.note( n, 'other', ['inst|'+join( this.scope )+'|'] );
-      st.say = '以降の名前の基準: '+join( this.scope );
-      if( !hit ) {
-        this.miss( st, '設計に見つかりません: '+name );
+      // a place that the design should have, and not one of the testbench
+      lost = F.within( path );
+      st.say = '以降の名前の基準: '+( lost ? '図に無い ' : 'テストベンチの ' )+( join( path )||'最上位' );
+      if( lost ) {
+        this.miss( st, '設計に見つかりません: '+name, name[0]==='/' ? F.top : was );
       }
-      return '/'+this.short( was );
+      if( !this.F.deep ) {
+        this.astray.push( { p: path, s: false } );
+      }
+      return back;
     }
    ,load_upf: function ( a, n ) {
       var o = options( n, a );
       var was = this.scope;
+      var top = this.F.top;
       var st = this.note( n, 'other' );
       var self = this;
+      var version = this.version;
+      var bench = this.at&&!this.F.deep;
+      function load( scope ) {
+        self.scope = scope;
+        try {
+          if( !self.T.include( o._[0]||'' ) ) {
+            Reader.prototype.miss.call( self, st, '読み込むファイルがありません: '+o._[0] );
+          }
+        } finally {
+          self.scope = was;
+          self.version = version;
+          self.F.top = top;
+        }
+      }
       st.say = 'UPF を読み込む: '+o._[0]+( o['-scope'] ? ' (対象 '+one( o, '-scope' )+')' : '' );
-      ( o['-scope'] ? list( one( o, '-scope' ) ) : ['.'] ).forEach( function ( name ) {
-        var hit = self.F.find( was, name==='.' ? '' : name, ['inst'] );
+      if( !o['-scope'] ) {
+        // as if the text stood here
+        load( was );
+        return;
+      }
+      list( one( o, '-scope' ) ).forEach( function ( name ) {
+        var hit = self.F.find( was, name==='.' ? '' : name, ['inst'], true );
         if( !hit.length ) {
+          if( !self.F.deep ) {
+            self.astray.push( { p: self.F.going( was, name ), s: true } );
+          }
           self.miss( st, '設計に見つかりません: '+name );
+          st.say += self.outside( was ) ? ' 図の外' : '';
           return;
         }
+        // names that begin with / are those of the block now
         hit.forEach( function ( q ) {
           st.refs.push( 'inst|'+join( q.p )+'|' );
-          self.scope = q.p;
-          if( !self.T.include( o._[0]||'' ) ) {
-            self.miss( st, '読み込むファイルがありません: '+o._[0] );
+          self.F.top = q.p;
+          self.F.deep += 1;
+          try {
+            load( q.p );
+          } finally {
+            self.F.deep -= 1;
           }
         } );
+        if( bench&&hit[0].p.length===self.F.root.length ) {
+          st.say = 'UPF を読み込む: '+o._[0]+' (対象 '+name+' = この図の '+hit[0].p[hit[0].p.length-1]+')';
+        }
       } );
-      this.scope = was;
     }
    ,create_power_domain: function ( a, n ) {
       var self = this;
@@ -7870,6 +8338,7 @@ var RU = ( function () {
       var full = this.full( o._[0]||'?', scope );
       var d = this.doms[full];
       var bare;
+      var whole;
       if( !d ) {
         d = { n: o._[0], full: full, scope: scope, els: [], ex: [], st: [], k: Object.keys( this.doms ).length };
         this.doms[full] = d;
@@ -7886,7 +8355,8 @@ var RU = ( function () {
         self.elements( t, st, ['inst'], scope ).forEach( function ( q ) { d.ex.push( q.p ); } );
       } );
       bare = !o['-elements']&&!yes( o, '-update' );
-      if( bare||yes( o, '-include_scope' ) ) {
+      whole = ( bare||yes( o, '-include_scope' ) )&&!this.outside( scope );
+      if( whole ) {
         d.els.push( scope );
         st.refs.push( 'inst|'+join( scope )+'|' );
       }
@@ -7901,7 +8371,7 @@ var RU = ( function () {
         h.same = k||h.same;
         st.refs.push( 'set|'+( k||h.n ) );
       } );
-      st.say = '電源ドメイン '+d.n+' を作る。対象: '+( d.els.map( function ( p ) { return p.length>self.F.top.length ? p.slice( self.F.top.length ).join( '/' ) : p[p.length-1]; } ).filter( uniq ).join( ', ' )||'なし' );
+      st.say = '電源ドメイン '+d.n+' を作る。対象: '+( d.els.map( function ( p ) { return p.length>self.F.top.length ? p.slice( self.F.top.length ).join( '/' ) : p[p.length-1]; } ).filter( uniq ).join( ', ' )||( this.outside( scope ) ? '図の外' : 'なし' ) );
       return o._[0]||'';
     }
    ,create_supply_port: function ( a, n ) {
@@ -8091,7 +8561,7 @@ var RU = ( function () {
       var o = options( n, a );
       var st = this.note( n, 'state', ['pst|'+o._[0]] );
       var names = list( one( o, '-supplies' ).replace( /,/g, ' ' ) );
-      this.psts.push( { n: o._[0], cols: names.map( function ( x ) { return { n: x, k: self.supply( x, st ) }; } ), rows: [], st: st.id } );
+      this.psts.push( { n: o._[0], cols: names.map( function ( x ) { return { n: x, k: self.supply( x, st ) }; } ), rows: [], st: st.id, scope: this.scope } );
       this.psts[this.psts.length-1].cols.forEach( function ( c ) { st.refs.push( 'sup|'+c.k ); } );
       st.say = '電源状態の表 '+o._[0]+' (列: '+names.join( ', ' )+')';
       return o._[0]||'';
@@ -8267,7 +8737,11 @@ var RU = ( function () {
       };
     }
   } );
-  CMD.load_upf_protected = CMD.load_upf;
+  // the variables of the loaded file stay in it
+  CMD.load_upf_protected = function ( a, n ) {
+    var self = this;
+    this.T.apart( function () { CMD.load_upf.call( self, a, n ); } );
+  };
   CMD.add_supply_state = CMD.add_port_state;
 
   var TO = { inputs: '入力', outputs: '出力', both: '入力と出力' };
@@ -8309,11 +8783,35 @@ var RU = ( function () {
   // commands that came with UPF 2.0
   var MODERN = /^(create_supply_set|associate_supply_set|connect_supply_set|add_power_state|load_upf|find_objects|use_interface_cell)$/;
 
+  /** Power intent of the testbench, or of a block that the design lacks, has
+      no place in the figure. Supplies stay, they can feed the design. */
+  P.forget = function () {
+    var self = this;
+    function here( q ) {
+      return !self.outside( ( q.dom||q ).scope );
+    }
+    Object.keys( this.doms ).forEach( function ( k ) {
+      if( !here( self.doms[k] ) ) {
+        delete self.doms[k];
+      }
+    } );
+    ['sw', 'iso', 'ls', 'ret'].forEach( function ( k ) { self[k] = self[k].filter( here ); } );
+    this.psts = this.psts.filter( function ( t ) {
+      return here( t )||t.cols.some( function ( c ) { return c.k&&self.rail( c.k ).mem.some( function ( m ) { return self.inside( m ); } ); } );
+    } );
+    this.stmts.forEach( function ( st ) {
+      st.refs = st.refs.filter( function ( r ) { return !/^(dom|sw|iso|ls|ret|lg)\|\.\.\//.test( r ); } );
+    } );
+  };
+
   P.complete = function () {
     var self = this;
-    var top = this.F.top;
+    var depth;
+    var pads;
     var modern = this.modern||this.stmts.some( function ( st ) { return MODERN.test( st.n ); } );
     this.roots = {};
+    this.rails = {};
+    this.forget();
     // without upf_version the commands tell which rules hold
     this.iso.concat( this.ls, this.ret ).forEach( function ( s ) { s.old = s.ver===null ? !modern : s.ver<2; } );
     this.iso.forEach( function ( s ) { s.st.forEach( function ( i ) { self.stmts[i].say = sayIso( s ); } ); } );
@@ -8336,7 +8834,6 @@ var RU = ( function () {
       } );
     } );
     // rails: one object for everything that is connected
-    this.rails = {};
     Object.keys( this.up ).forEach( function ( k ) { self.rail( k ); } );
     Object.keys( this.doms ).forEach( function ( k ) {
       var d = self.doms[k];
@@ -8360,14 +8857,17 @@ var RU = ( function () {
       } );
       s.ins.forEach( function ( q ) { self.rail( q.k ).to.push( s ); } );
     } );
+    // terminals of the chip, or of the block the power intent is written for
+    pads = Object.keys( this.sports ).filter( function ( k ) {
+      var p = self.sports[k];
+      return !p.sw&&p.d!=='out'&&!self.outside( p.scope );
+    } );
+    depth = Math.min.apply( null, pads.map( function ( k ) { return self.sports[k].scope.length; } ) );
+    pads = pads.filter( function ( k ) { return self.sports[k].scope.length===depth; } ).map( function ( k ) { return 'p:'+k; } );
     Object.keys( this.rails ).forEach( function ( id ) {
       var r = self.rails[id];
       r.gate = r.from.length>0;
-      // a terminal of the chip, or of the block the power intent is written for
-      r.pads = r.mem.filter( function ( k ) {
-        var p = k.slice( 0, 2 )==='p:' ? self.sports[k.slice( 2 )] : null;
-        return p&&!p.sw&&join( p.scope )===join( top )&&p.d!=='out';
-      } );
+      r.pads = r.mem.filter( function ( k ) { return pads.indexOf( k )>=0; } );
     } );
     [this.iso, this.ret].forEach( function ( table ) {
       table.forEach( function ( s ) {
@@ -8440,7 +8940,7 @@ var RU = ( function () {
       } );
       // the net that lies highest gives the name
       names = r.mem.filter( function ( x ) { return x[0]==='n'; } ).concat( r.mem.filter( function ( x ) { return x[0]==='p'; } ) );
-      names.sort( function ( a, b ) { return a.split( '/' ).length-b.split( '/' ).length; } );
+      names.sort( function ( a, b ) { return self.inside( b )-self.inside( a )||a.split( '/' ).length-b.split( '/' ).length; } );
       r.n = names.length ? names[0].slice( 2 ).split( '/' ).pop() : this.short( id.slice( 2 ) ).replace( /\.(primary\.)?power$/, '' );
       r.key = ( names[0]||id ).slice( 2 );
       r.set = !names.length;
@@ -9277,7 +9777,19 @@ var RU = ( function () {
     return out;
   };
 
-  return { Power: Power, Reader: Reader, options: options, one: one, yes: yes, logic: logic, clampOf: clampOf, target: target, idOf: idOf, bitOf: bitOf, start: start, join: join, uniq: uniq, lineOf: lineOf };
+  /** UPF or SDC of a design. Kind: Power or RS.Times. A file that another one
+      reads is no start of its own. When that shows only now, because the name
+      was made from objects of the design, all is read once more. */
+  function open( Kind, M, files ) {
+    var out = new Kind( M, files );
+    var twice = Object.keys( out.T.first ).filter( function ( k ) { return out.T.inner[k]; } );
+    if( !twice.length ) {
+      return out;
+    }
+    return new Kind( M, files.map( function ( f, k ) { return twice.indexOf( String( k ) )<0 ? f : Object.assign( {}, f, { by: 1 } ); } ) );
+  }
+
+  return { Power: Power, Reader: Reader, open: open, options: options, one: one, yes: yes, logic: logic, clampOf: clampOf, target: target, idOf: idOf, bitOf: bitOf, start: start, join: join, uniq: uniq, lineOf: lineOf };
 }() );
 if( typeof module!=='undefined' ) {
   module.exports = RU;
@@ -9430,7 +9942,8 @@ var RS = ( function () {
     this.attr = {};
     this.unit = 1; // of the times, in ns
     this.cone = new Cone( M );
-    RU.Reader.call( this, M, files, CMD );
+    // in a testbench, constraints belong to the design under test
+    RU.Reader.call( this, M, files, CMD, M.D.uvm ? { root: [M.D.tops[0][0]].concat( M.D.uvm.dut ) } : null );
     this.top = this.F.top;
     this.finish();
     this.complete();
@@ -9819,6 +10332,14 @@ var RS = ( function () {
     }
    ,current_design: function () { return this.wrap( [{ t: 'inst', p: this.top, n: '' }] ); }
    ,current_instance: function () { return ''; }
+   ,read_sdc: function ( a, n ) {
+      var name = a.filter( function ( s ) { return s[0]!=='-'; } ).pop()||'';
+      var st = this.note( n, 'other' );
+      st.say = 'SDC を読み込む: '+name;
+      if( !this.T.include( name ) ) {
+        this.miss( st, '読み込むファイルがありません: '+name );
+      }
+    }
    ,get_object_name: function ( a ) {
       var top = this.top;
       return RT.fromList( this.objs( a[0], ['port', 'pin', 'cell', 'clock'] ).map( function ( o ) { return nameOf( o, top ); } ) );
@@ -11223,7 +11744,8 @@ var RW = ( function () {
         } );
         cuts += cut ? 1 : 0;
       }
-      if( e.cls==='clk' ) {
+      // nothing is constrained outside of the design, in a testbench
+      if( e.cls==='clk'||path.length<C.top.length ) {
         return;
       }
       ix.forEach( one );
@@ -12027,7 +12549,11 @@ var RK = ( function () {
       }
       list.slice().sort( function ( x, y ) { return at( x )-at( y ); } ).forEach( function ( x ) {
         var q = mod.sig[x]||[];
-        if( q[2] ) {
+        if( q[4] ) {
+          // a wire of a testbench: the statements that make the connection
+          ( q[5]||[] ).forEach( function ( l ) { add( l, true ); } );
+          list = list.filter( function ( y ) { return y!==x; } );
+        } else if( q[2] ) {
           decl[q[2]] = 1;
           add( [mod.loc[0], q[2]], true );
         }
@@ -12085,6 +12611,17 @@ var RK = ( function () {
         var mod = M.mod( x.mid );
         var at = M.at( x.path );
         var defined;
+        if( p.src&&p.src.k ) {
+          // a port of a component: its variable and the wires at it
+          if( p.src.at ) {
+            add( p.src.at, true );
+          }
+          nets( mod, [p.src.n] );
+          if( at.inst&&at.inst.c[p.src.n] ) {
+            nets( M.mod( at.parent ), ( at.inst.c[p.src.n].p||[] ).map( function ( s ) { return s[2]; } ) );
+          }
+          return;
+        }
         ( x.unk ? [] : ( p.members||[p.src] ).slice().sort( function ( a, b ) { return a.l-b.l; } ) ).forEach( function ( m ) { add( [mod.loc[0], m.l||mod.loc[1]], true ); } );
         if( at.inst ) {
           search( M, at.inst.loc[0], at.inst.loc[1], at.inst.loc[2]||at.inst.loc[1], names( p ), '\\.\\s*' ).forEach( function ( l ) { add( [at.inst.loc[0], l], true ); } );
@@ -12206,7 +12743,7 @@ var RK = ( function () {
     return out;
   }
 
-  return { onto: onto, from: from, about: about, code: code, codeOf: codeOf, word: word, count: count, names: names, nearest: nearest, none: none };
+  return { onto: onto, from: from, about: about, code: code, codeOf: codeOf, word: word, count: count, names: names, nearest: nearest, none: none, locate: locate, deeper: deeper, wires: wires };
 }() );
 if( typeof module!=='undefined' ) {
   module.exports = RK;
@@ -12224,6 +12761,7 @@ var RX = ( function () {
   var LINE = 18;    // height of a line, as in the style sheet
   var MORE = 12;    // lines above and below the visible ones
   var MANY = 2000;  // lines that a search shows at most
+  var SORT = 12;    // a list with more files is in the order of their names
 
   function set( text ) {
     var out = Object.create( null );
@@ -12341,6 +12879,7 @@ var RX = ( function () {
   function Viewer( o ) {
     var self = this;
     var el = document.createElement( 'section' );
+    var short = RT.tails( o.files.map( function ( f ) { return f.n; } ) );
     this.o = o;
     this.el = el;
     this.words = set( ( o.words||[] ).join( ' ' ) );
@@ -12358,7 +12897,9 @@ var RX = ( function () {
     this.body = el.querySelector( '.txb' );
     this.sheet = el.querySelector( '.txs' );
     this.list = el.querySelector( '.txf' );
-    this.list.innerHTML = this.files.map( function ( f, i ) { return '<option value="'+i+'">'+esc( f.n )+'</option>'; } ).join( '' );
+    this.list.innerHTML = short.map( function ( n, i ) { return [n, i]; } ).sort( function ( p, q ) {
+      return short.length>SORT&&p[0]!==q[0] ? ( p[0]<q[0] ? -1 : 1 ) : p[1]-q[1];
+    } ).map( function ( q ) { return '<option value="'+q[1]+'">'+esc( q[0] )+'</option>'; } ).join( '' );
     this.list.onchange = function () { self.show( Number( self.list.value ), 1 ); };
     this.body.onscroll = function () {
       if( self.body.clientHeight ) {
@@ -12403,6 +12944,7 @@ var RX = ( function () {
     }
     this.f = f;
     this.list.value = String( f );
+    this.list.title = q.n;
     this.sheet.style.height = q.lines.length*LINE+'px';
     this.sheet.style.minWidth = 'calc('+( q.cols+4 )+'ch + 56px)';
     this.top = Math.max( 0, ( line-1 )*LINE-( this.body.clientHeight||360 )/3 );
@@ -12411,6 +12953,22 @@ var RX = ( function () {
     this.last = '';
     this.ruler();
     this.draw();
+  };
+
+  /** What is on the screen: { n: name of the file, y: position } */
+  Viewer.prototype.spot = function () {
+    return { n: this.files[this.f] ? this.files[this.f].n : '', y: Math.round( this.top ) };
+  };
+
+  /** Go back to such a place, if the file is still there. */
+  Viewer.prototype.back = function ( at ) {
+    var f = this.files.map( function ( q ) { return q.n; } ).indexOf( at.n );
+    if( f>=0 ) {
+      this.show( f, 1 );
+      this.top = at.y;
+      this.body.scrollTop = at.y;
+      this.draw();
+    }
   };
 
   /** The text is on the page again: a scroll position does not survive that. */
@@ -12643,7 +13201,7 @@ var RP = ( function () {
 
   /** Where a statement stands: 'soc_top.upf:12' */
   function place( T, st ) {
-    return T.files[st.f] ? T.files[st.f].n+':'+st.a : '';
+    return T.files[st.f] ? T.files[st.f].s+':'+st.a : '';
   }
 
   function warnings( T, src ) {
@@ -12651,7 +13209,7 @@ var RP = ( function () {
       return '';
     }
     return '<h3>'+src.toUpperCase()+' の確認事項 ('+T.warns.length+')</h3>'+limit( T.warns, function ( w ) {
-      return '<button class="li warn" data-ln="'+src+':'+w.f+':'+w.a+'"><span>'+esc( w.m )+'<small>'+esc( T.files[w.f] ? T.files[w.f].n+':'+w.a : '' )+'</small></span></button>';
+      return '<button class="li warn" data-ln="'+src+':'+w.f+':'+w.a+'"><span>'+esc( w.m )+'<small>'+esc( T.files[w.f] ? T.files[w.f].s+':'+w.a : '' )+'</small></span></button>';
     } );
   }
 
@@ -12885,6 +13443,9 @@ var RP = ( function () {
     if( !S.upf ) {
       h += '<div class="btns"><button class="go" data-on="upf">UPF を図に反映する</button></div>';
     }
+    if( U.at ) {
+      h += '<p class="note">テストベンチ用の UPF として読みました。<code>'+esc( U.at.join( '/' ) )+'</code> が、この図の '+esc( last( U.F.root ) )+' です。</p>';
+    }
     h += U.tabs.map( function ( t, i ) { return stateTable( M, S, t, i ); } ).join( '' );
     if( U.fsm.length ) {
       h += '<h3>RTL の状態</h3><p class="note">UPF の制御信号を作っているステートマシンを RTL から抽出しました。行を選ぶと、その状態の電源を図に示します。</p>'+assumed( U )+U.fsm.slice( 0, 4 ).map( function ( m, i ) { return machine( M, S, m, name[i] ); } ).join( '' );
@@ -12900,7 +13461,7 @@ var RP = ( function () {
     }
     h += part( '電源ドメイン', limit( doms, function ( k ) {
       var d = U.doms[k];
-      return '<button class="li" data-st="upf:'+d.st.join( ',' )+'">'+dot( RW.domColour( d ) )+'<span><b>'+nm( d )+'</b><small>'+chain( U, d.rail, 0 )+'<br>'+esc( d.els.slice( 0, 6 ).map( function ( p ) { return p.length>1 ? p.slice( 1 ).join( '/' ) : p[0]; } ).join( ', ' )+( d.els.length>6 ? ' ほか '+( d.els.length-6 )+' 個' : '' ) )+'</small></span>'+( state ? chip( state.dom[k] ) : '' )+'</button>';
+      return '<button class="li" data-st="upf:'+d.st.join( ',' )+'">'+dot( RW.domColour( d ) )+'<span><b>'+nm( d )+'</b><small>'+chain( U, d.rail, 0 )+'<br>'+esc( d.els.slice( 0, 6 ).map( function ( p ) { return p.length>U.F.root.length ? U.short( p.join( '/' ) ) : last( p ); } ).join( ', ' )+( d.els.length>6 ? ' ほか '+( d.els.length-6 )+' 個' : '' ) )+'</small></span>'+( state ? chip( state.dom[k] ) : '' )+'</button>';
     } ) );
     h += part( 'パワースイッチ', limit( U.sw, function ( s ) {
       var out = s.outs[0] ? U.rail( s.outs[0].k ) : null;
@@ -13065,6 +13626,13 @@ var RP = ( function () {
     } ).join( '' );
   }
 
+  /** Terminals of a supply: of the chip, or of the block that the power intent
+      is written for. */
+  function pads( U, r ) {
+    var names = r.pads.map( function ( k ) { return U.short( k.slice( 2 ) ); } );
+    return ( names[0].indexOf( '/' )<0 ? 'チップの端子 ' : '端子 ' )+esc( names.join( ', ' ) );
+  }
+
   /** A supply: where it comes from and what it feeds. */
   function supply( M, V, id ) {
     var U = M.U;
@@ -13075,7 +13643,7 @@ var RP = ( function () {
     }
     return '<h3>'+( r.gnd ? 'グランド ' : '電源 ' )+nm( r )+'</h3>'+rows( [
       ['電圧', r.v===null ? '指定なし' : r.v+' V']
-     ,['どこから', r.from.length ? r.from.map( function ( s ) { return 'スイッチ '+nm( s )+' (入力 '+s.ins.map( function ( q ) { return nm( U.rail( q.k ) ); } ).join( ', ' )+')'; } ).join( '<br>' ) : ( r.pads.length ? 'チップの端子 '+esc( r.pads.map( function ( k ) { return last( k.split( '/' ) ); } ).join( ', ' ) ) : 'UPF に供給元の記述なし' )]
+     ,['どこから', r.from.length ? r.from.map( function ( s ) { return 'スイッチ '+nm( s )+' (入力 '+s.ins.map( function ( q ) { return nm( U.rail( q.k ) ); } ).join( ', ' )+')'; } ).join( '<br>' ) : ( r.pads.length ? pads( U, r ) : 'UPF に供給元の記述なし' )]
      ,['ドメイン', r.doms.map( nm ).join( ', ' )||'-']
      ,['スイッチの先', r.to.map( function ( s ) { return nm( s )+' → '+s.outs.map( function ( q ) { return nm( U.rail( q.k ) ); } ).join( ', ' ); } ).join( '<br>' )||'-']
      ,['UPF での名前', '<code>'+esc( r.mem.map( function ( k ) { return U.short( k.slice( 2 ) ); } ).filter( uniq ).slice( 0, 12 ).join( ', ' ) )+'</code>']
@@ -13149,7 +13717,11 @@ var RD = ( function () {
   var SUB = '#5a606b';
   var DARK = '#8b929e';   // supply that is switched off
   var WHITE = '#ffffff';
-  var COL = { clk: '#12893b', dat: '#1f5fd0', bus: '#1f5fd0', rst: '#1b1d21', sig: '#1b1d21', ctl: '#a21caf', pwr: '#d0312d', gnd: '#57606a' };
+  var COL = { clk: '#12893b', dat: '#1f5fd0', bus: '#1f5fd0', rst: '#1b1d21', sig: '#1b1d21', ctl: '#a21caf', pwr: '#d0312d', gnd: '#57606a', tlm: '#7c3aed', vif: '#b45309', han: '#6b7280' };
+  // ground of a component by its origin, closed and open: written for this
+  // project, UVM library, verification IP, and the interfaces between them and
+  // the design. Light blue and light red are left to analogue and mixed blocks
+  var GROUND = { own: ['#e9f6ea', '#f6fbf6'], uvm: ['#eceef2', '#f7f8fa'], vip: ['#fdf0d3', '#fffaef'], iface: ['#f1ebfd', '#faf8ff'] };
   // blocks without power: diagonal lines on a light ground
   var HATCH = { ground: '#eceef1', line: '#c3c8d0', step: 7, lw: 1.5, flat: '#e3e6ea' };
 
@@ -13192,6 +13764,11 @@ var RD = ( function () {
     return { k: 'path', pts: pts, shut: !!shut, fill: fill, line: line, lw: lw, dash: null };
   }
 
+  /** Standard colour of a port or a wire */
+  function stdOf( x ) {
+    return COL[x.vif ? 'vif' : x.cls];
+  }
+
   function depthOf( V, n ) {
     var d = 0;
     while( n.parent ) {
@@ -13205,10 +13782,13 @@ var RD = ( function () {
   function outline( V, n, g ) {
     var o = box( g.x, g.y, g.w, g.h, 0, WHITE );
     var off = n.pw==='off'||( n.kind==='psw'&&n.on==='off' );
+    var part = !!n.u&&n.u.k!=='root'&&!n.bb; // of a testbench
     var d;
     o.line = INK;
     o.lw = n.bw||RC.borderOf( n );
-    if( n.open&&!n.semi ) {
+    if( part ) {
+      o.fill = GROUND[n.u.k==='iface' ? 'iface' : n.u.o][n.open&&!n.semi ? 1 : 0];
+    } else if( n.open&&!n.semi ) {
       o.fill = depthOf( V, n )%2 ? '#f6f7f9' : WHITE;
     } else if( n.bb ) {
       o.fill = '#dfe2e8';
@@ -13224,6 +13804,8 @@ var RD = ( function () {
     }
     if( n.unk ) {
       o.dash = [5, 3];
+    } else if( n.u&&n.u.maybe ) {
+      o.dash = [2, 3];
     }
     if( off ) {
       o.hatch = true;
@@ -13278,6 +13860,9 @@ var RD = ( function () {
         // only on the screen: the button that opens and closes the block
         thing.toggle = { x: g.x+g.w-20-i, y: g.y+5+i, open: !!n.open&&!n.semi };
       }
+      if( n.tag&&!n.bb ) {
+        parts.push( text( g.x+g.w-6-i-( thing.toggle ? 19 : 0 ), g.y+14.5+i, n.tag, 9, { error: '#b42318', warn: '#b45309' }[n.flag]||SUB, 2, true ) );
+      }
       return;
     }
     thing.name = t.join( ' ' );
@@ -13322,7 +13907,7 @@ var RD = ( function () {
   function portThing( V, p, q ) {
     var n = V.nodes[p.node];
     var west = q.side==='W';
-    var col = p.pw==='off' ? DARK : tone( p.col, COL[p.cls] );
+    var col = p.pw==='off' ? DARK : tone( p.col, stdOf( p ) );
     var ink = p.cls==='clk' ? col : INK;
     var z = p.z||1;
     var y = q.y+q.h/2;
@@ -13366,16 +13951,16 @@ var RD = ( function () {
     if( e.upf==='pwr' ) {
       return 2.6;
     }
-    return e.cls==='bus' ? 3 : 1.2;
+    return e.cls==='bus' ? 3 : ( e.cls==='tlm' ? 1.6 : 1.2 );
   }
 
   function wireThing( e, g, name ) {
-    var col = e.pw==='off' ? DARK : tone( e.col, COL[e.cls] );
+    var col = e.pw==='off' ? DARK : tone( e.col, stdOf( e ) );
     var z = e.z||1;
     var nets = Object.keys( e.nets );
     var out = { t: 'wire', id: e.id, a: e.a, b: e.b, box: e.box, bus: e.cls==='bus', col: col, pts: g.pts[0], parts: [], dots: [], label: null };
     var line = path( out.pts, '', col, widthOf( e ) );
-    line.dash = e.pw==='off' ? [3, 4] : ( e.cut ? [7, 4] : null );
+    line.dash = e.pw==='off' ? [3, 4] : ( e.cut ? [7, 4] : ( e.cls==='han' ? [5, 3] : ( e.guess ? [8, 5] : null ) ) );
     out.name = ( nets[0]||'wire' )+( nets.length>1 ? ' +'+( nets.length-1 ) : '' );
     out.line = line;
     out.parts.push( line );
@@ -13411,7 +13996,7 @@ var RD = ( function () {
       y = g.y+g.h/2;
       w = ( g.side==='W' ? -1 : 1 )*( big ? 9 : 6 );
       h = big ? 5 : 3;
-      out.push( { t: 'arrow', id: 'a:'+e.b, node: p.node, port: e.b, right: w<0, parts: [path( [[x, y], [x+w, y-h], [x+w, y+h]], e.pw==='off' ? DARK : tone( e.col, COL[e.cls] ), '', 0, true )] } );
+      out.push( { t: 'arrow', id: 'a:'+e.b, node: p.node, port: e.b, right: w<0, parts: [path( [[x, y], [x+w, y-h], [x+w, y+h]], e.pw==='off' ? DARK : tone( e.col, stdOf( e ) ), '', 0, true )] } );
     } );
     return out;
   }
@@ -13529,7 +14114,7 @@ var RD = ( function () {
 
   return {
     scene: scene, wide: wide, svgBody: svgBody, svgFile: svgFile, has: has
-   ,FONT: FONT, COL: COL, INK: INK, SUB: SUB, DARK: DARK, HATCH: HATCH
+   ,FONT: FONT, COL: COL, GROUND: GROUND, stdOf: stdOf, INK: INK, SUB: SUB, DARK: DARK, HATCH: HATCH
   };
 }() );
 if( typeof module!=='undefined' ) {
@@ -13597,7 +14182,7 @@ var RB = ( function () {
       if( b.kind==='inst'||b.kind==='reg' ) {
         // name and module on one line, small enough for the block
         name += b.mod ? ' : '+b.mod : '';
-        size = Math.max( 4, Math.min( texts[0].size, ( o.w-12-( b.bb ? 14 : 0 ) )/( WIDTH*RC.cols( name ) ) ) );
+        size = Math.max( 4, Math.min( texts[0].size, ( o.w-12-texts.reduce( function ( w, t ) { return t.at===2 ? w+RD.wide( t )+2 : w; }, 0 ) )/( WIDTH*RC.cols( name ) ) ) );
         style += 'align=left;spacingLeft='+Math.round( texts[0].x-o.x )+';'+below( o.y, texts[0].y, size )+type( texts[0], size );
       } else {
         // the lines of a symbol stand in its middle
@@ -13611,7 +14196,8 @@ var RB = ( function () {
       }
       if( b.kind==='inst' ) {
         texts.filter( function ( t ) { return t.at===2; } ).forEach( function ( t ) {
-          cell( t.s, 'text;html=0;connectable=0;spacing=0;align=right;'+beside( t.y-3, t.y, t.size )+type( t ), b.id, t.x-20, t.y-9, 20, 12 );
+          var w = Math.max( 20, Math.ceil( RD.wide( t ) )+4 );
+          cell( t.s, 'text;html=0;connectable=0;spacing=0;align=right;'+beside( t.y-3, t.y, t.size )+type( t ), b.id, t.x-w, t.y-9, w, 12 );
         } );
       }
       if( b.kind==='reg' ) {
@@ -14356,9 +14942,11 @@ if( typeof module!=='undefined' ) {
 <script>
 /* rtlsch office : the figure as a PowerPoint, Excel or Word file.
    Blocks, port marks, names and wires become shapes of DrawingML that can be
-   changed there. A block is a group with everything in it, and a wire is a
-   connector that hangs at its two ports. The three programs use the same
-   shapes in different wrappers; a wrapper is called a dialect below.
+   changed there. A block is a group with everything in it. A wire consists of
+   straight lines, one for each of its pieces, as the program draws them with
+   its own line tool. They are not fixed to the blocks, so that each can be
+   moved alone. The three programs use the same shapes in different wrappers;
+   a wrapper is called a dialect below.
    Lengths of the scene are pixels, those of the files EMU (1/360000 cm). */
 var RO = ( function () {
   'use strict';
@@ -14405,11 +14993,13 @@ var RO = ( function () {
     return best;
   }
 
-  function lineOf( p, k ) {
+  /** cap: the line covers half of its width beyond its ends, which closes the
+      corner between two of them. It would fill the gaps of a dashed one. */
+  function lineOf( p, k, cap ) {
     if( !p.line ) {
       return '<a:ln><a:noFill/></a:ln>';
     }
-    return '<a:ln w="'+Math.max( 1, Math.round( p.lw*k ) )+'"><a:solidFill>'+rgb( p.line )+'</a:solidFill><a:prstDash val="'+( p.dash ? dashOf( p ) : 'solid' )+'"/><a:miter lim="800000"/></a:ln>';
+    return '<a:ln w="'+Math.max( 1, Math.round( p.lw*k ) )+'"'+( cap&&!p.dash ? ' cap="sq"' : '' )+'><a:solidFill>'+rgb( p.line )+'</a:solidFill><a:prstDash val="'+( p.dash ? dashOf( p ) : 'solid' )+'"/><a:miter lim="800000"/></a:ln>';
   }
 
   // ------------------------------------------------------------------------
@@ -14424,37 +15014,19 @@ var RO = ( function () {
       } ).join( '' );
   }
 
-  function link( from, to ) {
-    return ( from ? '<a:stCxn id="'+from.id+'" idx="'+from.idx+'"/>' : '' )+( to ? '<a:endCxn id="'+to.id+'" idx="'+to.idx+'"/>' : '' );
-  }
-
   function named( id, name ) {
     return 'cNvPr id="'+id+'" name="'+esc( name )+'"/>';
   }
 
-  /** Two versions of something: programs that know the namespace take the
-      first one, all others the second one. */
-  function either( prefix, space, a, b ) {
-    return '<mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"><mc:Choice xmlns:'+prefix+'="http://schemas.microsoft.com/office/'+space+'" Requires="'+prefix+'">'+a+'</mc:Choice><mc:Fallback>'+b+'</mc:Fallback></mc:AlternateContent>';
-  }
-
-  /** PowerPoint and Excel differ in the prefix and in a few attributes.
-      Some programs lay certain wires in their own way. Those are drawn as
-      lines that are not fixed to the ports: wires with more bends than bends,
-      or than atCells where they end at a symbol, or than back where their two
-      ends lie at the same height or one below the other. */
-  function plain( ns, note, bends, atCells, back ) {
+  /** PowerPoint and Excel differ in the prefix and in a few attributes. */
+  function plain( ns, note ) {
     var sheet = ns==='xdr';
     return {
-      first: 2
-     ,bends: bends
-     ,atCells: atCells
-     ,back: back
-     ,shape: function ( id, name, look, text, k ) {
+      shape: function ( id, name, look, text, k ) {
         return '<'+ns+':sp'+( sheet ? ' macro="" textlink=""' : '' )+'><'+ns+':nvSpPr><'+ns+':'+named( id, name )+'<'+ns+':cNvSpPr'+( text&&text.free ? ' txBox="1"' : '' )+'/>'+note+'</'+ns+':nvSpPr><'+ns+':spPr>'+look+'</'+ns+':spPr>'+( text ? '<'+ns+':txBody>'+drawingText( text, k )+'</'+ns+':txBody>' : '' )+'</'+ns+':sp>';
       }
-     ,wire: function ( id, name, look, from, to ) {
-        return '<'+ns+':cxnSp'+( sheet ? ' macro=""' : '' )+'><'+ns+':nvCxnSpPr><'+ns+':'+named( id, name )+'<'+ns+':cNvCxnSpPr>'+link( from, to )+'</'+ns+':cNvCxnSpPr>'+note+'</'+ns+':nvCxnSpPr><'+ns+':spPr>'+look+'</'+ns+':spPr></'+ns+':cxnSp>';
+     ,line: function ( id, name, look ) {
+        return '<'+ns+':cxnSp'+( sheet ? ' macro=""' : '' )+'><'+ns+':nvCxnSpPr><'+ns+':'+named( id, name )+'<'+ns+':cNvCxnSpPr/>'+note+'</'+ns+':nvCxnSpPr><'+ns+':spPr>'+look+'</'+ns+':spPr></'+ns+':cxnSp>';
       }
      ,group: function ( id, name, frame, inner ) {
         return '<'+ns+':grpSp><'+ns+':nvGrpSpPr><'+ns+':'+named( id, name )+'<'+ns+':cNvGrpSpPr/>'+note+'</'+ns+':nvGrpSpPr><'+ns+':grpSpPr>'+frame+'</'+ns+':grpSpPr>'+inner+'</'+ns+':grpSp>';
@@ -14476,15 +15048,11 @@ var RO = ( function () {
   }
 
   var WORD = {
-    first: 2
-   ,bends: 4
-   ,atCells: 4
-   ,back: 0
-   ,shape: function ( id, name, look, text, k ) {
+    shape: function ( id, name, look, text, k ) {
       return '<wps:wsp><wps:'+named( id, name )+'<wps:cNvSpPr'+( text&&text.free ? ' txBox="1"' : '' )+'/><wps:spPr>'+look+'</wps:spPr>'+( text ? wordText( text, k ) : '' )+wordBody( text, k )+'</wps:wsp>';
     }
-   ,wire: function ( id, name, look, from, to ) {
-      return '<wps:wsp><wps:'+named( id, name )+'<wps:cNvCnPr>'+link( from, to )+'</wps:cNvCnPr><wps:spPr>'+look+'</wps:spPr>'+wordBody( null, 1 )+'</wps:wsp>';
+   ,line: function ( id, name, look ) {
+      return '<wps:wsp><wps:'+named( id, name )+'<wps:cNvCnPr/><wps:spPr>'+look+'</wps:spPr>'+wordBody( null, 1 )+'</wps:wsp>';
     }
    ,group: function ( id, name, frame, inner, outer ) {
       var tag = outer ? 'wpg:wgp' : 'wpg:grpSp';
@@ -14495,13 +15063,12 @@ var RO = ( function () {
   // ------------------------------------------------------------------------
   // shapes
   // ------------------------------------------------------------------------
-  /** All shapes of a scene. at: { k: EMU per pixel, x, y: place in EMU }
-      one: everything in one group. Returns the XML, and the place and the size
-      of the first group. */
+  /** All shapes of a scene: a list of { xml, x, y, w, h } with the place and
+      the size in EMU. at: { k: EMU per pixel, x, y: place in EMU }
+      one: everything in one group */
   function shapes( s, at, D, one ) {
     var k = at.k;
-    var count = D.first;
-    var site = {};
+    var count = 2;
     var kids = {};
     var wires = {};
     var arrows = {};
@@ -14523,30 +15090,22 @@ var RO = ( function () {
       return '<a:xfrm'+( flip||'' )+'><a:off x="'+X( x )+'" y="'+Y( y )+'"/><a:ext cx="'+( X( x+w )-X( x ) )+'" cy="'+( Y( y+h )-Y( y ) )+'"/></a:xfrm>';
     }
     /** One shape with the area that it covers. */
-    function shape( name, x, y, w, h, geom, p, text, flip, known ) {
-      var id = known||next();
+    function shape( name, x, y, w, h, geom, p, text, flip ) {
+      var id = next();
       return { id: id, x: x, y: y, x1: x+w, y1: y+h, xml: D.shape( id, name, frame( x, y, w, h, flip )+geom+fillOf( p )+lineOf( p, k ), text, k ) };
     }
     function preset( name, adj ) {
-      return '<a:prstGeom prst="'+name+'"><a:avLst>'+( adj||[] ).map( function ( v, i ) { return '<a:gd name="adj'+( adj.length>1||name.indexOf( 'bent' )===0 ? i+1 : '' )+'" fmla="val '+Math.round( v )+'"/>'; } ).join( '' )+'</a:avLst></a:prstGeom>';
+      return '<a:prstGeom prst="'+name+'"><a:avLst>'+( adj===undefined ? '' : '<a:gd name="adj" fmla="val '+Math.round( adj )+'"/>' )+'</a:avLst></a:prstGeom>';
     }
-    /** A free form: points relative to the corner of the shape, and places
-        where wires can be fixed: [[x, y, angle in degrees], ...] */
-    function free( x, y, w, h, path, open, places ) {
-      var W = X( x+w )-X( x );
-      var H = Y( y+h )-Y( y );
-      var list = places||[];
-      return '<a:custGeom><a:avLst/><a:gdLst>'+list.map( function ( q, i ) {
-        return '<a:gd name="connsiteX'+i+'" fmla="*/ '+Math.round( q[0]*k )+' w '+Math.max( 1, W )+'"/><a:gd name="connsiteY'+i+'" fmla="*/ '+Math.round( q[1]*k )+' h '+Math.max( 1, H )+'"/>';
-      } ).join( '' )+'</a:gdLst><a:ahLst/><a:cxnLst>'+list.map( function ( q, i ) {
-        return '<a:cxn ang="'+q[2]*60000+'"><a:pos x="connsiteX'+i+'" y="connsiteY'+i+'"/></a:cxn>';
-      } ).join( '' )+'</a:cxnLst><a:rect l="0" t="0" r="r" b="b"/><a:pathLst><a:path w="'+W+'" h="'+H+'"'+( open ? ' fill="none"' : '' )+'>'+path+'</a:path></a:pathLst></a:custGeom>';
+    /** A free form: points relative to the corner of the shape */
+    function free( x, y, w, h, path, open ) {
+      return '<a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l="0" t="0" r="r" b="b"/><a:pathLst><a:path w="'+( X( x+w )-X( x ) )+'" h="'+( Y( y+h )-Y( y ) )+'"'+( open ? ' fill="none"' : '' )+'>'+path+'</a:path></a:pathLst></a:custGeom>';
     }
     function step( tag, x, y ) {
       return '<a:'+tag+'><a:pt x="'+Math.round( x*k )+'" y="'+Math.round( y*k )+'"/></a:'+tag+'>';
     }
     /** A path of the scene as a shape. */
-    function drawn( name, p, id ) {
+    function drawn( name, p ) {
       var xs = p.pts.map( function ( q ) { return q[0]; } );
       var ys = p.pts.map( function ( q ) { return q[1]; } );
       var x = Math.min.apply( null, xs );
@@ -14554,7 +15113,7 @@ var RO = ( function () {
       var w = Math.max.apply( null, xs )-x;
       var h = Math.max.apply( null, ys )-y;
       var path = p.pts.map( function ( q, i ) { return step( i ? 'lnTo' : 'moveTo', q[0]-x, q[1]-y ); } ).join( '' )+( p.shut ? '<a:close/>' : '' );
-      return shape( name, x, y, w, h, free( x, y, w, h, path, !p.fill, null ), p, null, '', id );
+      return shape( name, x, y, w, h, free( x, y, w, h, path, !p.fill ), p, null );
     }
     /** A line of text that stands alone. Its box is centred on the letters,
         so that the font decides as little as possible about its place. */
@@ -14564,46 +15123,23 @@ var RO = ( function () {
       return shape( name, t.x-( t.at===0 ? 0 : ( t.at===1 ? w/2 : w ) ), t.y-0.335*t.size-h/2, w, h, preset( 'rect' ), { fill: '', line: '' }, { free: true, lines: [t], at: t.at, anchor: 'ctr', ins: [0, 0, 0, 0] } );
     }
     function rounded( name, o, text ) {
-      return shape( name, o.x, o.y, o.w, o.h, o.r ? preset( 'roundRect', [1e5*Math.min( 0.5, o.r/Math.min( o.w, o.h ) )] ) : preset( 'rect' ), o, text );
+      return shape( name, o.x, o.y, o.w, o.h, o.r ? preset( 'roundRect', 1e5*Math.min( 0.5, o.r/Math.min( o.w, o.h ) ) ) : preset( 'rect' ), o, text );
     }
 
     // ---- blocks ----
-    /** The outline of a symbol has places for wires where its pins are. */
-    function symbol( b, text ) {
-      var o = b.box;
-      var r = o.r;
-      var pins = b.ports.map( function ( p, i ) {
-        site[p.id] = { b: b, idx: i };
-        return [p.side==='W' ? 0 : o.w, p.y-o.y, p.side==='W' ? 180 : 0];
-      } );
-      var path;
-      function arc( from ) {
-        return '<a:arcTo wR="'+Math.round( r*k )+'" hR="'+Math.round( r*k )+'" stAng="'+from*60000+'" swAng="5400000"/>';
-      }
-      if( r ) {
-        path = step( 'moveTo', 0, r )+arc( 180 )+step( 'lnTo', o.w-r, 0 )+arc( 270 )+step( 'lnTo', o.w, o.h-r )+arc( 0 )+step( 'lnTo', r, o.h )+arc( 90 )+'<a:close/>';
-      } else {
-        path = step( 'moveTo', 0, 0 )+step( 'lnTo', o.w, 0 )+step( 'lnTo', o.w, o.h )+step( 'lnTo', 0, o.h )+'<a:close/>';
-      }
-      return shape( b.name||'logic', o.x, o.y, o.w, o.h, free( o.x, o.y, o.w, o.h, path, false, pins ), o, text );
-    }
     function outline( b ) {
       var o = b.box;
       var lines = b.parts.filter( function ( p ) { return p.k==='text'; } );
       var name = b.name+( b.mod ? ' ('+b.mod+')' : '' );
-      var got;
       if( b.kind==='inst' ) {
         // the names are the text of the block itself
         lines = lines.filter( function ( t ) { return t!==b.dom&&t.at===0; } );
         return [rounded( name, o, { lines: lines, at: 0, anchor: 't', ins: [lines[0].x-o.x, lines[0].y-o.y-ASCENT*lines[0].size, 0, 0] } )];
       }
       if( b.kind==='reg' ) {
-        got = symbol( b, { lines: [lines[0]], at: 0, anchor: 't', ins: [lines[0].x-o.x, lines[0].y-o.y-ASCENT*lines[0].size, 0, 0] } );
-      } else {
-        got = symbol( b, { lines: lines, at: 1, anchor: 'ctr', ins: [0, 0, 0, 0] } );
+        return [rounded( b.name, o, { lines: [lines[0]], at: 0, anchor: 't', ins: [lines[0].x-o.x, lines[0].y-o.y-ASCENT*lines[0].size, 0, 0] } )];
       }
-      b.ports.forEach( function ( p ) { site[p.id].id = got.id; } );
-      return [got];
+      return [rounded( b.name||'logic', o, { lines: lines, at: 1, anchor: 'ctr', ins: [0, 0, 0, 0] } )];
     }
     /** Marks and labels that lie on the block. */
     function extras( b ) {
@@ -14632,8 +15168,7 @@ var RO = ( function () {
         if( !p.parts.length ) {
           return;
         }
-        mark = shape( p.label ? p.label.s : 'port', q.x, q.y, q.w, q.h, p.d==='io' ? preset( 'diamond' ) : preset( 'homePlate', [50000] ), p.parts[0], null, p.d!=='io'&&p.left ? ' flipH="1"' : '' );
-        site[p.id] = { id: mark.id, left: p.left&&p.d!=='io' };
+        mark = shape( p.label ? p.label.s : 'port', q.x, q.y, q.w, q.h, p.d==='io' ? preset( 'diamond' ) : preset( 'homePlate', 50000 ), p.parts[0], null, p.d!=='io'&&p.left ? ' flipH="1"' : '' );
         out.push( mark );
         if( p.label ) {
           out.push( words( p.label.s, p.label ) );
@@ -14643,57 +15178,20 @@ var RO = ( function () {
     }
 
     // ---- wires ----
-    /** Where a wire that runs in box is fixed: the shape and the number of
-        its connection place (1 and 3 are left and right of a mark). */
-    function hold( id, box ) {
-      var p = s.at[id];
-      var q = site[id];
-      var right;
-      if( q.b ) {
-        return { id: q.id, idx: q.idx };
-      }
-      right = ( p.node===box )===( p.side==='W' );
-      return { id: q.id, idx: right===q.left ? 1 : 3 };
-    }
-    /** A wire with up to four bends is a connector of Office. The places of
-        its bends are shares of its width and its height; without one it gets
-        a size that nobody can see. */
-    function route( pts, tight ) {
-      var a = pts[0];
-      var b = pts[pts.length-1];
-      var w = b[0]-a[0];
-      var h = b[1]-a[1];
-      var geom = '';
-      if( pts.length===2 ) {
-        h = 0;
-        geom = preset( 'straightConnector1' );
-      } else if( tight ) {
-        // the end goes a little into the port, not away from it
-        w = w||( b[0]<pts[pts.length-2][0] ? -0.25 : 0.25 );
-        h = h||0.25;
-      }
-      if( pts.length===4 ) {
-        geom = preset( 'bentConnector3', [1e5*( pts[1][0]-a[0] )/w] );
-      } else if( pts.length===6 ) {
-        geom = preset( 'bentConnector5', [1e5*( pts[1][0]-a[0] )/w, 1e5*( pts[2][1]-a[1] )/h, 1e5*( pts[3][0]-a[0] )/w] );
-      }
-      return geom ? frame( Math.min( a[0], a[0]+w ), Math.min( a[1], a[1]+h ), Math.abs( w ), Math.abs( h ), ( w<0 ? ' flipH="1"' : '' )+( h<0 ? ' flipV="1"' : '' ) )+geom : '';
-    }
+    /** The straight lines of a wire, from bend to bend. */
     function wire( w ) {
-      var last = w.pts[w.pts.length-1];
-      var tight = w.pts.length>2&&( w.pts[0][0]===last[0]||w.pts[0][1]===last[1] );
-      var way = route( w.pts, tight );
       var name = w.label ? w.label.s : w.name;
-      var line = drawn( name, w.line, next() );
-      var cell = site[w.a].b||site[w.b].b;
-      var most = Math.min( D.bends, cell ? D.atCells : 9, tight ? D.back : 9 );
-      var fixed = way ? D.wire( line.id, name, way+lineOf( w.line, k ), hold( w.a, w.box ), hold( w.b, w.box ) ) : '';
-      if( fixed&&w.pts.length-2<=most ) {
-        line.xml = fixed;
-      } else if( fixed&&D.two ) {
-        line.xml = D.two( fixed, line.xml );
-      }
-      return line;
+      return w.pts.slice( 1 ).map( function ( b, i ) {
+        var a = w.pts[i];
+        var x = Math.min( a[0], b[0] );
+        var y = Math.min( a[1], b[1] );
+        var x1 = Math.max( a[0], b[0] );
+        var y1 = Math.max( a[1], b[1] );
+        var flip = ( b[0]-a[0] )*( b[1]-a[1] )<0 ? ' flipV="1"' : '';
+        var id = next();
+        var text = w.pts.length>2 ? name+' '+( i+1 )+'/'+( w.pts.length-1 ) : name;
+        return { id: id, x: x, y: y, x1: x1, y1: y1, xml: D.line( id, text, frame( x, y, x1-x, y1-y, flip )+preset( 'line' )+lineOf( w.line, k, true ) ) };
+      } );
     }
 
     // ---- everything together ----
@@ -14707,11 +15205,13 @@ var RO = ( function () {
       var ext = 'cx="'+( X( x1 )-X( x ) )+'" cy="'+( Y( y1 )-Y( y ) )+'"/>';
       return { id: id, x: x, y: y, x1: x1, y1: y1, xml: D.group( id, name, '<a:xfrm><a:off '+off+'<a:ext '+ext+'<a:chOff '+off+'<a:chExt '+ext+'</a:xfrm>', list.map( function ( o ) { return o.xml; } ).join( '' ), outer ) };
     }
-    /** What lies in an opened block: blocks, wires, dots and names of wires. */
-    function contents( id ) {
-      var out = ( kids[id]||[] ).map( function ( b ) { return block( b, false ); } );
+    /** What lies in an opened block: blocks, wires, dots and names of wires.
+        They stand beside the block and not in its group, so that each of them
+        can be moved alone. */
+    function contents( id, outer ) {
+      var out = ( kids[id]||[] ).reduce( function ( all, b ) { return all.concat( block( b, outer ), contents( b.id, outer ) ); }, [] );
       var list = wires[id]||[];
-      list.forEach( function ( w ) { out.push( wire( w ) ); } );
+      list.forEach( function ( w ) { out = out.concat( wire( w ) ); } );
       list.forEach( function ( w ) {
         w.dots.forEach( function ( d ) { out.push( shape( 'dot', d.x-d.r, d.y-d.r, 2*d.r, 2*d.r, preset( 'ellipse' ), { fill: d.fill, line: '' }, null ) ); } );
         if( w.label ) {
@@ -14723,8 +15223,9 @@ var RO = ( function () {
     function own( b ) {
       return outline( b ).concat( extras( b ), ports( b ), ( arrows[b.id]||[] ).map( function ( a ) { return drawn( 'arrow', a.parts[0] ); } ) );
     }
+    /** A block with its texts and ports. */
     function block( b, outer ) {
-      var list = own( b ).concat( contents( b.id ) );
+      var list = own( b );
       return list.length>1 ? group( b.name||'logic', list, outer ) : list[0];
     }
 
@@ -14733,15 +15234,13 @@ var RO = ( function () {
     sort( s.arrows, 'node', arrows );
     return ( function () {
       var root = s.blocks[0];
-      var list;
+      var list = [block( root, !one )].concat( contents( root.id, !one ) );
       if( one ) {
-        list = [block( root, true )];
-      } else {
-        // the outermost block only as a frame, so that all others can be
-        // chosen with one click
-        list = [group( root.name, own( root ), true )].concat( contents( root.id ) );
+        list = [group( root.name, list, true )];
       }
-      return { xml: list.map( function ( o ) { return o.xml; } ).join( '' ), x: X( list[0].x ), y: Y( list[0].y ), w: X( list[0].x1 )-X( list[0].x ), h: Y( list[0].y1 )-Y( list[0].y ) };
+      return list.map( function ( o ) {
+        return { x: X( o.x ), y: Y( o.y ), w: X( o.x1 )-X( o.x ), h: Y( o.y1 )-Y( o.y ), xml: o.xml };
+      } );
     }() );
   }
 
@@ -14817,11 +15316,9 @@ var RO = ( function () {
     var k = slideScale( s, o.size );
     var at = { k: k, x: Math.round( ( W-s.w*k )/2 ), y: Math.round( ( H-s.h*k )/2 ) };
     var image = o.kind==='image';
-    // for LibreOffice, which gets lines instead
-    var slide = Object.assign( plain( 'p', '<p:nvPr/>', 2, 0, 0 ), { two: function ( a, b ) { return either( 'a16', 'drawing/2014/main', a, b ); } } );
     var P = 'xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"';
     var tree = '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>';
-    var body = image ? picture( 'p', 2, o.title, at.x, at.y, Math.round( s.w*k ), Math.round( s.h*k ), o.svg ) : shapes( s, at, slide, false ).xml;
+    var body = image ? picture( 'p', 2, o.title, at.x, at.y, Math.round( s.w*k ), Math.round( s.h*k ), o.svg ) : shapes( s, at, plain( 'p', '<p:nvPr/>' ), false ).map( function ( q ) { return q.xml; } ).join( '' );
     var map = 'bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"';
     var type = 'officedocument.presentationml.';
     var files = common( ['ppt/presentation.xml', type+'presentation.main'], [['ppt/slides/slide1.xml', type+'slide'], ['ppt/slideLayouts/slideLayout1.xml', type+'slideLayout'], ['ppt/slideMasters/slideMaster1.xml', type+'slideMaster'], ['ppt/theme/theme1.xml', 'officedocument.theme']], o, 'Microsoft Office PowerPoint' );
@@ -14840,16 +15337,15 @@ var RO = ( function () {
   }
 
   // ---- Excel ----
-  /** The figure on a sheet, in its own size; it is printed on one page.
-      Excel gets wires that are fixed to the ports, other programs lines. */
+  /** The figure on a sheet, in its own size; it is printed on one page. Its
+      places do not depend on the cells, whose width differs between screens. */
   function xlsx( s, o ) {
     var k = PX;
     var image = o.kind==='image';
     var W = Math.round( s.w*k );
     var H = Math.round( s.h*k );
     var X = 'xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing"';
-    var list = image ? [{ x: 0, y: 0, w: W, h: H }] : [4, 0].map( function ( bends ) { return shapes( s, { k: k, x: 0, y: 0 }, plain( 'xdr', '', bends, bends, bends ), true ); } );
-    var body = image ? picture( 'xdr', 2, o.title, 0, 0, W, H, o.svg ) : either( 'xdr14', 'excel/2010/spreadsheetDrawing', list[0].xml, list[1].xml );
+    var got = image ? [{ x: 0, y: 0, w: W, h: H, xml: picture( 'xdr', 2, o.title, 0, 0, W, H, o.svg ) }] : shapes( s, { k: k, x: 0, y: 0 }, plain( 'xdr', '' ), false );
     var type = 'officedocument.spreadsheetml.';
     var S = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
     var name = o.title.replace( /[\[\]:*?\/\\']/g, '_' ).slice( 0, 31 );
@@ -14861,7 +15357,7 @@ var RO = ( function () {
      ,{ n: 'xl/worksheets/_rels/sheet1.xml.rels', d: rels( [['rId1', 'drawing', '../drawings/drawing1.xml']] ) }
      ,{ n: 'xl/styles.xml', d: HEAD+'<styleSheet '+S+'><fonts count="1"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>' }
      ,{ n: 'xl/theme/theme1.xml', d: THEME }
-     ,{ n: 'xl/drawings/drawing1.xml', d: HEAD+'<xdr:wsDr '+X+' '+A+'><xdr:oneCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>'+list[0].x+'</xdr:colOff><xdr:row>0</xdr:row><xdr:rowOff>'+list[0].y+'</xdr:rowOff></xdr:from><xdr:ext cx="'+list[0].w+'" cy="'+list[0].h+'"/>'+body+'<xdr:clientData/></xdr:oneCellAnchor></xdr:wsDr>' }
+     ,{ n: 'xl/drawings/drawing1.xml', d: HEAD+'<xdr:wsDr '+X+' '+A+'>'+got.map( function ( q ) { return '<xdr:absoluteAnchor><xdr:pos x="'+q.x+'" y="'+q.y+'"/><xdr:ext cx="'+q.w+'" cy="'+q.h+'"/>'+q.xml+'<xdr:clientData/></xdr:absoluteAnchor>'; } ).join( '' )+'</xdr:wsDr>' }
     );
     if( image ) {
       files.push( { n: 'xl/drawings/_rels/drawing1.xml.rels', d: rels( imageRels( o, '../' ) ) } );
@@ -14870,9 +15366,10 @@ var RO = ( function () {
   }
 
   // ---- Word ----
-  /** o.size: paper in mm. The shapes lie in a drawing canvas, because Word
-      keeps connectors at their shapes only there; other programs get the
-      picture. */
+  /** o.size: paper in mm. The shapes lie in a drawing canvas, where Word can
+      take their groups apart. They are one group, because LibreOffice puts
+      several objects of a canvas in wrong places. Programs that do not know
+      a canvas get the picture. */
   function docx( s, o ) {
     var tw = 1440/25.4;                 // twentieths of a point per mm
     var W = o.size[0];
@@ -14890,7 +15387,7 @@ var RO = ( function () {
     if( image ) {
       body = draw+'http://schemas.openxmlformats.org/drawingml/2006/picture">'+picture( 'pic', 2, o.title, 0, 0, cx, cy, o.svg )+end;
     } else {
-      body = '<mc:AlternateContent><mc:Choice Requires="wpc">'+draw+word+'Canvas"><wpc:wpc><wpc:bg/><wpc:whole/>'+shapes( s, { k: k, x: 0, y: 0 }, WORD, true ).xml+'</wpc:wpc>'+end+'</mc:Choice><mc:Fallback>'
+      body = '<mc:AlternateContent><mc:Choice Requires="wpc">'+draw+word+'Canvas"><wpc:wpc><wpc:bg/><wpc:whole/>'+shapes( s, { k: k, x: 0, y: 0 }, WORD, true )[0].xml+'</wpc:wpc>'+end+'</mc:Choice><mc:Fallback>'
         +( o.png ? '<w:pict><v:shape id="figure" style="width:'+( cx/PT ).toFixed( 1 )+'pt;height:'+( cy/PT ).toFixed( 1 )+'pt"><v:imagedata r:id="rIdPng" o:title="'+esc( o.title )+'"/></v:shape></w:pict>' : '<w:t>この図の表示には Word 2010 以降が必要です</w:t>' )+'</mc:Fallback></mc:AlternateContent>';
     }
     files.push(
@@ -15513,6 +16010,839 @@ if( typeof module!=='undefined' ) {
 
 </script>
 <script>
+/* rtlsch keep : remembers views in the storage of the browser: the last one of
+   every page by itself, and others under names that the user gives.
+   A record is what is also saved as a file:
+     { fmt, top: name of the top module, name, at: time in ms, base: view that
+       the page was made with, sig: of the design, state, ui: panels, texts and
+       position, late: UPF and SDC that were opened in the page } */
+var RV = ( function () {
+  'use strict';
+
+  var FMT = 'rtlsch-view-1';
+  var LAST = 'rtlsch:last:';   // + key of the page
+  var NAMED = 'rtlsch:view:';  // + name of the top module + ':' + number
+  var OFF = 'rtlsch:off:';     // + key of the page: nothing is saved by itself
+  var PAGES = 60;              // pages whose last view is kept
+  var TEXTS = 1500000;         // characters of UPF and SDC that go into a record
+
+  /** Short number for a text (cyrb53): tells whether it is the same one. */
+  function hash( text ) {
+    var a = 0xdeadbeef;
+    var b = 0x41c6ce57;
+    var i;
+    var c;
+    for( i=0; i<text.length; i++ ) {
+      c = text.charCodeAt( i );
+      a = Math.imul( a^c, 2654435761 );
+      b = Math.imul( b^c, 1597334677 );
+    }
+    a = Math.imul( a^( a>>>16 ), 2246822507 )^Math.imul( b^( b>>>13 ), 3266489909 );
+    b = Math.imul( b^( b>>>16 ), 2246822507 )^Math.imul( a^( a>>>13 ), 3266489909 );
+    return ( 4294967296*( 2097151&b )+( a>>>0 ) ).toString( 36 );
+  }
+
+  /** area: localStorage, or something like it. page: address of the page,
+      top: name of the top module */
+  function Keep( area, page, top ) {
+    this.area = area;
+    this.top = top;
+    this.page = hash( page+'|'+top );
+    this.text = '';   // the last record, without its time
+    this.when = 0;
+    this.bad = '';    // why nothing can be saved: 'none', 'full'
+    try {
+      area.setItem( 'rtlsch:test', '1' );
+      area.removeItem( 'rtlsch:test' );
+    } catch( err ) {
+      this.bad = 'none';
+    }
+  }
+
+  var P = Keep.prototype;
+
+  P.read = function ( key ) {
+    var rec = null;
+    if( this.bad==='none' ) {
+      return null;
+    }
+    try {
+      rec = JSON.parse( this.area.getItem( key )||'null' );
+    } catch( err ) {
+      return null;
+    }
+    return rec&&rec.fmt===FMT&&rec.state ? rec : null;
+  };
+
+  /** Names of all entries that begin with a text. */
+  P.keys = function ( start ) {
+    var out = [];
+    var i;
+    var k;
+    if( this.bad==='none' ) {
+      return out;
+    }
+    for( i=0; i<this.area.length; i++ ) {
+      k = this.area.key( i );
+      if( k&&k.slice( 0, start.length )===start ) {
+        out.push( k );
+      }
+    }
+    return out;
+  };
+
+  /** Write an entry. When there is no room, last views of other pages go, the
+      oldest first. Views with a name are never removed. */
+  P.write = function ( key, text ) {
+    var self = this;
+    var old;
+    if( this.bad==='none' ) {
+      return false;
+    }
+    function go() {
+      try {
+        self.area.setItem( key, text );
+        return true;
+      } catch( err ) {
+        return false;
+      }
+    }
+    if( go() ) {
+      this.bad = '';
+      return true;
+    }
+    old = this.others();
+    while( old.length ) {
+      this.area.removeItem( old.shift() );
+      if( go() ) {
+        this.bad = '';
+        return true;
+      }
+    }
+    this.bad = 'full';
+    return false;
+  };
+
+  /** Last views of other pages, the oldest first. */
+  P.others = function () {
+    var self = this;
+    return this.keys( LAST ).filter( function ( k ) { return k!==LAST+self.page; } ).map( function ( k ) {
+      var rec = self.read( k );
+      return { k: k, at: rec ? rec.at||0 : 0 };
+    } ).sort( function ( a, b ) { return a.at-b.at; } ).map( function ( q ) { return q.k; } );
+  };
+
+  // ---- the last view ----
+  P.last = function () {
+    return this.read( LAST+this.page );
+  };
+
+  P.isOff = function () {
+    var on = true;
+    try {
+      on = this.area.getItem( OFF+this.page )===null;
+    } catch( err ) {
+      on = false;
+    }
+    return !on;
+  };
+
+  /** Switch the saving of the last view on or off. */
+  P.turn = function ( on ) {
+    if( this.bad==='none' ) {
+      return;
+    }
+    if( on ) {
+      this.area.removeItem( OFF+this.page );
+    } else {
+      this.write( OFF+this.page, '1' );
+      this.area.removeItem( LAST+this.page );
+    }
+    this.text = '';
+  };
+
+  /** Remember the present view. A record that says nothing new is not written. */
+  P.put = function ( rec, now ) {
+    var text = JSON.stringify( rec );
+    var first = !this.text;
+    var old;
+    if( this.isOff()||text===this.text ) {
+      return !this.bad;
+    }
+    if( !this.write( LAST+this.page, JSON.stringify( Object.assign( {}, rec, { at: now } ) ) ) ) {
+      return false;
+    }
+    this.text = text;
+    this.when = now;
+    if( first ) {
+      old = this.others();
+      old.slice( 0, Math.max( 0, old.length-PAGES ) ).forEach( function ( k ) { this.area.removeItem( k ); }, this );
+    }
+    return true;
+  };
+
+  // ---- views with a name ----
+  P.list = function () {
+    var self = this;
+    return this.keys( NAMED+this.top+':' ).map( function ( k ) {
+      var rec = self.read( k );
+      return rec ? { id: k, name: rec.name||'', at: rec.at||0 } : null;
+    } ).filter( Boolean ).sort( function ( a, b ) { return b.at-a.at; } );
+  };
+
+  /** Save a view under a name. One with the same name is replaced. */
+  P.save = function ( name, rec, now ) {
+    var same = this.list().filter( function ( q ) { return q.name===name; } )[0];
+    var start = NAMED+this.top+':';
+    var n = this.keys( start ).reduce( function ( most, k ) { return Math.max( most, Number( k.slice( start.length ) )||0 ); }, 0 );
+    return this.write( same ? same.id : start+( n+1 ), JSON.stringify( Object.assign( {}, rec, { name: name, at: now } ) ) );
+  };
+
+  P.load = function ( id ) {
+    return this.read( id );
+  };
+
+  P.remove = function ( id ) {
+    if( this.bad!=='none' ) {
+      this.area.removeItem( id );
+    }
+  };
+
+  // ---- records ----
+  /** UPF and SDC that were opened in the page, unless they are very long. */
+  function late( D ) {
+    var out = {};
+    ['upf', 'sdc'].forEach( function ( k ) {
+      if( D.late&&D.late[k] ) {
+        out[k] = D[k];
+      }
+    } );
+    return Object.keys( out ).length&&JSON.stringify( out ).length<=TEXTS ? out : null;
+  }
+
+  function record( D, state, ui ) {
+    var rec = { fmt: FMT, top: D.tops[0][0], base: hash( JSON.stringify( D.view||null ) ), sig: D.meta&&D.meta.sig||'', state: state, ui: ui };
+    var more = late( D );
+    if( more ) {
+      rec.late = more;
+    }
+    return rec;
+  }
+
+  /** May the last view of a page replace the one it was made with? Not when
+      the page has been made again with another one. */
+  function fits( D, rec ) {
+    return !!rec&&rec.base===hash( JSON.stringify( D.view||null ) );
+  }
+
+  /** '12/25 18:32', with the year when it is another one */
+  function when( ms, now ) {
+    var d = new Date( ms );
+    function two( n ) {
+      return ( n<10 ? '0' : '' )+n;
+    }
+    return ( d.getFullYear()===new Date( now ).getFullYear() ? '' : d.getFullYear()+'/' )+two( d.getMonth()+1 )+'/'+two( d.getDate() )+' '+two( d.getHours() )+':'+two( d.getMinutes() );
+  }
+
+  // ---- the window below the button ----
+  /** o: { now, name: last used one, sure: view that is about to be removed,
+      page: may the page itself be saved? } */
+  function box( keep, o ) {
+    var esc = RC.esc;
+    var list = keep.list();
+    var off = keep.isOff();
+    var said = off ? '自動では保存していません。' : ( keep.when ? '最後の保存 '+when( keep.when, o.now )+' (このブラウザの中)' : 'まだ保存していません。' );
+    var bad = {
+      none: 'このブラウザの設定では、ページの中に保存できません。下の「ファイルに保存」を使ってください。'
+     ,full: 'ブラウザの保存場所がいっぱいです。使わない状態を削除するか、「ファイルに保存」を使ってください。'
+    }[keep.bad];
+    return '<h3>表示の状態</h3>'
+     +'<p>開いた階層、表示 / 非表示、まとめ、色、並び、制御パネル、位置と倍率を保存します。</p>'
+     +( bad ? '<p class="bad">'+bad+'</p>' : '' )
+     +( keep.bad==='none' ? '' : '<label class="ck"><input type="checkbox" data-kp="auto"'+( off ? '' : ' checked' )+'><span>自動で保存し、次に開いたときに続きから始める<small>'+said+'</small></span></label>'
+       +'<h3>名前を付けて保存</h3>'
+       +'<div class="own"><input id="kname" type="text" maxlength="60" placeholder="例: 電源の確認" aria-label="状態の名前" value="'+esc( o.name||'' )+'"><button data-kp="save">保存</button></div>'
+       +( list.length ? '<div class="vws">'+list.map( function ( q ) {
+         return '<div class="vw"><button data-kp="open" data-id="'+esc( q.id )+'" title="この状態を開く">'+esc( q.name )+'<small>'+when( q.at, o.now )+'</small></button><button data-kp="del" data-id="'+esc( q.id )+'"'+( o.sure===q.id ? ' class="sure">削除する' : ' aria-label="'+esc( q.name )+' を削除">×' )+'</button></div>';
+       } ).join( '' )+'</div>' : '<p class="note">保存した状態がここに並びます。同じ名前で保存すると上書きします。</p>' ) )
+     +'<h3>ファイル</h3>'
+     +'<div class="own"><button data-kp="file">ファイルに保存</button><button data-kp="load">ファイルを開く</button>'+( o.page ? '<button data-kp="page" title="開くといつもこの状態から始まる HTML を作る">この状態の HTML を保存</button>' : '' )+'</div>'
+     +'<div class="own now"><button data-kp="reset">最初の表示に戻す</button></div>';
+  }
+
+  return { Keep: Keep, FMT: FMT, hash: hash, record: record, fits: fits, late: late, when: when, box: box };
+}() );
+if( typeof module!=='undefined' ) {
+  module.exports = RV;
+}
+
+</script>
+<script>
+/* rtlsch testbench : what the page tells about the tests of a UVM testbench.
+   The figure itself is built like that of any design, because rtlsch.py gives
+   components the form of modules. Here are the lists around it. No DOM access.
+
+   D.uvm = { lib, from, dut, more, pool, tests: [ {
+     n: name, top: module id of the root, comps: { path: index in pool }
+     cfg:  uvm_config_db  [{ s: scope, f: field, t: type, v: value, use: [paths], by, at, db }]
+     seq:  sequences      [{ c: class, on: sequencer, up: index of the one above, it: [[item, n]] }]
+     over: factory        [{ from, to, path, use, at }]
+     reg:  register maps  [{ block, map, on, adapter, at }]
+     msg:  checks         [{ k: kind, sev, who, ... }]
+     sim:  comparison with print_topology of a log { rows, more, less } } ] } */
+var RM = ( function () {
+  'use strict';
+
+  var esc = RC.esc;
+  var KIND = {
+    test: 'テスト', env: '環境 (env)', agent: 'エージェント', driver: 'ドライバ', monitor: 'モニタ', sequencer: 'シーケンサ', vsequencer: '仮想シーケンサ'
+   ,scoreboard: 'スコアボード', subscriber: 'サブスクライバ', predictor: 'レジスタのプレディクタ', fifo: 'TLM FIFO', comp: 'コンポーネント', iface: 'インタフェース', root: '最上位'
+  };
+  var ORIGIN = { own: '自作', uvm: 'UVM ライブラリ', vip: 'VIP' };
+  var SEV = { error: 'エラー', warn: '注意', info: '参考' };
+  var MOST = 200;  // rows of one list
+
+  /** The test that a view shows. */
+  function testOf( D, S ) {
+    var list = D.uvm ? D.uvm.tests : [];
+    return list.filter( function ( t ) { return t.n===S.test; } )[0]||list[0]||null;
+  }
+
+  /** Let the design begin with the root of this test. */
+  function apply( D, S ) {
+    var t = testOf( D, S );
+    if( t ) {
+      D.tops[0][1] = t.top;
+      D.uvm.flags = flags( t );
+    }
+    return t;
+  }
+
+  /** The components with something to look at: { name: 'error' | 'warn' } */
+  function flags( t ) {
+    var out = {};
+    ( t.msg||[] ).forEach( function ( m ) {
+      var worse = !!m.who&&m.sev!=='info'&&out[m.who]!=='error';
+      if( worse ) {
+        out[m.who] = m.sev;
+      }
+    } );
+    return out;
+  }
+
+  function troubles( t ) {
+    return ( t.msg||[] ).filter( function ( m ) { return m.sev!=='info'; } );
+  }
+
+  /** uvm_test_top.env.agent of the path of a block, '' for other blocks */
+  function nameOf( path ) {
+    return path.slice( 1 ).join( '.' );
+  }
+
+  function infoOf( D, t, path ) {
+    var k = t ? t.comps[nameOf( path )] : undefined;
+    return k===undefined ? null : D.uvm.pool[k];
+  }
+
+  /** Block for uvm_test_top.env.agent, with the port when the name goes on:
+      { p: path, o: name of the port }. Names of blocks may hold dots. */
+  function find( D, name ) {
+    var path = [D.tops[0][0]];
+    var mid = D.tops[0][1];
+    var rest = name;
+    var hit;
+    function fits( i ) {
+      return rest===i.n||rest.indexOf( i.n+'.' )===0;
+    }
+    while( rest ) {
+      hit = D.mods[mid].insts.filter( fits )[0];
+      if( !hit ) {
+        break;
+      }
+      path.push( hit.n );
+      mid = hit.m;
+      rest = rest.slice( hit.n.length+1 );
+    }
+    return path.length>1 ? { p: path, o: rest } : null;
+  }
+
+  /** Components that use an interface: [[name, entry of vif], ...]
+      own: only this component and those inside of it. There the name of the
+      interface may lack its beginning. */
+  function users( D, t, name, own ) {
+    var out = [];
+    Object.keys( t ? t.comps : {} ).forEach( function ( k ) {
+      var inside = !own||k===own||k.indexOf( own+'.' )===0;
+      ( D.uvm.pool[t.comps[k]].vif||[] ).forEach( function ( v ) {
+        var fits = v[1]===name||( own&&v[1].slice( -name.length-1 )==='.'+name );
+        if( inside&&fits ) {
+          out.push( [k, v] );
+        }
+      } );
+    } );
+    return out;
+  }
+
+  // ------------------------------------------------------------------------
+  // small parts of lists
+  // ------------------------------------------------------------------------
+  /** Text that leads to blocks of the figure */
+  function to( names, text ) {
+    return names.length ? '<button class="lk" data-um="'+esc( names.slice( 0, 24 ).join( '|' ) )+'">'+esc( text )+'</button>' : esc( text );
+  }
+
+  /** The last parts of a long path */
+  function brief( name ) {
+    var p = name.replace( /^uvm_test_top\.?/, '' ).split( '.' );
+    return p.length>3 ? '…'+p.slice( -3 ).join( '.' ) : p.join( '.' )||name;
+  }
+
+  function table( head, rows ) {
+    return '<div class="tw"><table><tr>'+head.map( function ( h ) { return '<th>'+h+'</th>'; } ).join( '' )+'</tr>'+rows.map( function ( r ) {
+      return '<tr>'+r.map( function ( c ) { return '<td class="wrap">'+c+'</td>'; } ).join( '' )+'</tr>';
+    } ).join( '' )+'</table></div>';
+  }
+
+  function uncertain( q ) {
+    return q.maybe ? ' <span class="fit">条件しだい</span>' : '';
+  }
+
+  function cut( list, render ) {
+    return list.slice( 0, MOST ).map( render ).join( '' )+( list.length>MOST ? '<p class="note">ほか '+( list.length-MOST )+' 件。上の欄で絞り込めます</p>' : '' );
+  }
+
+  // ------------------------------------------------------------------------
+  // checks
+  // ------------------------------------------------------------------------
+  /** [headline, explanation, names of blocks] of a check */
+  function say( t, m ) {
+    var e;
+    if( m.k==='open' ) {
+      return ['ポート '+m.port+' が未接続', '最小接続数 '+m.least+' を満たさないため、UVM は build 後に Connection Error を出します', [m.who]];
+    }
+    if( m.k==='free' ) {
+      return ['ポート '+m.port+' はどこにもつながっていない', m.used ? 'このポートから取り出す記述がありますが、相手のシーケンサがありません' : '接続が必須ではないポートです', [m.who]];
+    }
+    if( m.k==='novif' ) {
+      return ['virtual interface '+m.names.join( ', ' )+' が空のまま', 'connect_phase の後も null です', [m.who]];
+    }
+    if( m.k==='miss' ) {
+      if( m.near.length ) {
+        return ['uvm_config_db の get が不一致: '+m.f, '型 '+m.t+' で取り出していますが、設定されているのは '+m.near.map( function ( k ) { return t.cfg[k].t; } ).join( ', ' )+' です。型が違うと取り出せません', [m.who]];
+      }
+      return ['uvm_config_db に設定がない: '+m.f, '型 '+m.t+' で取り出そうとしています', [m.who]];
+    }
+    if( m.k==='unused' ) {
+      e = t.cfg[m.e];
+      return [( e.db ? 'uvm_resource_db' : 'uvm_config_db' )+' の設定が使われない: '+e.f, '範囲 '+e.s+' / 型 '+e.t+' を取り出すコンポーネントがありません', e.by ? [e.by] : []];
+    }
+    if( m.k==='idle' ) {
+      e = t.over[m.o];
+      return ['factory の override が効いていない: '+e.from+' → '+e.to, e.path ? '対象 '+e.path+' に当てはまる生成がありません' : 'この型を factory から生成する箇所がありません', []];
+    }
+    if( m.k==='log' ) {
+      return [( m.lv==='fatal' ? 'uvm_fatal' : 'uvm_error' )+' ['+m.id+']', m.tx+( m.ph ? ' ('+m.ph+')' : '' ), m.who ? [m.who] : []];
+    }
+    return ['途中で打ち切り', '処理が多すぎるため、最後まで追えていません', []];
+  }
+
+  function checkRows( t, list, where ) {
+    return cut( list, function ( m ) {
+      var s = say( t, m );
+      var at = m.at||( m.k==='unused' ? t.cfg[m.e].at : ( m.k==='idle' ? t.over[m.o].at : null ) );
+      return '<div class="stm"><p><span class="fit'+( m.sev==='error' ? ' bad' : '' )+'">'+SEV[m.sev]+'</span> '+esc( s[0] )+'</p><p class="note">'+esc( s[1] )+'</p>'
+        +( s[2].length||at ? '<p class="note">'+s[2].map( function ( n ) { return to( [n], brief( n ) ); } ).join( ' ' )+( at ? ' '+where( at ) : '' )+'</p>' : '' )+'</div>';
+    } );
+  }
+
+  // ------------------------------------------------------------------------
+  // the tab of the testbench
+  // ------------------------------------------------------------------------
+  function has( text, want ) {
+    return !want||text.toLowerCase().indexOf( want.toLowerCase() )>=0;
+  }
+
+  function sequences( t, want, where ) {
+    var kids = {};
+    var out = [];
+    ( t.seq||[] ).forEach( function ( q, i ) { ( kids[q.up] = kids[q.up]||[] ).push( i ); } );
+    ( function walk( up, depth ) {
+      ( kids[up]||[] ).forEach( function ( i ) {
+        var q = t.seq[i];
+        if( has( q.c+' '+q.on+' '+q.n, want ) ) {
+          out.push( { q: q, depth: depth } );
+        }
+        walk( i, depth+1 );
+      } );
+    }( -1, 0 ) );
+    if( !out.length ) {
+      return '<p class="note">'+( want ? '一致するシーケンスはありません' : 'このテストから起動されるシーケンスは見つかりませんでした' )+'</p>';
+    }
+    return cut( out, function ( o ) {
+      var q = o.q;
+      var items = q.it.map( function ( v ) { return v[0]; } ).join( ', ' );
+      return '<div class="stm sq" style="padding-left:'+( 14*Math.min( o.depth, 6 ) )+'px"><p><b>'+esc( q.c )+'</b>'+( q.x>1 ? ' ×'+q.x : '' )+uncertain( q )+'</p><p class="note">'+( q.on&&q.on!=='?' ? to( [q.on], brief( q.on ) )+' で実行' : ( q.on ? 'シーケンサ不明' : 'シーケンサなし' ) )
+        +( items ? '、'+esc( items )+' を送る' : '' )+( q.how==='default_sequence' ? '、default_sequence ('+esc( q.ph )+')' : '' )+( q.at ? ' '+where( q.at ) : '' )+'</p></div>';
+    } );
+  }
+
+  function settings( t, want, where ) {
+    var list = ( t.cfg||[] ).filter( function ( e ) { return has( [e.f, e.t, e.s, e.v].join( ' ' ), want ); } );
+    if( !list.length ) {
+      return '<p class="note">'+( want ? '一致する設定はありません' : '設定はありません' )+'</p>';
+    }
+    return cut( list, function ( e ) {
+      var use = e.use.map( function ( u ) { return u.replace( /\.\w+_phase$/, '' ); } );
+      return '<div class="stm"><p><b>'+esc( e.f )+'</b> = '+esc( e.v||'(値は不明)' )+uncertain( e )+'</p><p class="note">型 '+esc( e.t )+( e.db ? ' / uvm_resource_db' : '' )+'<br>範囲 <code>'+esc( e.s )+'</code><br>'
+        +( use.length ? to( use, use.length+' か所' )+' で使用' : ( e.to ? to( e.to, e.to.length+' か所' )+' に渡すと推定 (ソースなし)' : '使う相手なし' ) )+( e.at ? ' '+where( e.at ) : '' )+'</p></div>';
+    } );
+  }
+
+  function overrides( t, where ) {
+    return ( t.over||[] ).map( function ( o ) {
+      return '<div class="stm"><p><b>'+esc( o.from )+'</b> → <b>'+esc( o.to )+'</b></p><p class="note">'+( o.path ? '対象 <code>'+esc( o.path )+'</code><br>' : 'この型すべて<br>' )+( o.use.length ? to( o.use, o.use.length+' か所' )+' に適用' : '適用なし' )+( o.at ? ' '+where( o.at ) : '' )+'</p></div>';
+    } ).join( '' );
+  }
+
+  function count( t ) {
+    return Object.keys( t.comps ).length;
+  }
+
+  /** Is there a module that bind puts into another one? */
+  function hasBound( D ) {
+    return Object.keys( D.mods ).some( function ( k ) { return D.mods[k].insts.some( function ( i ) { return !!i.b; } ); } );
+  }
+
+  /** The bar below the tool bar: the test and what is drawn of it */
+  function bar( D, S ) {
+    var cur = testOf( D, S );
+    if( !cur ) {
+      return '';
+    }
+    D.uvm.bound = D.uvm.bound===undefined ? hasBound( D ) : D.uvm.bound;
+    return '<div class="og"><b>UVM</b><label for="otest">テスト</label><select id="otest" data-op="test">'+D.uvm.tests.map( function ( t ) { return '<option'+( t===cur ? ' selected' : '' )+'>'+esc( t.n )+'</option>'; } ).join( '' )+'</select>'
+      +[['tlm', 'TLM 接続'], ['vif', 'virtual interface'], ['han', 'シーケンサの参照']].concat( D.uvm.bound ? [['bound', 'bind したモジュール']] : [] ).map( function ( q ) {
+        return '<label class="ck"><input type="checkbox" data-op="'+q[0]+'"'+( S[q[0]] ? ' checked' : '' )+'>'+q[1]+'</label>';
+      } ).join( '' )+'</div>';
+  }
+
+  /** The tab. want: text to look for, where: link to a line of the source */
+  function pane( D, S, want, where ) {
+    var U = D.uvm;
+    var t = testOf( D, S );
+    var h = '';
+    var bad = troubles( t );
+    var info = ( t.msg||[] ).filter( function ( m ) { return m.sev==='info'; } );
+    var hits = bad.filter( function ( m ) { return has( say( t, m ).join( ' ' ), want ); } );
+    h += '<h3>'+esc( t.n )+'</h3><p class="note">コンポーネント '+count( t )+' / シーケンス '+( t.seq||[] ).length+' / uvm_config_db '+( t.cfg||[] ).length+( U.more.length ? '<br>読んでいないテスト '+U.more.length+' 件: '+esc( U.more.slice( 0, 8 ).join( ', ' ) )+( U.more.length>8 ? ' など' : '' )+'。--test で指定できます' : '' )+'</p>';
+    h += '<div class="f"><input type="text" id="umt" placeholder="一覧の絞り込み" value="'+esc( want )+'" style="flex:1"></div>';
+    h += '<h3>確認事項 ('+bad.length+')</h3>'+( bad.length ? checkRows( t, hits, where )+( hits.length ? '' : '<p class="note">一致する項目はありません</p>' ) : '<p class="note">見つかりませんでした</p>' );
+    if( t.sim ) {
+      h += '<h3>ログの topology との照合</h3><p class="note">'+( t.sim.more.length||t.sim.less.length ? 'ログにだけある '+t.sim.more.length+' 件は図に加えました。'+( t.sim.less.length ? 'ログに無いものが '+t.sim.less.length+' 件あります: '+esc( t.sim.less.slice( 0, 6 ).map( brief ).join( ', ' ) ) : '' ) : 'print_topology の '+t.sim.rows+' 行と一致' )+'</p>';
+    }
+    h += '<h3>シーケンス ('+( t.seq||[] ).length+')</h3>'+sequences( t, want, where );
+    h += '<h3>uvm_config_db ('+( t.cfg||[] ).length+')</h3>'+settings( t, want, where );
+    if( ( t.over||[] ).length ) {
+      h += '<h3>factory の override ('+t.over.length+')</h3>'+overrides( t, where );
+    }
+    if( ( t.reg||[] ).length ) {
+      h += '<h3>レジスタモデル</h3>'+t.reg.map( function ( r ) {
+        return '<div class="stm"><p><b>'+esc( r.block||'?' )+'</b> '+esc( r.map )+'</p><p class="note">'+to( [r.on], brief( r.on ) )+' から'+( r.adapter ? ' '+esc( r.adapter )+' で' : '' )+'アクセス'+( r.at ? ' '+where( r.at ) : '' )+'</p></div>';
+      } ).join( '' );
+    }
+    if( info.length ) {
+      h += '<h3>参考 ('+info.length+')</h3>'+checkRows( t, info.filter( function ( m ) { return has( say( t, m ).join( ' ' ), want ); } ), where );
+    }
+    return h+'<p class="note">UVM ライブラリ '+esc( U.lib||'不明' )+( U.from==='bundled' ? ' (同梱のものを使用)' : '' )+'</p>';
+  }
+
+  // ------------------------------------------------------------------------
+  // details of a block and of a port
+  // ------------------------------------------------------------------------
+  /** Lines at the top of the details of a component */
+  function component( D, S, n, mod, inst, where ) {
+    var t = testOf( D, S );
+    var q = infoOf( D, t, n.path );
+    var name = nameOf( n.path );
+    var h = '<h3>'+esc( n.name )+'</h3><p>'+( mod.u.k==='iface' ? 'interface' : 'class' )+' <code>'+esc( n.mod )+'</code><br>'+KIND[mod.u.k]+' / '+ORIGIN[mod.u.o]+( mod.u.gone ? ' (ソースなし)' : '' )+'<br><code>'+esc( name )+'</code></p>';
+    var got;
+    var seqs;
+    var vals;
+    if( mod.u.k==='root' ) {
+      return '<h3>'+esc( n.name )+'</h3><p>設計と UVM テストベンチを合わせた最上位です。</p>'+( t ? '<p class="note">テスト <code>'+esc( t.n )+'</code> の build / connect の後の構成です。上の「テスト」で切り替えられます。</p>' : '' );
+    }
+    h += '<p class="note">'+( mod.u.gone ? '' : '定義 '+where( mod.loc )+'<br>' )+( inst ? ( mod.u.k==='iface' ? 'インスタンス ' : '生成 ' )+where( inst.loc ) : '' )+'</p>';
+    if( mod.u.k==='iface' ) {
+      return h+usedBy( users( D, t, name ) );
+    }
+    if( !q ) {
+      return h;
+    }
+    got = troubles( t ).filter( function ( m ) { return m.who===name; } );
+    if( got.length ) {
+      h += '<h3>確認事項 ('+got.length+')</h3>'+checkRows( t, got, where );
+    }
+    if( q.maybe ) {
+      h += '<p class="note">生成されるかどうかは、シミュレーションでしか決まらない条件によります</p>';
+    }
+    if( q.over ) {
+      h += '<p class="note">factory の override で <code>'+esc( q.over[0] )+'</code> の代わりに生成'+( q.over[2] ? ' '+where( q.over[2] ) : '' )+'</p>';
+    }
+    if( q.ext&&q.ext.length>1 ) {
+      h += '<h3>継承</h3><p>'+q.ext.map( function ( e, i ) { return ( i ? ' → ' : '' )+( e[2] ? '<code>'+esc( e[0] )+'</code>' : '<code class="gl">'+esc( e[0] )+'</code>' ); } ).join( '' )+( q.hole ? ' → <code>'+esc( q.hole )+'</code> (ソースなし)' : '' )+'</p>';
+    }
+    if( q.vif ) {
+      h += '<h3>virtual interface</h3>'+q.vif.map( function ( v ) { return bus( v ); } ).join( '' );
+    }
+    if( q.novif ) {
+      h += '<p class="bad">'+esc( q.novif.join( ', ' ) )+' は空 (null) のままです</p>';
+    }
+    if( q.tlm ) {
+      h += '<h3>TLM ポート ('+q.tlm.length+')</h3>'+q.tlm.map( function ( v ) {
+        var far = v[3].concat( v[4] );
+        return '<div class="stm"><p><b>'+esc( v[0] )+'</b> '+( far.length ? '↔ '+far.map( function ( f ) { return to( [f], brief( f ) ); } ).join( '<br>↔ ' ) : '(未接続)' )+'</p><p class="note">'+v[1]+( v[2] ? ' / '+esc( v[2] ) : '' )+'</p></div>';
+      } ).join( '' );
+    }
+    got = ( t.cfg||[] ).filter( function ( e ) { return e.use.some( function ( u ) { return u===name||u.replace( /\.\w+_phase$/, '' )===name; } ); } );
+    if( got.length ) {
+      h += '<h3>受け取る設定 (uvm_config_db)</h3>'+table( ['名前', '値', '設定元'], got.map( function ( e ) { return [esc( e.f ), esc( e.v||'?' ), e.at ? where( e.at ) : '-']; } ) );
+    }
+    seqs = ( t.seq||[] ).filter( function ( s ) { return s.on===name; } );
+    if( seqs.length ) {
+      h += '<h3>実行するシーケンス</h3>'+table( ['シーケンス', '送るもの'], seqs.map( function ( s ) { return [esc( s.c )+( s.x>1 ? ' ×'+s.x : '' ), esc( s.it.map( function ( v ) { return v[0]; } ).join( ', ' )||'-' )]; } ) );
+    }
+    if( q.ph&&q.ph.length ) {
+      h += '<h3>記述しているフェーズ</h3>'+table( ['フェーズ', '場所'], q.ph.map( function ( p ) { return [esc( p[0] ), where( [p[1], p[2]] )]; } ) );
+    }
+    vals = ( q.val||[] ).filter( function ( v ) { return !( q.vif||[] ).some( function ( x ) { return x[0]===v[0]; } ); } );
+    if( vals.length ) {
+      h += '<h3>変数の値 (build / connect の後)</h3>'+table( ['名前', '値'], vals.map( function ( v ) { return [esc( v[0] ), esc( v[1] )]; } ) );
+    }
+    return h;
+  }
+
+  /** One virtual interface: [variable, other end, type, written, read, called]
+      from: the other end is the component that has the variable */
+  function bus( v, from ) {
+    return '<div class="stm"><p>'+( from ? to( [v[1]], brief( v[1] ) )+' の <b>'+esc( v[0] )+'</b>' : '<b>'+esc( v[0] )+'</b> → '+to( [v[1]], brief( v[1] ) ) )+'</p><p class="note">'+( v[3].length ? '駆動 '+esc( v[3].join( ', ' ) )+'<br>' : '' )+( v[4].length ? '読み取り '+esc( v[4].join( ', ' ) )+'<br>' : '' )+( v[5].length ? '呼び出し '+esc( v[5].join( ', ' ) ) : '' )
+      +( v[6] ? 'ソースがないため、uvm_config_db の設定の範囲から推定した接続です' : ( v[3].length||v[4].length||v[5].length ? '' : '信号の使用箇所は見つかりませんでした' ) )+'</p></div>';
+  }
+
+  /** Users of the interface behind a port: at the interface, at a module
+      around it, or at a component */
+  function reach( D, t, n, p ) {
+    var own = nameOf( n.path );
+    var kind = ( D.mods[n.mid].u||{} ).k;
+    if( kind==='iface' ) {
+      return users( D, t, own );
+    }
+    return kind ? users( D, t, p.src.g ? p.name : ownVif( D, t, own, p.name ), own ) : users( D, t, own+'.'+p.name );
+  }
+
+  /** The interface that a variable of a component holds */
+  function ownVif( D, t, own, name ) {
+    var q = D.uvm.pool[t.comps[own]]||{};
+    var hit = ( q.vif||[] ).filter( function ( v ) { return v[0]===name.split( ':' )[0]; } )[0];
+    return hit ? hit[1] : name;
+  }
+
+  function usedBy( list ) {
+    return '<h3>virtual interface として使うコンポーネント ('+list.length+')</h3>'+( list.length ? list.map( function ( g ) { return bus( [g[1][0], g[0]].concat( g[1].slice( 2 ) ), true ); } ).join( '' ) : '<p class="note">このテストにはありません</p>' );
+  }
+
+  /** Details of a port of a component */
+  function port( D, S, n, p ) {
+    var t = testOf( D, S );
+    var q = infoOf( D, t, n.path );
+    var src = p.src;
+    var hit;
+    if( src.k==='tlm' ) {
+      hit = q&&q.tlm ? q.tlm.filter( function ( v ) { return v[0]===p.name; } )[0] : null;
+      if( hit ) {
+        return '<p>TLM '+hit[1]+( src.tt ? ' <code>'+esc( src.tt )+'</code>' : '' )+'</p>'+table( ['相手'], hit[3].concat( hit[4] ).map( function ( f ) { return [to( [f], f )]; } ) );
+      }
+      return '<p>内側の TLM ポートへの接続</p>'+( src.t ? '<p class="note">転送するもの <code>'+esc( src.t )+'</code></p>' : '' );
+    }
+    if( src.k==='han' ) {
+      return '<p>'+( src.d==='o' ? 'シーケンサへの参照' : '仮想シーケンサから参照されるシーケンサ' )+'</p>'+( src.t ? '<p class="note"><code>'+esc( src.t )+'</code></p>' : '' );
+    }
+    hit = reach( D, t, n, p );
+    return '<p>virtual interface <code>'+esc( src['if'] )+'</code></p>'+usedBy( hit );
+  }
+
+  var WIRE = { tlm: 'TLM の接続', han: 'シーケンサの参照 (ハンドル)', vif: 'virtual interface' };
+
+  /** Headline for a wire of a testbench */
+  function wire( e, a, b ) {
+    var src = [a, b].map( function ( p ) { return p.src; } ).filter( Boolean );
+    var t = src.map( function ( q ) { return q.t||q['if']||''; } ).filter( Boolean )[0];
+    return '<p>'+WIRE[e.vif ? 'vif' : e.cls]+( t ? ' <code>'+esc( t )+'</code>' : '' )+'</p>';
+  }
+
+  // ------------------------------------------------------------------------
+  // between the figure and the source
+  // ------------------------------------------------------------------------
+  /** The setting of uvm_config_db that hands over an interface */
+  function given( t, name ) {
+    return ( t.cfg||[] ).filter( function ( e ) { return e.at&&( e.v===name||( e.v||'' ).indexOf( name+'.' )===0 ); } );
+  }
+
+  /** Lines for a virtual interface in the figure, in addition to its variable:
+      where it is put into uvm_config_db */
+  function code( D, S, V, hit ) {
+    var t = testOf( D, S );
+    var ends = hit.t==='p' ? [hit.id] : [];
+    var names = {};
+    var out = [];
+    if( hit.t==='e' ) {
+      V.edges.forEach( function ( e ) {
+        if( ( hit.k ? e.a+'>'+e.b===hit.k : e.id===hit.id )&&e.vif ) {
+          ends.push( e.a, e.b );
+        }
+      } );
+    }
+    ends.forEach( function ( id ) {
+      var p = V.ports[id];
+      var vif = !!p&&!!p.src&&p.src.k==='vif';
+      if( vif ) {
+        reach( D, t, V.nodes[p.node], p ).forEach( function ( u ) { names[u[1][1]] = 1; } );
+      }
+    } );
+    Object.keys( names ).forEach( function ( n ) {
+      given( t, n ).forEach( function ( e ) {
+        if( !out.some( function ( q ) { return q.f===e.at[0]&&q.a===e.at[1]; } ) ) {
+          out.push( { f: e.at[0], a: e.at[1], b: e.at[2]||e.at[1], s: true } );
+        }
+      } );
+    } );
+    return out;
+  }
+
+  /** What a line of a testbench is about, as elements of the figure with the
+      text say. null for a line that belongs to the design.
+      f, l: file and line, w: word, near: path that was selected before */
+  function word( V, M, S, f, l, w, near ) {
+    var D = M.D;
+    var t = D.uvm ? testOf( D, S ) : null;
+    var out = RK.none();
+    var hits;
+    var comps;
+
+    function at( loc ) {
+      return !!loc&&loc[0]===f&&loc[1]<=l&&l<=( loc[2]||loc[1] );
+    }
+    function plain( name ) {
+      return name.replace( /\.\w+_phase$/, '' );
+    }
+    function show( names, say ) {
+      names.forEach( function ( n ) {
+        var q = find( D, plain( n ) );
+        if( q ) {
+          RK.locate( V, M, q.o ? { t: 'port', p: q.p, n: q.o } : { t: 'inst', p: q.p, n: '' }, out );
+        }
+      } );
+      out.say = say;
+      return out;
+    }
+    if( !t ) {
+      return null;
+    }
+    hits = ( t.cfg||[] ).filter( function ( e ) { return at( e.at ); } );
+    if( hits.length ) {
+      return show( hits.reduce( function ( all, e ) { return all.concat( e.v ? [e.v] : [], e.use ); }, [] ), ( hits[0].db ? 'uvm_resource_db' : 'uvm_config_db' )+' の設定 '+hits[0].f+': '+hits.reduce( function ( n, e ) { return n+e.use.length; }, 0 )+' か所で使用' );
+    }
+    hits = ( t.over||[] ).filter( function ( o ) { return at( o.at ); } );
+    if( hits.length ) {
+      return show( hits.reduce( function ( all, o ) { return all.concat( o.use ); }, [] ), 'factory の override: '+hits[0].from+' → '+hits[0].to );
+    }
+    hits = ( t.seq||[] ).filter( function ( q ) { return at( q.at ); } );
+    if( hits.length ) {
+      return show( hits.map( function ( q ) { return q.on; } ).filter( Boolean ), 'シーケンス '+hits[0].c+' の起動' );
+    }
+    hits = ( t.reg||[] ).filter( function ( r ) { return at( r.at ); } );
+    if( hits.length ) {
+      return show( hits.map( function ( r ) { return r.on; } ), 'レジスタモデルのアクセス先' );
+    }
+    // statements that connect ports or hand over a sequencer. The wire passes
+    // several levels, that of the statement is the outermost one
+    hits = {};
+    Object.keys( t.comps ).forEach( function ( k ) {
+      var q = find( D, k );
+      var mod = q&&!q.o ? M.mod( M.at( q.p ).mid ) : null;
+      var nets = mod ? Object.keys( mod.sig ).filter( function ( x ) { return ( mod.sig[x][5]||[] ).some( at ); } ) : [];
+      if( nets.length ) {
+        hits[k] = { p: q.p, nets: nets, kind: mod.sig[nets[0]][4] };
+      }
+    } );
+    Object.keys( hits ).forEach( function ( k ) {
+      var q = hits[k];
+      var n = V.nodes[q.p.join( '/' )];
+      if( n&&n.open ) {
+        RK.wires( V, n.id, q.nets, out );
+      } else if( !hits[k.slice( 0, k.lastIndexOf( '.' ) )] ) {
+        RK.deeper( V, q.p, out, true, { t: 'net', p: q.p, n: q.nets[0] } );
+      }
+      out.say = q.kind==='tlm' ? 'TLM の接続' : 'シーケンサの参照';
+    } );
+    if( out.say ) {
+      return out;
+    }
+    // components and ports made or declared in this line
+    comps = Object.keys( t.comps ).filter( function ( k ) { return at( D.uvm.pool[t.comps[k]].at ); } );
+    if( comps.length ) {
+      return show( comps, 'コンポーネント '+comps[0].split( '.' ).pop()+( comps.length>1 ? ' など '+comps.length+' 個' : '' )+' の生成' );
+    }
+    // the class around the line, its components and those of derived classes
+    comps = Object.keys( t.comps ).filter( function ( k ) { return ( D.uvm.pool[t.comps[k]].ext||[] ).some( function ( q ) { return at( q[2] ); } ); } );
+    if( near&&comps.some( function ( k ) { return close( k, near ); } ) ) {
+      comps = comps.filter( function ( k ) { return close( k, near ); } );
+    }
+    if( comps.length ) {
+      hits = w ? comps.reduce( function ( all, k ) {
+        var q = find( D, k );
+        var mod = q&&!q.o ? M.mod( M.at( q.p ).mid ) : null;
+        return !mod ? all : all.concat( mod.ports.filter( function ( p ) { return p.k&&!p.g&&p.n.split( /[[.:]/ )[0]===w; } ).map( function ( p ) { return k+'.'+p.n; } ), mod.insts.filter( function ( i ) { return i.n.split( '[' )[0]===w; } ).map( function ( i ) { return k+'.'+i.n; } ) );
+      }, [] ) : [];
+      if( hits.length ) {
+        return show( hits, w );
+      }
+      return show( comps, 'class '+D.uvm.pool[t.comps[comps[0]]].ext.filter( function ( q ) { return at( q[2] ); } )[0][0]+': '+comps.length+' 個のコンポーネント' );
+    }
+    hits = ( t.seq||[] ).filter( function ( q ) { return at( q.loc ); } );
+    if( hits.length ) {
+      return show( hits.map( function ( q ) { return q.on; } ).filter( Boolean ), 'シーケンス '+hits[0].c );
+    }
+    // an interface and its signals
+    hits = V.order.filter( function ( id ) { return ( V.nodes[id].u||{} ).k==='iface'&&at( M.mod( V.nodes[id].mid ).loc ); } );
+    hits.forEach( function ( id ) {
+      if( w&&M.mod( V.nodes[id].mid ).ports.some( function ( p ) { return p.n===w; } ) ) {
+        RK.locate( V, M, { t: 'port', p: V.nodes[id].path, n: w }, out );
+        out.say = 'interface の信号 '+w;
+      }
+    } );
+    if( hits.length&&!out.say ) {
+      hits.forEach( function ( id ) { out.n[id] = 1; } );
+      out.say = 'interface '+V.nodes[hits[0]].mod;
+    }
+    return out.say ? out : null;
+  }
+
+  /** Is a component the one that was selected, inside of it, or around it? */
+  function close( name, near ) {
+    var k = nameOf( near );
+    return k===name||k.indexOf( name+'.' )===0||name.indexOf( k+'.' )===0;
+  }
+
+  return {
+    code: code, word: word, hasBound: hasBound, testOf: testOf, apply: apply, troubles: troubles, nameOf: nameOf, find: find, infoOf: infoOf, users: users, bar: bar, pane: pane, component: component, port: port, wire: wire, say: say, KIND: KIND, ORIGIN: ORIGIN, brief: brief
+  };
+}() );
+if( typeof module!=='undefined' ) {
+  module.exports = RM;
+}
+
+</script>
+<script>
 /* rtlsch user interface */
 ( function () {
   'use strict';
@@ -15540,6 +16870,8 @@ if( typeof module!=='undefined' ) {
   var drawn = 0;                        // ticket of the figure on the screen
   var timer = 0;
   var ffText = '';
+  var umText = '';                      // to look for in the lists of a testbench
+  var tails = null;                     // short names of the source files
   var insts = [];
   var others = null;                    // further arrangements for the frame
   var avoid = '';                       // arrangement the user wants to leave
@@ -15554,12 +16886,29 @@ if( typeof module!=='undefined' ) {
   var front = '';                       // text tab in front
   var pile = false;                     // text tabs one above the other
   var spot = null;                      // block of the last selection
+  var keep = null;                      // views in the storage of the browser
+  var later = 0;                        // timer until the view is saved
+  var saved = { name: '', sure: '' };   // window for saved views
+  var shell = null;                     // the page as it was loaded
   var size = { panel: 340, code: 0, part: 0.58 };
 
   // ---------------------------------------------------------------- layout
+  /** The view of the present state. A testbench begins with the chosen test. */
+  function viewOf() {
+    var was = D.tops[0][1];
+    RM.apply( D, S );
+    if( D.tops[0][1]!==was ) {
+      insts = listInsts();
+    }
+    if( !M.at( S.root ) ) {
+      S.root = [D.tops[0][0]];
+    }
+    return RC.build( M, S );
+  }
+
   function redraw( keep, fit ) {
     var my = ++ticket;
-    var view = RC.build( M, S );
+    var view = viewOf();
     var before = null;
     var busy = setTimeout( function () { $( 'busy' ).classList.remove( 'off' ); }, 150 );
     var old = G;
@@ -15678,6 +17027,7 @@ if( typeof module!=='undefined' ) {
 
   function move() {
     $( 'vp' ).setAttribute( 'transform', 'translate('+cam.x+','+cam.y+') scale('+cam.k+')' );
+    note();
   }
 
   function fitAll() {
@@ -16248,7 +17598,7 @@ if( typeof module!=='undefined' ) {
   function wiresAt( hit ) {
     return V.edges.filter( function ( e ) {
       var at = hit.t==='e' ? e.id===hit.id : e.a===hit.id||e.b===hit.id;
-      return at&&e.cls!=='clk'&&e.cls!=='rst'&&!e.upf&&!!endsOf( e );
+      return at&&e.cls!=='clk'&&e.cls!=='rst'&&!e.upf&&!RC.isBench( e )&&!!endsOf( e );
     } );
   }
 
@@ -16487,7 +17837,7 @@ if( typeof module!=='undefined' ) {
 
   // ----------------------------------------------------------------- colours
   var PAL = [['#1f5fd0', '青'], ['#0891b2', '水色'], ['#12893b', '緑'], ['#a16207', '黄土'], ['#d0312d', '赤'], ['#c026a3', '桃'], ['#7c3aed', '紫'], ['#6b7280', '灰'], ['#1b1d21', '黒']];
-  var KINDS = { clk: 'クロック', rst: 'リセット', dat: 'データ', sig: '1bit 信号', bus: '種類なしの IF', ctl: 'UPF の制御信号', pwr: '電源', gnd: 'グランド' };
+  var KINDS = { clk: 'クロック', rst: 'リセット', dat: 'データ', sig: '1bit 信号', bus: '種類なしの IF', ctl: 'UPF の制御信号', pwr: '電源', gnd: 'グランド', tlm: 'TLM 接続', vif: 'virtual interface', han: 'シーケンサの参照' };
 
   /** A row of colour buttons. attr: attribute that tells what is coloured. */
   function swatches( cur, attr, shown ) {
@@ -16499,7 +17849,7 @@ if( typeof module!=='undefined' ) {
   }
 
   function thick( kind ) {
-    return !has( RD.COL, kind )||kind==='bus';
+    return !has( RD.COL, kind )||kind==='bus'||kind==='vif';
   }
 
   function kindColour( kind ) {
@@ -16521,7 +17871,7 @@ if( typeof module!=='undefined' ) {
   /** The same figure with the colours of the state. calm: a coloured signal
       is shown in its colour, not as a selection */
   function repaint( calm ) {
-    V = RC.build( M, S );
+    V = viewOf();
     RC.texts( V, S );
     if( sel&&calm ) {
       sel.calm = true;
@@ -16685,7 +18035,7 @@ if( typeof module!=='undefined' ) {
 
   /** AMBA first, then other interfaces, then single signals. */
   function kindList( kinds ) {
-    var last = ['bus', 'clk', 'rst', 'dat', 'sig', 'ctl', 'pwr', 'gnd'];
+    var last = ['bus', 'clk', 'rst', 'dat', 'sig', 'tlm', 'vif', 'han', 'ctl', 'pwr', 'gnd'];
     function place( k ) {
       var hand = RC.HANDS.indexOf( k );
       return last.indexOf( k )>=0 ? 200+last.indexOf( k ) : ( hand>=0 ? hand : 100 );
@@ -16733,6 +18083,7 @@ if( typeof module!=='undefined' ) {
     var kinds = RC.kinds( V );
     var out = [];
     var seen = {};
+    var from = {};
     function add( col, name, wide ) {
       out.push( '<b'+( wide ? ' class="if"' : '' )+' style="border-color:'+col+'"></b>'+esc( name ) );
     }
@@ -16748,9 +18099,21 @@ if( typeof module!=='undefined' ) {
       add( RD.COL.bus, 'IF', true );
     }
     kindList( kinds ).forEach( function ( k ) {
-      var listed = ( thick( k )&&S.colK[k] )||k==='pwr'||k==='ctl';
+      var listed = ( thick( k )&&S.colK[k] )||/^(pwr|ctl|tlm|vif|han)$/.test( k );
       if( listed ) {
-        add( kindColour( k ), KINDS[k]||k, k!=='ctl' );
+        add( kindColour( k ), KINDS[k]||k, k!=='ctl'&&k!=='tlm'&&k!=='han' );
+      }
+    } );
+    // where the components of a testbench come from
+    V.order.forEach( function ( id ) {
+      var u = V.nodes[id].u;
+      if( u&&u.k!=='root' ) {
+        from[u.k==='iface' ? 'iface' : u.o] = 1;
+      }
+    } );
+    ['own', 'uvm', 'vip', 'iface'].forEach( function ( k ) {
+      if( from[k] ) {
+        out.push( '<b class="dead" style="background:'+RD.GROUND[k][0]+'"></b>'+( k==='iface' ? 'interface' : RM.ORIGIN[k] ) );
       }
     } );
     // single signals and bundles, as far as they are in the figure
@@ -17091,7 +18454,7 @@ if( typeof module!=='undefined' ) {
         return null;
       }
       try {
-        return new Kind( M, D[k] );
+        return RU.open( Kind, M, D[k] );
       } catch( err ) {
         toast( NAME[k]+' を解釈できませんでした: '+err.message );
         return null;
@@ -17165,6 +18528,7 @@ if( typeof module!=='undefined' ) {
     $( 'right' ).style.width = Math.max( 240, Math.min( w, innerWidth-300 ) )+'px';
     $( 'code' ).style.flexBasis = side ? 100*size.part+'%' : 'auto';
     $( 'bSide' ).setAttribute( 'aria-pressed', String( side ) );
+    note();
   }
 
   function showDoc( k, on ) {
@@ -17195,7 +18559,7 @@ if( typeof module!=='undefined' ) {
   function targets() {
     if( sel.view!==V ) {
       sel.view = V;
-      sel.on = sel.t==='s' ? RK.onto( V, M, S, sel.src, sel.ids ) : RK.word( V, M, sel.f, sel.l, sel.w, sel.near, insts );
+      sel.on = sel.t==='s' ? RK.onto( V, M, S, sel.src, sel.ids ) : RM.word( V, M, S, sel.f, sel.l, sel.w, sel.near )||RK.word( V, M, sel.f, sel.l, sel.w, sel.near, insts );
     }
     return sel.on;
   }
@@ -17228,7 +18592,7 @@ if( typeof module!=='undefined' ) {
       if( sel.t==='w' ) {
         return [{ f: sel.f, a: sel.l, b: sel.l, s: true }];
       }
-      return sel.t==='s' ? RK.codeOf( M, sel.src, sel.ids ) : RK.code( V, M, sel );
+      return sel.t==='s' ? RK.codeOf( M, sel.src, sel.ids ) : RK.code( V, M, sel ).concat( D.uvm ? RM.code( D, S, V, sel ) : [] );
     }
     r = facts( k );
     function at( strong ) {
@@ -17314,16 +18678,7 @@ if( typeof module!=='undefined' ) {
       if( !inside ) {
         s.root = [D.tops[0][0]];
       }
-      list.forEach( function ( p ) {
-        var i;
-        var k;
-        for( i=s.root.length; i<p.length; i++ ) {
-          k = p.slice( 0, i+1 ).join( '/' );
-          if( !( s.ex[k]>0 ) ) {
-            s.ex[k] = 1;
-          }
-        }
-      } );
+      list.forEach( function ( p ) { openTo( s, p, true ); } );
       far.forEach( function ( q ) {
         if( q.o.t==='reg'&&M.at( q.p ) ) {
           setReg( s, M.mod( M.at( q.p ).mid ).name+':'+q.o.n, true );
@@ -17478,7 +18833,9 @@ if( typeof module!=='undefined' ) {
   /** An option of the bar for UPF and SDC. */
   function setOption( d, el ) {
     var v;
-    if( d.op==='pw' ) {
+    if( d.op==='test' ) {
+      takeTest( el.value );
+    } else if( d.op==='pw' ) {
       v = el.value.split( ':' );
       setPower( v[0]==='row' ? { t: 'row', tab: Number( v[1] ), row: Number( v[2] ) } : ( v[0]==='fsm' ? { t: 'fsm', at: {} } : null ) );
     } else if( d.op==='at' ) {
@@ -17489,13 +18846,70 @@ if( typeof module!=='undefined' ) {
           s.sup = d.v;
         } else if( d.op==='upc' ) {
           s.upc = el.checked ? 'line' : 'label';
-        } else if( d.op==='gnd' ) {
-          s.gnd = el.checked;
+        } else if( ['gnd', 'tlm', 'vif', 'han', 'bound'].indexOf( d.op )>=0 ) {
+          s[d.op] = el.checked;
         } else if( d.op==='sdk' ) {
           s.sdk = Object.assign( {}, s.sdk );
           s.sdk[d.v] = el.checked;
         }
       }, whole() ? null : V.root );
+    }
+  }
+
+  /** Show another test of the testbench. What is open stays open, as far as
+      the test has it. */
+  function takeTest( name ) {
+    only( null );
+    commit( function ( s ) { s.test = name; }, null, true ).then( function () { trail( 'stay' ); } );
+  }
+
+  /** Select parts of a testbench by their names, uvm_test_top.env.agent, and
+      open the levels in which they lie. */
+  function showParts( names ) {
+    var list = names.map( function ( n ) { return RM.find( D, n ); } ).filter( Boolean );
+    if( !list.length ) {
+      toast( 'この図にはありません: '+names[0] );
+      return;
+    }
+    if( list.length===1 ) {
+      reveal( { p: list[0].p, o: list[0].o } );
+      return;
+    }
+    commit( function ( s ) {
+      if( !list.every( function ( q ) { return s.root.every( function ( n, i ) { return q.p[i]===n; } ); } ) ) {
+        s.root = [D.tops[0][0]];
+      }
+      list.forEach( function ( q ) { openTo( s, q.p, false ); } );
+    }, null, false ).then( function () {
+      var hits = list.map( function ( q ) { return { t: 'n', id: q.p.join( '/' ) }; } ).filter( function ( h ) { return !!V.nodes[h.id]; } );
+      if( hits.length ) {
+        only( hits[0] );
+        also = hits.slice( 1 );
+        sel.calm = false;
+      }
+      fitAll();
+      mark();
+      side();
+      trail( 'first' );
+    } );
+  }
+
+  /** Levels that a state shows inside of a block, 0 for a closed one. */
+  function levelsOf( s, path ) {
+    return path.slice( s.root.length ).reduce( function ( n, name, i ) {
+      var k = path.slice( 0, s.root.length+i+1 ).join( '/' );
+      return n<1 ? 0 : ( has( s.ex, k ) ? s.ex[k] : n-1 );
+    }, Math.max( 1, has( s.ex, s.root.join( '/' ) ) ? s.ex[s.root.join( '/' )] : s.depth ) );
+  }
+
+  /** Open the levels above a block, so that it is seen, and with self also the
+      block. Levels that are open already stay as they are. */
+  function openTo( s, path, self ) {
+    var i;
+    for( i=s.root.length; i<path.length-( self ? 0 : 1 ); i++ ) {
+      if( levelsOf( s, path.slice( 0, i+1 ) )<1 ) {
+        s.ex[path.slice( 0, i+1 ).join( '/' )] = 1;
+      }
     }
   }
 
@@ -17524,7 +18938,7 @@ if( typeof module!=='undefined' ) {
   /** The bar below the tool bar. A list that is in use keeps the focus. */
   function options() {
     var box = $( 'opts' );
-    var html = RP.bar( M, S );
+    var html = RM.bar( D, S )+RP.bar( M, S );
     var a = document.activeElement;
     var at = a&&box.contains( a ) ? '[data-op="'+a.dataset.op+'"]'+( a.dataset.m ? '[data-m="'+a.dataset.m+'"]' : '' )+( a.dataset.v ? '[data-v="'+a.dataset.v+'"]' : '' ) : '';
     var el;
@@ -17556,6 +18970,8 @@ if( typeof module!=='undefined' ) {
       rowClick( d.pw );
     } else if( d.on ) {
       reflect( d.on, true );
+    } else if( d.um ) {
+      showParts( d.um.split( '|' ) );
     } else if( d.far ) {
       unfold();
     } else if( d.ln ) {
@@ -17829,8 +19245,18 @@ if( typeof module!=='undefined' ) {
 
   // --------------------------------------------------------------- side panel
   function where( loc ) {
-    var text = esc( D.files[loc[0]]+':'+loc[1] );
-    return docs.rtl ? '<button class="lk" data-ln="rtl:'+loc[0]+':'+loc[1]+'">'+text+'</button>' : text;
+    return source( loc, D.files );
+  }
+
+  /** The same with the last part of the path, as far as it tells files apart. */
+  function spotOf( loc ) {
+    tails = tails||RT.tails( D.files );
+    return source( loc, tails );
+  }
+
+  function source( loc, names ) {
+    var text = esc( names[loc[0]]+':'+loc[1] );
+    return docs.rtl ? '<button class="lk" data-ln="rtl:'+loc[0]+':'+loc[1]+'" title="'+esc( D.files[loc[0]] )+'">'+text+'</button>' : text;
   }
 
   function table( head, rows ) {
@@ -17867,6 +19293,7 @@ if( typeof module!=='undefined' ) {
     var inst;
     var r;
     var cell;
+    var real;
     if( also.length&&chosen().length ) {
       return '<h3>選んだものの見た目</h3>'+chosenBox();
     }
@@ -17890,14 +19317,22 @@ if( typeof module!=='undefined' ) {
         return RP.cell( M, V, n )+blockBox()+stated();
       }
       mod = M.mod( n.mid );
-      if( n.kind==='inst' ) {
+      if( n.kind==='inst'&&mod.u ) {
         inst = M.at( n.path ).inst;
-        h = '<h3>'+esc( n.name )+'</h3><p>module <code>'+esc( n.mod )+'</code>'+( n.unk ? ' (ソースなし。方向は接続からの推定)' : '' )+'<br><code>'+esc( n.path.join( '.' ) )+'</code></p>';
+        h = RM.component( D, S, n, mod, inst, spotOf )+blockBox()+stated();
+        if( mod.par.length ) {
+          h += '<h3>パラメータ</h3>'+table( ['名前', '値'], mod.par );
+        }
+      } else if( n.kind==='inst' ) {
+        inst = M.at( n.path ).inst;
+        h = '<h3>'+esc( n.name )+'</h3><p>module <code>'+esc( n.mod )+'</code>'+( n.unk ? ' (ソースなし。方向は接続からの推定)' : '' )+( inst&&inst.b ? ' (bind で追加)' : '' )+'<br><code>'+esc( n.path.join( '.' ) )+'</code></p>';
         h += '<p class="note">'+( n.unk ? '' : '定義 '+where( mod.loc )+'<br>' )+( inst ? 'インスタンス '+where( inst.loc )+'<br>' : '' )+'子モジュール '+mod.insts.length+' / FF '+mod.regs.length+' / 組合せ '+mod.comb.length+'</p>'+RP.brief( M, V, n )+blockBox()+stated();
         if( mod.par.length ) {
           h += '<h3>パラメータ</h3>'+table( ['名前', '値'], mod.par );
         }
-        h += '<h3>ポート ('+mod.ports.length+')</h3>'+table( ['名前', '方向', '幅', '接続'], mod.ports.map( function ( q ) {
+        // what a testbench reaches without a port of the RTL is no port
+        real = mod.ports.filter( function ( q ) { return !q.k; } );
+        h += '<h3>ポート ('+real.length+')</h3>'+table( ['名前', '方向', '幅', '接続'], real.map( function ( q ) {
           return [q.n, q['if'] ? 'interface' : dirName( q.d ), q['if'] ? q['if']+( q.mp ? '.'+q.mp : '' ) : q.w, inst ? connText( inst.c[q.n] ) : '-'];
         } ) );
       } else if( n.kind==='reg' ) {
@@ -17926,6 +19361,9 @@ if( typeof module!=='undefined' ) {
       n = V.nodes[p.node];
       inst = M.at( n.path ).inst;
       h = '<h3>'+esc( p.name )+'</h3><p><code>'+esc( n.path.join( '.' ) )+'</code></p>';
+      if( p.src&&p.src.k ) {
+        return h+RM.port( D, S, n, p )+signalBox()+stated();
+      }
       if( p.members ) {
         return h+'<p>'+esc( p.proto||'種類の指定なし' )+' / '+( p.d==='o' ? 'initiator 側' : 'target 側' )+' / '+p.members.length+' 信号'+( p.man ? ' / 手動でまとめた信号' : '' )+'</p>'+table( ['信号', '方向', '幅', '接続'], p.members.map( function ( q ) { return [q.n, dirName( q.d ), q.w, inst ? connText( inst.c[q.n] ) : '-']; } ) )+signalBox()+stated();
       }
@@ -17942,7 +19380,7 @@ if( typeof module!=='undefined' ) {
     if( e.upf ) {
       return ( e.upf==='pwr' ? RP.supply( M, V, e.rail ) : RP.control( M, V, e.sig ) )+blockBox()+stated();
     }
-    return '<h3>接続</h3>'+table( ['端点', 'ポート'], [e.a, e.b].map( function ( q ) {
+    return '<h3>接続</h3>'+( RC.isBench( e ) ? RM.wire( e, V.ports[e.a], V.ports[e.b] ) : '' )+table( ['端点', 'ポート'], [e.a, e.b].map( function ( q ) {
       n = V.nodes[V.ports[q].node];
       return [n.kind==='inst' ? n.path.join( '.' ) : ( n.kind==='iso' ? RC.cellText( n )+' ('+n.name+')' : n.name||'logic' ), V.ports[q].name||( n.kind==='reg' ? 'D / Q' : '-' )];
     } ) )+'<h3>信号 ('+Object.keys( e.nets ).length+')</h3>'+table( ['名前', 'ビット'], Object.keys( e.nets ).map( function ( q ) { return [q, RC.bits( e.nets[q] )]; } ) )+signalBox()+stated();
@@ -18013,7 +19451,7 @@ if( typeof module!=='undefined' ) {
   }
 
   function viewPane() {
-    var h = '<h3>まとめ方</h3>'+chk( 'bundle', 'AMBA などを信号名から自動でまとめる' )+chk( 'comb', '組合せ論理を個別に表示' )+chk( 'cloud', '隠した FF / 論理を記号で残す' );
+    var h = '<h3>まとめ方</h3>'+chk( 'bundle', 'AMBA などを信号名から自動でまとめる' )+chk( 'comb', '組合せ論理を個別に表示' )+chk( 'cloud', '隠した FF / 論理を記号で残す' )+( RM.hasBound( D ) ? chk( 'bound', 'bind したモジュール (SVA など)' ) : '' );
     h += '<h3>文字</h3>'+chk( 'name', 'ポート名' )+chk( 'width', 'ビット幅 / IF 種別' )+chk( 'net', '信号名' )+chk( 'nc', '未接続ポート' );
     h += '<h3>配線</h3>'+opt( 'clk', 'クロック', [['line', '線'], ['label', '名前だけ'], ['hide', '隠す']] )+opt( 'rst', 'リセット', [['line', '線'], ['label', '名前だけ'], ['hide', '隠す']] )+opt( 'fan', '分岐の多い信号', [[0, 'すべて線'], [4, '4 以上は名前だけ'], [8, '8 以上は名前だけ'], [16, '16 以上は名前だけ']] )+opt( 'strict', 'ポートの左右', [['', '線がまっすぐになる側'], ['io', '入力は左、出力は右']] )+opt( 'gap', '間隔', [[0, '狭い'], [1, '標準'], [2, '広い']] );
     h += '<h3>個別指定</h3>';
@@ -18026,7 +19464,7 @@ if( typeof module!=='undefined' ) {
     if( h.slice( -5 )==='</h3>' ) {
       h += '<p class="note">右クリックで付けた指定がここに並び、個別に解除できます。</p>';
     }
-    h += '<h3>保存</h3><div class="btns"><button data-x="out">図を出力</button><button data-x="view">表示設定を保存</button><button data-x="load">表示設定を読込</button></div>';
+    h += '<h3>保存</h3><div class="btns"><button data-x="out">図を出力</button><button data-x="keep">表示の状態を保存 / 開く</button></div>';
     return h;
   }
 
@@ -18072,19 +19510,25 @@ if( typeof module!=='undefined' ) {
     return h;
   }
 
+  /** How many things there are to look at in the testbench */
+  function badge() {
+    var n = RM.troubles( RM.testOf( D, S ) ).length;
+    return n ? '<span class="bd">'+n+'</span>' : '';
+  }
+
   function side() {
-    var tabs = [['info', '詳細'], ['upf', '電源'], ['sdc', '制約'], ['grp', 'まとめ'], ['col', '見た目'], ['ff', 'FF'], ['view', '表示'], ['data', '設計']].filter( function ( t ) {
-      return ( t[0]!=='upf'||M.U )&&( t[0]!=='sdc'||M.C );
+    var tabs = [['info', '詳細'], ['uvm', 'UVM'], ['upf', '電源'], ['sdc', '制約'], ['grp', 'まとめ'], ['col', '見た目'], ['ff', 'FF'], ['view', '表示'], ['data', '設計']].filter( function ( t ) {
+      return ( t[0]!=='upf'||M.U )&&( t[0]!=='sdc'||M.C )&&( t[0]!=='uvm'||D.uvm );
     } );
     var top = $( 'pane' ).scrollTop;
     var same = $( 'pane' ).dataset.t===tab;
     if( !tabs.some( function ( t ) { return t[0]===tab; } ) ) {
       tab = 'info';
     }
-    $( 'tabs' ).innerHTML = tabs.map( function ( t ) { return '<button role="tab" data-t="'+t[0]+'" class="'+( t[0]===tab ? 'sel' : '' )+'" aria-selected="'+( t[0]===tab )+'">'+t[1]+'</button>'; } ).join( '' );
+    $( 'tabs' ).innerHTML = tabs.map( function ( t ) { return '<button role="tab" data-t="'+t[0]+'" class="'+( t[0]===tab ? 'sel' : '' )+'" aria-selected="'+( t[0]===tab )+'">'+t[1]+( t[0]==='uvm' ? badge() : '' )+'</button>'; } ).join( '' );
     // on a phone these two leave the upper half of the figure visible
-    $( 'side' ).classList.toggle( 'sheet', tab==='grp'||tab==='col'||tab==='upf'||tab==='sdc' );
-    $( 'pane' ).innerHTML = { info: infoPane, grp: bondPane, col: colourPane, ff: ffPane, view: viewPane, data: dataPane, upf: function () { return RP.power( M, S ); }, sdc: function () { return RP.timing( M, S ); } }[tab]();
+    $( 'side' ).classList.toggle( 'sheet', tab==='grp'||tab==='col'||tab==='upf'||tab==='sdc'||tab==='uvm' );
+    $( 'pane' ).innerHTML = { info: infoPane, uvm: function () { return RM.pane( D, S, umText, spotOf ); }, grp: bondPane, col: colourPane, ff: ffPane, view: viewPane, data: dataPane, upf: function () { return RP.power( M, S ); }, sdc: function () { return RP.timing( M, S ); } }[tab]();
     if( sel&&sel.t==='s' ) {
       $( 'pane' ).querySelectorAll( '[data-st]' ).forEach( function ( b ) { b.classList.toggle( 'cur', b.dataset.st===sel.src+':'+sel.ids.join( ',' ) ); } );
     }
@@ -18093,6 +19537,7 @@ if( typeof module!=='undefined' ) {
       $( 'pane' ).querySelector( '[data-k=reg]' ).value = S.reg;
     }
     $( 'pane' ).scrollTop = same ? top : 0;
+    note();
   }
 
   // -------------------------------------------------------------------- tree
@@ -18103,10 +19548,11 @@ if( typeof module!=='undefined' ) {
       var kids = mod.insts;
       var open = has( openT, key ) ? openT[key] : path.length<2;
       var cur = key===S.root.join( '/' ) ? ' cur' : '';
-      return '<li><div class="row"><button class="tw" data-o="'+esc( key )+'" aria-label="開閉">'+( kids.length ? ( open ? '▾' : '▸' ) : '' )+'</button><button class="nm'+cur+'" data-g="'+esc( key )+'" title="最上位として表示">'+esc( inst )+' <i>'+esc( mod.name===inst ? '' : mod.name )+'</i></button></div>'
+      return '<li><div class="row"><button class="tw" data-o="'+esc( key )+'" aria-label="開閉">'+( kids.length ? ( open ? '▾' : '▸' ) : '' )+'</button><button class="nm'+cur+'" data-g="'+esc( key )+'" title="最上位として表示">'+( mod.u&&mod.u.k!=='root' ? '<b class="dot" style="background:'+RD.GROUND[mod.u.k==='iface' ? 'iface' : mod.u.o][0]+'"></b>' : '' )+esc( inst )+' <i>'+esc( mod.name===inst ? '' : mod.name )+'</i></button></div>'
        +( open&&kids.length ? '<ul>'+kids.map( function ( i ) { return row( path.concat( [i.n] ), i.m, i.n ); } ).join( '' )+'</ul>' : '' )+'</li>';
     }
     $( 'tree' ).innerHTML = '<ul>'+D.tops.map( function ( t ) { return row( [t[0]], t[1], t[0] ); } ).join( '' )+'</ul>';
+    note();
   }
 
   function chrome() {
@@ -18183,20 +19629,11 @@ if( typeof module!=='undefined' ) {
   function reveal( h ) {
     var id = h.p.join( '/' );
     commit( function ( s ) {
-      var i;
-      var k;
-      var need;
       var inside = s.root.every( function ( n, j ) { return h.p[j]===n; } );
       if( !inside ) {
         s.root = [h.p[0]];
       }
-      for( i=s.root.length; i<h.p.length; i++ ) {
-        k = h.p.slice( 0, i+1 ).join( '/' );
-        need = ( i<h.p.length-1||h.r )&&!( s.ex[k]>0 );
-        if( need ) {
-          s.ex[k] = 1;
-        }
-      }
+      openTo( s, h.p, !!h.r );
       if( h.r ) {
         setReg( s, M.mod( M.at( h.p ).mid ).name+':'+h.r, true );
       }
@@ -18211,7 +19648,7 @@ if( typeof module!=='undefined' ) {
       if( h.o ) {
         port = V.nodes[hit].ports.filter( function ( q ) {
           var o = V.ports[q];
-          return o.name===h.o||( o.members||[] ).some( function ( x ) { return x.n===h.o; } );
+          return o.name===h.o||( o.src&&o.src.n===h.o )||( o.members||[] ).some( function ( x ) { return x.n===h.o; } );
         } )[0];
         if( port ) {
           only( { t: 'p', id: port } );
@@ -18227,13 +19664,13 @@ if( typeof module!=='undefined' ) {
   }
 
   // -------------------------------------------------------------------- misc
-  function toast( t ) {
+  function toast( t, ms ) {
     // over the path line, so that no part of the figure is covered
     $( 'msg' ).style.top = $( 'where' ).getBoundingClientRect().top+2+'px';
     $( 'msg' ).textContent = t;
     $( 'msg' ).classList.add( 'show' );
     clearTimeout( timer );
-    timer = setTimeout( function () { $( 'msg' ).classList.remove( 'show' ); }, 3600 );
+    timer = setTimeout( function () { $( 'msg' ).classList.remove( 'show' ); }, ms||3600 );
   }
 
   function inClaude() {
@@ -18274,6 +19711,18 @@ if( typeof module!=='undefined' ) {
     return /\b(create_power_domain|create_supply_net|create_supply_port|upf_version)\b/.test( f.t ) ? 'upf' : ( /\b(create_clock|create_generated_clock|set_false_path|set_input_delay|set_output_delay)\b/.test( f.t ) ? 'sdc' : '' );
   }
 
+  /** Files of one kind, with those of no kind that they name: source names.tcl */
+  function ofKind( files, k ) {
+    var own = files.filter( function ( f ) { return kindOfFile( f )===k; } );
+    var rest = files.filter( function ( f ) { return !kindOfFile( f ); } );
+    var i;
+    for( i=0; i<own.length; i++ ) {
+      rest.filter( function ( f ) { return own[i].t.indexOf( f.n )>=0; } ).forEach( function ( f ) { own.push( f ); } );
+      rest = rest.filter( function ( f ) { return own.indexOf( f )<0; } );
+    }
+    return own;
+  }
+
   /** Files that were chosen or dropped: a design, a view, UPF or SDC. */
   function readFiles( list ) {
     Promise.all( Array.prototype.map.call( list, function ( f ) {
@@ -18285,17 +19734,13 @@ if( typeof module!=='undefined' ) {
         return;
       }
       ['upf', 'sdc'].forEach( function ( k ) {
-        var own = files.filter( function ( f ) { return kindOfFile( f )===k; } );
+        var own = ofKind( files, k );
         if( !own.length ) {
           return;
         }
+        own.forEach( function ( f ) { f.env = RT.folders( f.t ); } );
         // a file that another one reads is no start of its own
-        own.forEach( function ( f ) {
-          var name = f.n.replace( /[.*+?^${}()|[\]\\]/g, '\\$&' );
-          if( own.some( function ( q ) { return q!==f&&new RegExp( '(load_upf|source|read_sdc|read_upf)[^\\n]*'+name ).test( q.t ); } ) ) {
-            f.by = 1;
-          }
-        } );
+        RT.inner( own, /^(load_upf|load_upf_protected|read_upf|read_sdc)$/ ).forEach( function ( i ) { own[i].by = 1; } );
         D[k] = own;
         D.late = D.late||{};
         D.late[k] = true;
@@ -18322,12 +19767,8 @@ if( typeof module!=='undefined' ) {
     var o = JSON.parse( t );
     if( o.fmt==='rtlsch-1' ) {
       start( o );
-    } else if( o.fmt==='rtlsch-view-1'&&D ) {
-      if( !M.at( o.state.root ) ) {
-        toast( 'この設計に無い階層の設定です' );
-        return;
-      }
-      commit( function () { S = revive( o.state ); } );
+    } else if( o.fmt===RV.FMT&&D ) {
+      bring( o );
     } else {
       toast( 'rtlsch の JSON ではありません' );
     }
@@ -18336,7 +19777,8 @@ if( typeof module!=='undefined' ) {
   /** A saved view. Arrangements of older versions are only a start, because
       they were chosen before the wires were made straight. */
   function revive( saved ) {
-    var s = Object.assign( RC.defaults( D ), saved );
+    // a copy, because the state changes while the original may be asked again
+    var s = Object.assign( RC.defaults( D ), JSON.parse( JSON.stringify( saved ) ) );
     if( s.fit&&!has( saved, 'flow' ) ) {
       s.fit.sig = '';
     }
@@ -18351,9 +19793,20 @@ if( typeof module!=='undefined' ) {
   }
 
   function start( design ) {
+    var rec;
     D = design;
+    keep = new RV.Keep( storage(), location.pathname, D.tops[0][0] );
+    rec = keep.last();
+    if( rec ) {
+      RM.apply( D, rec.state );
+    }
+    rec = RV.fits( D, rec )&&new RC.Model( D ).at( rec.state.root ) ? rec : null;
+    if( rec ) {
+      takeLate( rec );
+    }
     M = new RC.Model( D );
-    S = first();
+    RM.apply( D, rec ? rec.state : D.view||{} );
+    S = rec ? revive( rec.state ) : first();
     undo = [];
     redo = [];
     only( null );
@@ -18364,9 +19817,231 @@ if( typeof module!=='undefined' ) {
     kept = {};
     bond = noBond();
     insts = listInsts();
+    tails = null;
     attach();
     $( 'drop' ).classList.add( 'off' );
-    redraw( null, true );
+    settle( rec ? rec.ui : D.desk );
+    redraw( null, true ).then( function () {
+      look( rec ? rec.ui : D.desk );
+      if( rec ) {
+        toast( '前回の続きから表示しています (保存 '+RV.when( rec.at, Date.now() )+')。最初の表示には「状態」から戻せます'+( rec.sig&&D.meta.sig&&rec.sig!==D.meta.sig ? '。設計が変わったため、名前が残っているものだけを引き継ぎました' : '' ), 6000 );
+      }
+    } );
+  }
+
+  // ------------------------------------------------------- remembering views
+  /** The storage of the browser. Where it is blocked, asking for it fails. */
+  function storage() {
+    try {
+      return window.localStorage;
+    } catch( err ) {
+      return null;
+    }
+  }
+
+  /** What is open around the figure, and which part of it is seen. */
+  function desk() {
+    var r = room();
+    var at = {};
+    DOCS.forEach( function ( k ) {
+      if( docs[k] ) {
+        at[k] = docs[k].spot();
+      }
+    } );
+    return {
+      small: small(), side: !hidden( 'side' ), tree: !hidden( 'tree' ), tab: tab, seen: seen, front: front, pile: pile, size: size, open: openT, ff: ffText, um: umText, docs: at
+     ,cam: { x: cam.x, y: cam.y, k: cam.k, w: r.w, h: r.h, all: !!( G&&whole() ) }
+     ,sel: sel&&( sel.t==='n'||sel.t==='p'||sel.t==='e' ) ? { t: sel.t, id: sel.id } : null
+    };
+  }
+
+  /** Save the present view soon. */
+  function note() {
+    clearTimeout( later );
+    later = setTimeout( keepNow, 500 );
+  }
+
+  function keepNow() {
+    var was;
+    clearTimeout( later );
+    if( !keep||!V ) {
+      return;
+    }
+    was = keep.bad;
+    keep.put( RV.record( D, S, desk() ), Date.now() );
+    if( keep.bad==='full'&&!was ) {
+      toast( 'ブラウザの保存場所がいっぱいのため、状態を保存できません。「状態」からファイルに保存できます', 6000 );
+    }
+    if( !hidden( 'keep' )&&document.activeElement!==$( 'kname' ) ) {
+      keepBox();
+    }
+  }
+
+  /** Panels and texts as they were. The size of the window may be another. */
+  function settle( ui ) {
+    if( !ui ) {
+      return;
+    }
+    openT = Object.assign( {}, ui.open );
+    ffText = ui.ff||'';
+    umText = ui.um||'';
+    tab = ui.tab||'info';
+    if( !!ui.small!==small() ) {
+      return;
+    }
+    size = Object.assign( {}, size, ui.size );
+    pile = !!ui.pile;
+    front = ui.front||'';
+    DOCS.forEach( function ( k ) { seen[k] = !!( ui.seen&&ui.seen[k]&&docs[k] ); } );
+    $( 'side' ).classList.toggle( 'off', !ui.side );
+    $( 'tree' ).classList.toggle( 'off', !ui.tree );
+    codeBox();
+    DOCS.forEach( function ( k ) {
+      var was = ui.docs&&ui.docs[k];
+      if( docs[k]&&was ) {
+        docs[k].back( was );
+      }
+    } );
+  }
+
+  /** The part of the figure that was seen, and what was selected in it. */
+  function look( ui ) {
+    var c = ui&&ui.cam;
+    var r = room();
+    var hit = ui&&ui.sel;
+    var same;
+    if( !c ) {
+      return;
+    }
+    same = Math.abs( r.w-c.w )<2&&Math.abs( r.h-c.h )<2;
+    if( c.all&&!same ) {
+      fitAll();
+    } else {
+      // the middle of the window stays the middle
+      cam.k = c.k;
+      cam.x = c.x+( r.w-c.w )/2;
+      cam.y = c.y+( r.h-c.h )/2;
+      move();
+    }
+    if( hit&&there( hit ) ) {
+      only( hit.t==='e' ? { t: 'e', id: hit.id, k: keyOf( hit.id ) } : hit );
+      spot = pathOf( sel );
+      mark();
+      side();
+      trail( 'stay' );
+    }
+  }
+
+  /** UPF and SDC that were opened in the page when the view was saved. */
+  function takeLate( rec ) {
+    ['upf', 'sdc'].forEach( function ( k ) {
+      if( rec.late&&rec.late[k] ) {
+        D[k] = rec.late[k];
+        D.late = D.late||{};
+        D.late[k] = true;
+      }
+    } );
+  }
+
+  /** Show a saved view. */
+  function bring( rec, name ) {
+    var fits;
+    RM.apply( D, rec.state );
+    fits = !!M.at( rec.state.root );
+    RM.apply( D, S );
+    if( !fits ) {
+      toast( 'この設計に無い階層の状態です: '+rec.state.root.join( '/' ) );
+      return;
+    }
+    only( null );
+    if( rec.late ) {
+      takeLate( rec );
+      attach();
+    }
+    settle( rec.ui );
+    commit( function () { S = revive( rec.state ); } ).then( function () {
+      look( rec.ui );
+      toast( ( name ? '「'+name+'」' : '保存した状態' )+'を開きました' );
+    } );
+  }
+
+  /** The window below the button for saved views. */
+  function keepBox() {
+    var el = $( 'keep' );
+    var r = $( 'bKeep' ).getBoundingClientRect();
+    var name = $( 'kname' ) ? $( 'kname' ).value : saved.name;
+    el.innerHTML = RV.box( keep, { now: Date.now(), name: name, sure: saved.sure, page: !inClaude()&&!!shell } );
+    el.classList.remove( 'off' );
+    el.style.left = Math.max( 6, Math.min( r.left, innerWidth-el.offsetWidth-6 ) )+'px';
+    el.style.top = Math.max( 6, Math.min( r.bottom+6, innerHeight-el.offsetHeight-6 ) )+'px';
+    $( 'bKeep' ).setAttribute( 'aria-expanded', 'true' );
+  }
+
+  function closeKeep() {
+    saved.sure = '';
+    $( 'keep' ).innerHTML = '';
+    $( 'keep' ).classList.add( 'off' );
+    $( 'bKeep' ).setAttribute( 'aria-expanded', 'false' );
+  }
+
+  function keepClick( d ) {
+    var rec;
+    var name;
+    if( d.kp==='save' ) {
+      name = $( 'kname' ).value.trim();
+      if( !name ) {
+        toast( '状態の名前を入れてください' );
+        $( 'kname' ).focus();
+        return;
+      }
+      saved.name = name;
+      toast( keep.save( name, RV.record( D, S, desk() ), Date.now() ) ? '「'+name+'」を保存しました' : '保存できませんでした。ブラウザの保存場所がいっぱいです' );
+      keepBox();
+    } else if( d.kp==='open' ) {
+      rec = keep.load( d.id );
+      closeKeep();
+      if( rec ) {
+        saved.name = rec.name;
+        bring( rec, rec.name );
+      }
+    } else if( d.kp==='del' ) {
+      // the second press removes it
+      if( saved.sure===d.id ) {
+        keep.remove( d.id );
+      }
+      saved.sure = saved.sure===d.id ? '' : d.id;
+      keepBox();
+    } else if( d.kp==='file' ) {
+      save( V.nodes[V.root].mod+'_view.json', JSON.stringify( RV.record( D, S, desk() ), null, 1 ), 'application/json', '' );
+    } else if( d.kp==='load' ) {
+      closeKeep();
+      $( 'file' ).click();
+    } else if( d.kp==='page' ) {
+      savePage();
+    } else if( d.kp==='reset' ) {
+      closeKeep();
+      only( null );
+      settle( { small: small(), side: innerWidth>1100, tree: innerWidth>1100, size: { panel: 340, code: 0, part: 0.58 } } );
+      commit( function () { S = first(); }, null, true ).then( function () { toast( '最初の表示に戻しました。「元に戻す」で取り消せます' ); } );
+    }
+  }
+
+  /** The page as it was loaded, without the texts of its scripts. */
+  function remembered() {
+    return { head: document.head.innerHTML, body: Array.prototype.map.call( document.body.children, function ( el ) { return el.tagName==='SCRIPT' ? el : el.outerHTML; } ) };
+  }
+
+  /** The page itself as a file that begins with the present view. */
+  function savePage() {
+    var all = Object.assign( {}, D, { view: S, desk: desk() } );
+    var name = decodeURIComponent( location.pathname.split( '/' ).pop() ).replace( /(_view)?\.html?$/i, '' )||V.nodes[V.root].mod;
+    delete all.late;
+    save( name+'_view.html', '<!DOCTYPE html>\n<html lang="ja">\n<head>'+shell.head+'</head>\n<body>\n'+shell.body.map( function ( el ) {
+      if( typeof el==='string' ) {
+        return el;
+      }
+      return el.id==='design' ? '<script type="application/json" id="design">'+JSON.stringify( all ).replace( /</g, '\\u003c' )+'</'+'script>' : el.outerHTML;
+    } ).join( '\n' )+'\n</body>\n</html>\n', 'text/html', '開くとこの状態から始まります' );
   }
 
   function showTab( name ) {
@@ -18594,6 +20269,9 @@ if( typeof module!=='undefined' ) {
       if( !ev.target.closest( '#out,#bOut' ) ) {
         closeOut();
       }
+      if( !ev.target.closest( '#keep,#bKeep' )&&!hidden( 'keep' ) ) {
+        closeKeep();
+      }
     }, true );
     addEventListener( 'keydown', function ( ev ) {
       var typing = /INPUT|SELECT|TEXTAREA/.test( ev.target.tagName );
@@ -18602,6 +20280,7 @@ if( typeof module!=='undefined' ) {
         closeMenu();
         closeFrameBox();
         closeOut();
+        closeKeep();
         endArea( null );
         only( null );
         if( D ) {
@@ -18644,7 +20323,7 @@ if( typeof module!=='undefined' ) {
       only( null );
       // bundles, colours and sizes were given with care: they have buttons of
       // their own that take them back
-      commit( function () { S = Object.assign( first(), { grp: S.grp, colK: S.colK, paint: S.paint, look: S.look } ); } );
+      commit( function () { S = Object.assign( first(), { grp: S.grp, colK: S.colK, paint: S.paint, look: S.look, test: S.test } ); } );
       if( Object.keys( S.grp ).length+Object.keys( S.colK ).length+Object.keys( S.paint ).length+RY.count( S ) ) {
         toast( '手動のまとめと見た目の指定は残しています' );
       }
@@ -18678,6 +20357,38 @@ if( typeof module!=='undefined' ) {
       var b = ev.target.closest( 'button' );
       if( b ) {
         outClick( b );
+      }
+    } );
+    $( 'bKeep' ).onclick = function () {
+      if( hidden( 'keep' ) ) {
+        keepBox();
+      } else {
+        closeKeep();
+      }
+    };
+    $( 'keep' ).addEventListener( 'click', function ( ev ) {
+      var b = ev.target.closest( 'button' );
+      if( b ) {
+        keepClick( b.dataset );
+      }
+    } );
+    $( 'keep' ).addEventListener( 'change', function ( ev ) {
+      if( ev.target.dataset.kp==='auto' ) {
+        keep.turn( ev.target.checked );
+        keepNow();
+        keepBox();
+      }
+    } );
+    $( 'keep' ).addEventListener( 'keydown', function ( ev ) {
+      if( ev.key==='Enter'&&ev.target.id==='kname' ) {
+        keepClick( { kp: 'save' } );
+      }
+    } );
+    // the last moment before the page goes
+    addEventListener( 'pagehide', keepNow );
+    document.addEventListener( 'visibilitychange', function () {
+      if( document.visibilityState==='hidden' ) {
+        keepNow();
       }
     } );
     $( 'bFit' ).onclick = fitAll;
@@ -18825,6 +20536,12 @@ if( typeof module!=='undefined' ) {
         side();
         $( 'fft' ).focus();
         $( 'fft' ).setSelectionRange( pos, pos );
+      } else if( ev.target.id==='umt' ) {
+        umText = ev.target.value;
+        pos = ev.target.selectionStart;
+        side();
+        $( 'umt' ).focus();
+        $( 'umt' ).setSelectionRange( pos, pos );
       } else if( ev.target.id==='bfind' ) {
         bond.find = ev.target.value;
         pos = ev.target.selectionStart;
@@ -18910,8 +20627,8 @@ if( typeof module!=='undefined' ) {
       }
       if( t.dataset.x==='out' ) {
         outBox();
-      } else if( t.dataset.x==='view' ) {
-        save( V.nodes[V.root].mod+'_view.json', JSON.stringify( { fmt: 'rtlsch-view-1', state: S }, null, 1 ), 'application/json', '' );
+      } else if( t.dataset.x==='keep' ) {
+        keepBox();
       } else if( t.dataset.x==='load' ) {
         $( 'file' ).click();
       }
@@ -18920,6 +20637,7 @@ if( typeof module!=='undefined' ) {
 
   function init() {
     var data = JSON.parse( $( 'design' ).textContent );
+    shell = data ? remembered() : null;
     if( innerWidth<=1100 ) {
       $( 'side' ).classList.add( 'off' );
       $( 'tree' ).classList.add( 'off' );

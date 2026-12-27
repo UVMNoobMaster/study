@@ -281,8 +281,9 @@ def sizes(browser):
   page.click('#pane [data-lg="'+NOC+'"]')
   same(page.get("r.sel.id"), NOC, "a name in the list leads to the block")
   p.locator("#tabs [data-t=view]").click()
+  p.locator("#pane [data-x=keep]").click()
   with p.expect_download() as info:
-    p.locator("#pane [data-x=view]").click()
+    p.locator("#keep [data-kp=file]").click()
   info.value.save_as(TMP+"/view.json")
   other = Page(browser)
   other.p.locator("#file").set_input_files(TMP+"/view.json")

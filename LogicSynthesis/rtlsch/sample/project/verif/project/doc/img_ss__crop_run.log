@@ -1,0 +1,289 @@
+UVM_INFO uvm-core/src/base/uvm_root.svh(476) @ 0: reporter [UVM/RELNOTES] 
+  ***********       IMPORTANT RELEASE NOTES         ************
+
+  This implementation of the UVM Library deviates from the 1800.2-2020
+  standard.  See the DEVIATIONS.md file contained in the release
+  for more details.
+
+----------------------------------------------------------------
+Accellera:1800.2:UVM:2020.3.1
+
+All copyright owners for this kit are listed in NOTICE.txt
+All Rights Reserved Worldwide
+----------------------------------------------------------------
+
+      (Specify +UVM_NO_RELNOTES to turn off this notice)
+
+UVM_WARNING uvm-core/src/base/uvm_root.svh(549) @ 0: reporter [NO_DPI_USED] We are thinking of removing support for UVM_NO_DPI.  Please try this test without it and evaluate the impact
+UVM_INFO uvm-core/src/base/uvm_root.svh(552) @ 0: reporter [NO_DPI_TSTNAME] UVM_NO_DPI defined--getting UVM_TESTNAME directly, without DPI
+UVM_INFO @ 0: reporter [RNTST] Running test img_ss__crop...
+UVM_INFO verif/project/sim/bulid/../sv/img_ss_base_test.sv(16) @ 0: uvm_test_top [PHASE] build_phase
+UVM_INFO verif/project/sim/bulid/../sv/img_ss_param.sv(39) @ 0: reporter [PARAM] raw=ramp_32x8.bin width=32 height=8 frames=2 crop_en=1 scale_en=0 col_start=4 col_end=19
+UVM_INFO verif/project/sim/bulid/../sv/img_ss_env.sv(21) @ 0: uvm_test_top.tb_env [PHASE] build_phase
+UVM_INFO verif/project/sim/bulid/../../common/sim/vip/apb_vip/build/../sv/apb_vip_env.sv(17) @ 0: uvm_test_top.tb_env.apb_env [PHASE] build_phase
+UVM_INFO verif/project/sim/bulid/../../common/sim/vip/apb_vip/build/../sv/apb_vip_agent.sv(22) @ 0: uvm_test_top.tb_env.apb_env.active_requester [PHASE] build_phase
+UVM_INFO verif/project/sim/bulid/../../common/sim/vip/apb_vip/build/../sv/apb_vip_driver.sv(18) @ 0: uvm_test_top.tb_env.apb_env.active_requester.driver [PHASE] build_phase
+UVM_INFO verif/project/sim/bulid/../../common/sim/vip/apb_vip/build/../sv/apb_vip_monitor.sv(19) @ 0: uvm_test_top.tb_env.apb_env.active_requester.monitor [PHASE] build_phase
+UVM_INFO verif/project/sim/bulid/../../common/sim/vip/clk_rst_vip/build/../sv/clk_rst_vip_env.sv(14) @ 0: uvm_test_top.tb_env.clk_rst_env [PHASE] build_phase
+UVM_INFO verif/project/sim/bulid/../../common/sim/vip/clk_rst_vip/build/../sv/clk_rst_vip_agent.sv(17) @ 0: uvm_test_top.tb_env.clk_rst_env.agent [PHASE] build_phase
+UVM_INFO verif/project/sim/bulid/../../common/sim/vip/clk_rst_vip/build/../sv/clk_rst_vip_driver.sv(15) @ 0: uvm_test_top.tb_env.clk_rst_env.agent.driver [PHASE] build_phase
+UVM_INFO verif/project/sim/bulid/../../common/sim/vip/clk_rst_vip/build/../sv/clk_rst_vip_monitor.sv(16) @ 0: uvm_test_top.tb_env.clk_rst_env.agent.monitor [PHASE] build_phase
+UVM_INFO verif/project/sim/bulid/../sv/lpi_env.sv(15) @ 0: uvm_test_top.tb_env.q_env [PHASE] build_phase
+UVM_INFO verif/project/sim/bulid/../sv/lpi_agent.sv(17) @ 0: uvm_test_top.tb_env.q_env.agent [PHASE] build_phase
+UVM_INFO verif/project/sim/bulid/../sv/lpi_driver.sv(15) @ 0: uvm_test_top.tb_env.q_env.agent.driver [PHASE] build_phase
+UVM_INFO verif/project/sim/bulid/../sv/lpi_monitor.sv(16) @ 0: uvm_test_top.tb_env.q_env.agent.monitor [PHASE] build_phase
+UVM_INFO verif/project/sim/bulid/../sv/axis_env.sv(15) @ 0: uvm_test_top.tb_env.rx_env [PHASE] build_phase
+UVM_INFO verif/project/sim/bulid/../sv/axis_agent.sv(17) @ 0: uvm_test_top.tb_env.rx_env.agent_0 [PHASE] build_phase
+UVM_INFO verif/project/sim/bulid/../sv/axis_driver.sv(14) @ 0: uvm_test_top.tb_env.rx_env.agent_0.driver [PHASE] build_phase
+UVM_INFO verif/project/sim/bulid/../sv/axis_monitor.sv(16) @ 0: uvm_test_top.tb_env.rx_env.agent_0.monitor [PHASE] build_phase
+UVM_INFO verif/project/sim/bulid/../sv/axis_agent.sv(17) @ 0: uvm_test_top.tb_env.rx_env.agent_1 [PHASE] build_phase
+UVM_INFO verif/project/sim/bulid/../sv/axis_driver.sv(14) @ 0: uvm_test_top.tb_env.rx_env.agent_1.driver [PHASE] build_phase
+UVM_INFO verif/project/sim/bulid/../sv/axis_monitor.sv(16) @ 0: uvm_test_top.tb_env.rx_env.agent_1.monitor [PHASE] build_phase
+UVM_INFO verif/project/sim/bulid/../sv/axis_scoreboard.sv(30) @ 0: uvm_test_top.tb_env.rx_env.scoreboard_0 [PHASE] build_phase
+UVM_INFO verif/project/sim/bulid/../sv/axis_scoreboard.sv(30) @ 0: uvm_test_top.tb_env.rx_env.scoreboard_1 [PHASE] build_phase
+UVM_INFO verif/project/sim/bulid/../../common/sim/uvc_lib/img_ss_uvc/build/../sv/img_ss_uvc_agent.sv(16) @ 0: uvm_test_top.tb_env.tx_agent_0 [PHASE] build_phase
+UVM_INFO verif/project/sim/bulid/../../common/sim/uvc_lib/img_ss_uvc/build/../sv/img_ss_uvc_monitor.sv(16) @ 0: uvm_test_top.tb_env.tx_agent_0.monitor [PHASE] build_phase
+UVM_INFO verif/project/sim/bulid/../../common/sim/uvc_lib/img_ss_uvc/build/../sv/img_ss_uvc_target_driver.sv(14) @ 0: uvm_test_top.tb_env.tx_agent_0.target_driver [PHASE] build_phase
+UVM_INFO verif/project/sim/bulid/../../common/sim/uvc_lib/img_ss_uvc/build/../sv/img_ss_uvc_agent.sv(16) @ 0: uvm_test_top.tb_env.tx_agent_1 [PHASE] build_phase
+UVM_INFO verif/project/sim/bulid/../../common/sim/uvc_lib/img_ss_uvc/build/../sv/img_ss_uvc_monitor.sv(16) @ 0: uvm_test_top.tb_env.tx_agent_1.monitor [PHASE] build_phase
+UVM_INFO verif/project/sim/bulid/../../common/sim/uvc_lib/img_ss_uvc/build/../sv/img_ss_uvc_target_driver.sv(14) @ 0: uvm_test_top.tb_env.tx_agent_1.target_driver [PHASE] build_phase
+UVM_INFO verif/project/sim/bulid/../sv/img_ss_virtual_sequencer.sv(19) @ 0: uvm_test_top.tb_env.virtual_sequencer [PHASE] build_phase
+UVM_INFO verif/project/sim/bulid/../../common/sim/vip/apb_vip/build/../sv/apb_vip_agent.sv(36) @ 0: uvm_test_top.tb_env.apb_env.active_requester [PHASE] connect_phase
+UVM_INFO verif/project/sim/bulid/../../common/sim/vip/clk_rst_vip/build/../sv/clk_rst_vip_agent.sv(31) @ 0: uvm_test_top.tb_env.clk_rst_env.agent [PHASE] connect_phase
+UVM_INFO verif/project/sim/bulid/../sv/lpi_agent.sv(31) @ 0: uvm_test_top.tb_env.q_env.agent [PHASE] connect_phase
+UVM_INFO verif/project/sim/bulid/../sv/lpi_env.sv(22) @ 0: uvm_test_top.tb_env.q_env [PHASE] connect_phase
+UVM_INFO verif/project/sim/bulid/../sv/axis_agent.sv(31) @ 0: uvm_test_top.tb_env.rx_env.agent_0 [PHASE] connect_phase
+UVM_INFO verif/project/sim/bulid/../sv/axis_agent.sv(31) @ 0: uvm_test_top.tb_env.rx_env.agent_1 [PHASE] connect_phase
+UVM_INFO verif/project/sim/bulid/../sv/axis_env.sv(24) @ 0: uvm_test_top.tb_env.rx_env [PHASE] connect_phase
+UVM_INFO verif/project/sim/bulid/../../common/sim/uvc_lib/img_ss_uvc/build/../sv/img_ss_uvc_agent.sv(26) @ 0: uvm_test_top.tb_env.tx_agent_0 [PHASE] connect_phase
+UVM_INFO verif/project/sim/bulid/../../common/sim/uvc_lib/img_ss_uvc/build/../sv/img_ss_uvc_agent.sv(26) @ 0: uvm_test_top.tb_env.tx_agent_1 [PHASE] connect_phase
+UVM_INFO verif/project/sim/bulid/../sv/img_ss_virtual_sequencer.sv(27) @ 0: uvm_test_top.tb_env.virtual_sequencer [PHASE] connect_phase
+UVM_INFO verif/project/sim/bulid/../sv/img_ss_env.sv(55) @ 0: uvm_test_top.tb_env [PHASE] connect_phase
+UVM_INFO verif/project/sim/bulid/../sv/img_ss_base_test.sv(27) @ 0: uvm_test_top [PHASE] connect_phase
+UVM_INFO verif/project/sim/bulid/../../common/sim/vip/apb_vip/build/../sv/apb_vip_env.sv(23) @ 0: uvm_test_top.tb_env.apb_env [PHASE] end_of_elaboration_phase
+UVM_INFO verif/project/sim/bulid/../../common/sim/vip/clk_rst_vip/build/../sv/clk_rst_vip_env.sv(20) @ 0: uvm_test_top.tb_env.clk_rst_env [PHASE] end_of_elaboration_phase
+UVM_INFO verif/project/sim/bulid/../sv/lpi_env.sv(28) @ 0: uvm_test_top.tb_env.q_env [PHASE] end_of_elaboration_phase
+UVM_INFO verif/project/sim/bulid/../sv/axis_env.sv(32) @ 0: uvm_test_top.tb_env.rx_env [PHASE] end_of_elaboration_phase
+UVM_INFO verif/project/sim/bulid/../sv/img_ss_env.sv(68) @ 0: uvm_test_top.tb_env [PHASE] end_of_elaboration_phase
+UVM_INFO verif/project/sim/bulid/../sv/img_ss_base_test.sv(32) @ 0: uvm_test_top [PHASE] end_of_elaboration_phase
+UVM_INFO uvm-core/src/base/uvm_root.svh(699) @ 0: reporter [UVMTOP] UVM testbench topology:
+-----------------------------------------------------------------------
+Name                           Type                         Size  Value
+-----------------------------------------------------------------------
+<unnamed>                      uvm_root                     -     @74  
+  uvm_test_top                 img_ss__crop                 -     @187 
+    tb_env                     img_ss_tb_env                -     @266 
+      apb_env                  uvm_env                      -     @303 
+        active_requester       uvm_agent                    -     @470 
+          ap                   uvm_analysis_port            -     @478 
+          driver               uvm_driver #(REQ,RSP)        -     @634 
+            rsp_port           uvm_analysis_port            -     @651 
+            seq_item_port      uvm_seq_item_pull_port       -     @642 
+          monitor              uvm_monitor                  -     @494 
+            ap                 uvm_analysis_port            -     @502 
+          sequencer            apb_vip_sequencer            -     @511 
+            rsp_export         uvm_analysis_export          -     @519 
+            seq_item_export    uvm_seq_item_pull_imp        -     @625 
+            arbitration_queue  array                        0     -    
+            lock_queue         array                        0     -    
+            num_last_reqs      integral                     32    'd1  
+            num_last_rsps      integral                     32    'd1  
+      clk_rst_env              clk_rst_vip_env              -     @295 
+        agent                  clk_rst_vip_agent            -     @677 
+          driver               clk_rst_vip_driver           -     @832 
+            rsp_port           uvm_analysis_port            -     @849 
+            seq_item_port      uvm_seq_item_pull_port       -     @840 
+          monitor              clk_rst_vip_monitor          -     @692 
+            ap                 uvm_analysis_port            -     @700 
+          sequencer            clk_rst_vip_sequencer        -     @709 
+            rsp_export         uvm_analysis_export          -     @717 
+            seq_item_export    uvm_seq_item_pull_imp        -     @823 
+            arbitration_queue  array                        0     -    
+            lock_queue         array                        0     -    
+            num_last_reqs      integral                     32    'd1  
+            num_last_rsps      integral                     32    'd1  
+      q_env                    lpi_env                      -     @311 
+        agent                  lpi_agent                    -     @874 
+          driver               lpi_driver                   -     @1082
+            rsp_port           uvm_analysis_port            -     @1099
+            seq_item_port      uvm_seq_item_pull_port       -     @1090
+          monitor              lpi_monitor                  -     @942 
+            ap                 uvm_analysis_port            -     @950 
+          sequencer            lpi_sequencer                -     @959 
+            rsp_export         uvm_analysis_export          -     @967 
+            seq_item_export    uvm_seq_item_pull_imp        -     @1073
+            arbitration_queue  array                        0     -    
+            lock_queue         array                        0     -    
+            num_last_reqs      integral                     32    'd1  
+            num_last_rsps      integral                     32    'd1  
+        history                uvm_tlm_analysis_fifo #(T)   -     @882 
+          analysis_export      uvm_analysis_imp             -     @926 
+          get_ap               uvm_analysis_port            -     @917 
+          get_peek_export      uvm_get_peek_imp             -     @899 
+          put_ap               uvm_analysis_port            -     @908 
+          put_export           uvm_put_imp                  -     @890 
+      rx_env                   axis_env                     -     @319 
+        agent_0                axis_agent                   -     @1124
+          driver               axis_driver                  -     @1338
+            rsp_port           uvm_analysis_port            -     @1355
+            seq_item_port      uvm_seq_item_pull_port       -     @1346
+          monitor              axis_monitor                 -     @1198
+            ap                 uvm_analysis_port            -     @1206
+          sequencer            axis_sequencer               -     @1215
+            rsp_export         uvm_analysis_export          -     @1223
+            seq_item_export    uvm_seq_item_pull_imp        -     @1329
+            arbitration_queue  array                        0     -    
+            lock_queue         array                        0     -    
+            num_last_reqs      integral                     32    'd1  
+            num_last_rsps      integral                     32    'd1  
+        agent_1                axis_agent                   -     @1158
+          driver               axis_driver                  -     @1523
+            rsp_port           uvm_analysis_port            -     @1540
+            seq_item_port      uvm_seq_item_pull_port       -     @1531
+          monitor              axis_monitor                 -     @1383
+            ap                 uvm_analysis_port            -     @1391
+          sequencer            axis_sequencer               -     @1400
+            rsp_export         uvm_analysis_export          -     @1408
+            seq_item_export    uvm_seq_item_pull_imp        -     @1514
+            arbitration_queue  array                        0     -    
+            lock_queue         array                        0     -    
+            num_last_reqs      integral                     32    'd1  
+            num_last_rsps      integral                     32    'd1  
+        scoreboard_0           axis_scoreboard              -     @1132
+          in_imp               uvm_analysis_imp_in          -     @1140
+          out_imp              uvm_analysis_imp_out         -     @1149
+        scoreboard_1           axis_scoreboard              -     @1166
+          in_imp               uvm_analysis_imp_in          -     @1174
+          out_imp              uvm_analysis_imp_out         -     @1183
+      tx_agent_0               img_ss_uvc_agent             -     @327 
+        monitor                img_ss_uvc_monitor           -     @1576
+          ap                   uvm_analysis_port            -     @1584
+        target_driver          img_ss_uvc_target_driver     -     @1716
+          rsp_port             uvm_analysis_port            -     @1733
+          seq_item_port        uvm_seq_item_pull_port       -     @1724
+        target_sequencer       img_ss_uvc_target_sequencer  -     @1593
+          rsp_export           uvm_analysis_export          -     @1601
+          seq_item_export      uvm_seq_item_pull_imp        -     @1707
+          arbitration_queue    array                        0     -    
+          lock_queue           array                        0     -    
+          num_last_reqs        integral                     32    'd1  
+          num_last_rsps        integral                     32    'd1  
+      tx_agent_1               img_ss_uvc_agent             -     @335 
+        monitor                img_ss_uvc_monitor           -     @1759
+          ap                   uvm_analysis_port            -     @1767
+        target_driver          img_ss_uvc_target_driver     -     @1899
+          rsp_port             uvm_analysis_port            -     @1916
+          seq_item_port        uvm_seq_item_pull_port       -     @1907
+        target_sequencer       img_ss_uvc_target_sequencer  -     @1776
+          rsp_export           uvm_analysis_export          -     @1784
+          seq_item_export      uvm_seq_item_pull_imp        -     @1890
+          arbitration_queue    array                        0     -    
+          lock_queue           array                        0     -    
+          num_last_reqs        integral                     32    'd1  
+          num_last_rsps        integral                     32    'd1  
+      virtual_sequencer        img_ss_virtual_sequencer     -     @343 
+        rsp_export             uvm_analysis_export          -     @351 
+        seq_item_export        uvm_seq_item_pull_imp        -     @458 
+        arbitration_queue      array                        0     -    
+        lock_queue             array                        0     -    
+        num_last_reqs          integral                     32    'd1  
+        num_last_rsps          integral                     32    'd1  
+-----------------------------------------------------------------------
+UVM_INFO uvm-core/src/base/uvm_traversal.svh(345) @ 0: reporter [UVM/COMP/NAMECHECK] This implementation of the component name checks requires DPI to be enabled
+UVM_WARNING uvm-core/src/base/uvm_traversal.svh(314) @ 0: reporter [NO_VISIT_CHECK] Because UVM_REGEX_NO_DPI is defined, no uvm component name constraints will be checked
+UVM_INFO verif/project/sim/bulid/../sv/img_ss_env.sv(73) @ 0: uvm_test_top.tb_env [PHASE] start_of_simulation_phase
+UVM_INFO verif/project/sim/bulid/../sv/img_ss_base_test.sv(38) @ 0: uvm_test_top [PHASE] start_of_simulation_phase
+UVM_INFO verif/project/sim/bulid/../../common/sim/vip/apb_vip/build/../sv/apb_vip_driver.sv(25) @ 0: uvm_test_top.tb_env.apb_env.active_requester.driver [PHASE] run_phase
+UVM_INFO verif/project/sim/bulid/../../common/sim/vip/apb_vip/build/../sv/apb_vip_monitor.sv(28) @ 0: uvm_test_top.tb_env.apb_env.active_requester.monitor [PHASE] run_phase
+UVM_INFO verif/project/sim/bulid/../../common/sim/vip/clk_rst_vip/build/../sv/clk_rst_vip_driver.sv(22) @ 0: uvm_test_top.tb_env.clk_rst_env.agent.driver [PHASE] run_phase
+UVM_INFO verif/project/sim/bulid/../../common/sim/vip/clk_rst_vip/build/../sv/clk_rst_vip_monitor.sv(24) @ 0: uvm_test_top.tb_env.clk_rst_env.agent.monitor [PHASE] run_phase
+UVM_INFO verif/project/sim/bulid/../sv/lpi_driver.sv(22) @ 0: uvm_test_top.tb_env.q_env.agent.driver [PHASE] run_phase
+UVM_INFO verif/project/sim/bulid/../sv/lpi_monitor.sv(25) @ 0: uvm_test_top.tb_env.q_env.agent.monitor [PHASE] run_phase
+UVM_INFO verif/project/sim/bulid/../sv/axis_driver.sv(21) @ 0: uvm_test_top.tb_env.rx_env.agent_0.driver [PHASE] run_phase
+UVM_INFO verif/project/sim/bulid/../sv/axis_monitor.sv(25) @ 0: uvm_test_top.tb_env.rx_env.agent_0.monitor [PHASE] run_phase
+UVM_INFO verif/project/sim/bulid/../sv/axis_driver.sv(21) @ 0: uvm_test_top.tb_env.rx_env.agent_1.driver [PHASE] run_phase
+UVM_INFO verif/project/sim/bulid/../sv/axis_monitor.sv(25) @ 0: uvm_test_top.tb_env.rx_env.agent_1.monitor [PHASE] run_phase
+UVM_INFO verif/project/sim/bulid/../../common/sim/uvc_lib/img_ss_uvc/build/../sv/img_ss_uvc_monitor.sv(26) @ 0: uvm_test_top.tb_env.tx_agent_0.monitor [PHASE] run_phase
+UVM_INFO verif/project/sim/bulid/../../common/sim/uvc_lib/img_ss_uvc/build/../sv/img_ss_uvc_target_driver.sv(21) @ 0: uvm_test_top.tb_env.tx_agent_0.target_driver [PHASE] run_phase
+UVM_INFO verif/project/sim/bulid/../../common/sim/uvc_lib/img_ss_uvc/build/../sv/img_ss_uvc_monitor.sv(26) @ 0: uvm_test_top.tb_env.tx_agent_1.monitor [PHASE] run_phase
+UVM_INFO verif/project/sim/bulid/../../common/sim/uvc_lib/img_ss_uvc/build/../sv/img_ss_uvc_target_driver.sv(21) @ 0: uvm_test_top.tb_env.tx_agent_1.target_driver [PHASE] run_phase
+UVM_INFO verif/project/sim/bulid/../sv/img_ss_base_test.sv(43) @ 0: uvm_test_top [PHASE] run_phase
+UVM_INFO verif/project/sim/bulid/../seq_lib/img_ss_base_vseq.sv(13) @ 0: uvm_test_top.tb_env.virtual_sequencer@@test_vseq [SEQ] img_ss_test_vseq starts
+UVM_INFO verif/project/sim/bulid/../../common/sim/vip/clk_rst_vip/build/../sv/clk_rst_vip_driver.sv(41) @ 0: uvm_test_top.tb_env.clk_rst_env.agent.driver [RESET] rst_n=0 for 10 cycles
+UVM_INFO verif/project/sim/bulid/../../common/sim/vip/clk_rst_vip/build/../sv/clk_rst_vip_driver.sv(41) @ 95000: uvm_test_top.tb_env.clk_rst_env.agent.driver [RESET] rst_n=1 for 10 cycles
+UVM_INFO verif/project/sim/bulid/../../common/sim/vip/apb_vip/build/../sv/apb_vip_monitor.sv(38) @ 215000: uvm_test_top.tb_env.apb_env.active_requester.monitor [APB] WRITE addr=0x4 data=0x13004 slverr=0
+UVM_INFO verif/project/sim/bulid/../../common/sim/vip/apb_vip/build/../sv/apb_vip_monitor.sv(38) @ 235000: uvm_test_top.tb_env.apb_env.active_requester.monitor [APB] WRITE addr=0x0 data=0x1 slverr=0
+UVM_INFO verif/project/sim/bulid/../../common/sim/vip/apb_vip/build/../sv/apb_vip_monitor.sv(38) @ 255000: uvm_test_top.tb_env.apb_env.active_requester.monitor [APB]  READ addr=0x4 data=0x13004 slverr=0
+UVM_INFO verif/project/sim/bulid/../../common/sim/vip/apb_vip/build/../sv/apb_vip_monitor.sv(38) @ 275000: uvm_test_top.tb_env.apb_env.active_requester.monitor [APB]  READ addr=0x0 data=0x1 slverr=0
+UVM_INFO verif/project/sim/bulid/../sv/axis_scoreboard.sv(55) @ 345000: uvm_test_top.tb_env.rx_env.scoreboard_0 [EXP] verif/project/sim/exp/img_ss__crop/exp_000.bin: 128 pixels
+UVM_INFO verif/project/sim/bulid/../sv/axis_scoreboard.sv(69) @ 345000: uvm_test_top.tb_env.rx_env.scoreboard_0 [COMPARE] start frame=0 line=0 cycle=35
+UVM_INFO verif/project/sim/bulid/../sv/axis_scoreboard.sv(55) @ 375000: uvm_test_top.tb_env.rx_env.scoreboard_1 [EXP] verif/project/sim/exp/img_ss__crop/exp_000.bin: 128 pixels
+UVM_INFO verif/project/sim/bulid/../sv/axis_scoreboard.sv(69) @ 375000: uvm_test_top.tb_env.rx_env.scoreboard_1 [COMPARE] start frame=0 line=0 cycle=38
+UVM_INFO verif/project/sim/bulid/../sv/axis_scoreboard.sv(69) @ 945000: uvm_test_top.tb_env.rx_env.scoreboard_1 [COMPARE] start frame=0 line=1 cycle=95
+UVM_INFO verif/project/sim/bulid/../sv/axis_scoreboard.sv(69) @ 1125000: uvm_test_top.tb_env.rx_env.scoreboard_0 [COMPARE] start frame=0 line=1 cycle=113
+UVM_INFO verif/project/sim/bulid/../sv/axis_scoreboard.sv(69) @ 1285000: uvm_test_top.tb_env.rx_env.scoreboard_1 [COMPARE] start frame=0 line=2 cycle=129
+UVM_INFO verif/project/sim/bulid/../sv/axis_scoreboard.sv(69) @ 1465000: uvm_test_top.tb_env.rx_env.scoreboard_0 [COMPARE] start frame=0 line=2 cycle=147
+UVM_INFO verif/project/sim/bulid/../sv/axis_scoreboard.sv(69) @ 1605000: uvm_test_top.tb_env.rx_env.scoreboard_1 [COMPARE] start frame=0 line=3 cycle=161
+UVM_INFO verif/project/sim/bulid/../sv/axis_scoreboard.sv(69) @ 1785000: uvm_test_top.tb_env.rx_env.scoreboard_0 [COMPARE] start frame=0 line=3 cycle=179
+UVM_INFO verif/project/sim/bulid/../sv/axis_scoreboard.sv(69) @ 1925000: uvm_test_top.tb_env.rx_env.scoreboard_1 [COMPARE] start frame=0 line=4 cycle=193
+UVM_INFO verif/project/sim/bulid/../sv/axis_scoreboard.sv(69) @ 2105000: uvm_test_top.tb_env.rx_env.scoreboard_0 [COMPARE] start frame=0 line=4 cycle=211
+UVM_INFO verif/project/sim/bulid/../sv/axis_scoreboard.sv(69) @ 2245000: uvm_test_top.tb_env.rx_env.scoreboard_1 [COMPARE] start frame=0 line=5 cycle=225
+UVM_INFO verif/project/sim/bulid/../sv/axis_scoreboard.sv(69) @ 2425000: uvm_test_top.tb_env.rx_env.scoreboard_0 [COMPARE] start frame=0 line=5 cycle=243
+UVM_INFO verif/project/sim/bulid/../sv/axis_scoreboard.sv(69) @ 2565000: uvm_test_top.tb_env.rx_env.scoreboard_1 [COMPARE] start frame=0 line=6 cycle=257
+UVM_INFO verif/project/sim/bulid/../sv/axis_scoreboard.sv(69) @ 2745000: uvm_test_top.tb_env.rx_env.scoreboard_0 [COMPARE] start frame=0 line=6 cycle=275
+UVM_INFO verif/project/sim/bulid/../sv/axis_scoreboard.sv(69) @ 2885000: uvm_test_top.tb_env.rx_env.scoreboard_1 [COMPARE] start frame=0 line=7 cycle=289
+UVM_INFO verif/project/sim/bulid/../sv/axis_scoreboard.sv(55) @ 3035000: uvm_test_top.tb_env.rx_env.scoreboard_1 [EXP] verif/project/sim/exp/img_ss__crop/exp_001.bin: 128 pixels
+UVM_INFO verif/project/sim/bulid/../sv/axis_scoreboard.sv(69) @ 3065000: uvm_test_top.tb_env.rx_env.scoreboard_0 [COMPARE] start frame=0 line=7 cycle=307
+UVM_INFO verif/project/sim/bulid/../sv/axis_scoreboard.sv(55) @ 3215000: uvm_test_top.tb_env.rx_env.scoreboard_0 [EXP] verif/project/sim/exp/img_ss__crop/exp_001.bin: 128 pixels
+UVM_INFO verif/project/sim/bulid/../sv/axis_scoreboard.sv(69) @ 3385000: uvm_test_top.tb_env.rx_env.scoreboard_0 [COMPARE] start frame=1 line=0 cycle=339
+UVM_INFO verif/project/sim/bulid/../sv/axis_scoreboard.sv(69) @ 3385000: uvm_test_top.tb_env.rx_env.scoreboard_1 [COMPARE] start frame=1 line=0 cycle=339
+UVM_INFO verif/project/sim/bulid/../sv/axis_scoreboard.sv(69) @ 3705000: uvm_test_top.tb_env.rx_env.scoreboard_0 [COMPARE] start frame=1 line=1 cycle=371
+UVM_INFO verif/project/sim/bulid/../sv/axis_scoreboard.sv(69) @ 3705000: uvm_test_top.tb_env.rx_env.scoreboard_1 [COMPARE] start frame=1 line=1 cycle=371
+UVM_INFO verif/project/sim/bulid/../sv/axis_scoreboard.sv(69) @ 4025000: uvm_test_top.tb_env.rx_env.scoreboard_0 [COMPARE] start frame=1 line=2 cycle=403
+UVM_INFO verif/project/sim/bulid/../sv/axis_scoreboard.sv(69) @ 4025000: uvm_test_top.tb_env.rx_env.scoreboard_1 [COMPARE] start frame=1 line=2 cycle=403
+UVM_INFO verif/project/sim/bulid/../sv/axis_scoreboard.sv(69) @ 4345000: uvm_test_top.tb_env.rx_env.scoreboard_0 [COMPARE] start frame=1 line=3 cycle=435
+UVM_INFO verif/project/sim/bulid/../sv/axis_scoreboard.sv(69) @ 4345000: uvm_test_top.tb_env.rx_env.scoreboard_1 [COMPARE] start frame=1 line=3 cycle=435
+UVM_INFO verif/project/sim/bulid/../sv/axis_scoreboard.sv(69) @ 4665000: uvm_test_top.tb_env.rx_env.scoreboard_0 [COMPARE] start frame=1 line=4 cycle=467
+UVM_INFO verif/project/sim/bulid/../sv/axis_scoreboard.sv(69) @ 4665000: uvm_test_top.tb_env.rx_env.scoreboard_1 [COMPARE] start frame=1 line=4 cycle=467
+UVM_INFO verif/project/sim/bulid/../sv/axis_scoreboard.sv(69) @ 4985000: uvm_test_top.tb_env.rx_env.scoreboard_0 [COMPARE] start frame=1 line=5 cycle=499
+UVM_INFO verif/project/sim/bulid/../sv/axis_scoreboard.sv(69) @ 4985000: uvm_test_top.tb_env.rx_env.scoreboard_1 [COMPARE] start frame=1 line=5 cycle=499
+UVM_INFO verif/project/sim/bulid/../sv/axis_scoreboard.sv(69) @ 5305000: uvm_test_top.tb_env.rx_env.scoreboard_0 [COMPARE] start frame=1 line=6 cycle=531
+UVM_INFO verif/project/sim/bulid/../sv/axis_scoreboard.sv(69) @ 5305000: uvm_test_top.tb_env.rx_env.scoreboard_1 [COMPARE] start frame=1 line=6 cycle=531
+UVM_INFO verif/project/sim/bulid/../sv/axis_scoreboard.sv(69) @ 5625000: uvm_test_top.tb_env.rx_env.scoreboard_0 [COMPARE] start frame=1 line=7 cycle=563
+UVM_INFO verif/project/sim/bulid/../sv/axis_scoreboard.sv(69) @ 5625000: uvm_test_top.tb_env.rx_env.scoreboard_1 [COMPARE] start frame=1 line=7 cycle=563
+UVM_INFO verif/project/sim/bulid/../sv/axis_scoreboard.sv(110) @ 6385000: uvm_test_top.tb_env.rx_env.scoreboard_0 [PHASE] report_phase
+UVM_INFO verif/project/sim/bulid/../sv/axis_scoreboard.sv(111) @ 6385000: uvm_test_top.tb_env.rx_env.scoreboard_0 [COMPARE] lane=0 lines_in=16 pixels=256 mismatches=0
+UVM_INFO verif/project/sim/bulid/../sv/axis_scoreboard.sv(110) @ 6385000: uvm_test_top.tb_env.rx_env.scoreboard_1 [PHASE] report_phase
+UVM_INFO verif/project/sim/bulid/../sv/axis_scoreboard.sv(111) @ 6385000: uvm_test_top.tb_env.rx_env.scoreboard_1 [COMPARE] lane=1 lines_in=16 pixels=256 mismatches=0
+UVM_INFO verif/project/sim/bulid/../sv/img_ss_env.sv(78) @ 6385000: uvm_test_top.tb_env [PHASE] report_phase
+UVM_INFO verif/project/sim/bulid/../sv/img_ss_base_test.sv(52) @ 6385000: uvm_test_top [PHASE] report_phase
+UVM_INFO verif/project/sim/bulid/../sv/img_ss_base_test.sv(56) @ 6385000: uvm_test_top [RESULT] TEST PASSED
+UVM_INFO uvm-core/src/base/uvm_report_server.svh(1009) @ 6385000: reporter [UVM/REPORT/SERVER] 
+--- UVM Report Summary ---
+
+** Report counts by severity
+UVM_INFO :  121
+UVM_WARNING :    2
+UVM_ERROR :    0
+UVM_FATAL :    0
+** Report counts by id
+[APB]     4
+[COMPARE]    34
+[EXP]     4
+[NO_DPI_TSTNAME]     1
+[NO_DPI_USED]     1
+[NO_VISIT_CHECK]     1
+[PARAM]     1
+[PHASE]    69
+[RESET]     2
+[RESULT]     1
+[RNTST]     1
+[SEQ]     1
+[UVM/COMP/NAMECHECK]     1
+[UVM/RELNOTES]     1
+[UVMTOP]     1
+
+- uvm-core/src/base/uvm_root.svh:633: Verilog $finish
+- S i m u l a t i o n   R e p o r t: Verilator 5.54
+- Verilator: $finish at 6us; walltime 0.174 s; speed 36.596 us/s
+- Verilator: cpu 0.174 s on 1 threads; allocated 33 MB

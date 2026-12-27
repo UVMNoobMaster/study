@@ -52,10 +52,13 @@ CLOSED = make("closed.html", "--upf", UPF, "--no-source")
 VECTOR = os.path.join(ROOT, "tests", "power_vector")
 MANY = make("many.html", "--upf", VECTOR+".upf", top="vector_top", rtl=VECTOR+".sv")
 LATE = make("late.html", top="vector_top", rtl=VECTOR+".sv")
+BENCH = make("bench.html", "--upf", os.path.join(ROOT, "sample", "upf", "testbench.upf"))
 
 with sync_playwright() as p:
   browser = p.chromium.launch()
   page = browser.new_page(viewport={"width": 1600, "height": 950})
+  # every visit begins with the first view (tests/test_keep.py is about the others)
+  page.add_init_script("try{localStorage.clear()}catch(e){}")
   errors = []
 
   def watch(pg):
@@ -357,8 +360,9 @@ with sync_playwright() as p:
   page.locator("#osta").select_option("row:0:1")
   settle(150)
   page.locator("#tabs [data-t=view]").click()
+  page.locator("#pane [data-x=keep]").click()
   with page.expect_download() as info:
-    page.locator("#pane [data-x=view]").click()
+    page.locator("#keep [data-kp=file]").click()
   info.value.save_as(os.path.join(TMP, "p.json"))
   want = [figure(), dark()]
   page.goto(FULL)
@@ -375,6 +379,35 @@ with sync_playwright() as p:
   settle(900)
   ok(kinds().get("iso")==10 and "clk_ref" in text("#rs") and page.locator("#ctabs [data-d]").count()==2, "UPF and SDC dropped onto the page "+str(kinds()))
   same(page.evaluate("()=>[rtlsch.get().M.U.warns.length,rtlsch.get().M.C.warns.length]"), [0, 0], "in any order")
+  # --------------------------------------- UPF files that load other files
+  want = figure()
+  page.goto(BENCH)
+  settle()
+  same(page.evaluate("()=>rtlsch.get().D.upf.map(f=>f.n)"), ["testbench.upf", "soc_top.upf", "img_ss.upf"], "the UPF of a testbench, and what it loads")
+  page.locator("#bSdc").click()
+  ok("SDC がありません" in text("#msg"), "it has no SDC")
+  page.set_input_files("#file", SDC)
+  settle(900)
+  page.locator("#bUpf").click()
+  settle(900)
+  same(figure(), want, "the figure is that of the design's own UPF")
+  page.locator("#tabs [data-t=upf]").click()
+  ok("hw_top/u_soc_top" in text("#pane"), "the panel names the place of the design in the testbench")
+  page.locator("#bar [data-doc=upf]").click()
+  settle(200)
+  load = find(os.path.join(ROOT, "sample", "upf", "testbench.upf"), "load_upf")
+  line("upf", "testbench.upf", load)
+  same(lit()["n"], ["soc_top"], "load_upf in the testbench leads to the design")
+  ok("この図の soc_top" in text("#pane"), "and says so: "+text("#pane")[:200])
+  with open(os.path.join(TMP, "names.tcl"), "w", encoding="utf-8") as fh:
+    fh.write("set dut hw_top/u_dut\n")
+  with open(os.path.join(TMP, "bench.upf"), "w", encoding="utf-8") as fh:
+    fh.write("upf_version 2.1\nsource $env(VERIF)/upf/names.tcl\nforeach ip {soc_top} {\n  load_upf $env(VERIF)/upf/$ip.upf -scope $dut\n}\n")
+  page.goto(BARE)
+  settle()
+  page.set_input_files("#file", [os.path.join(ROOT, "sample", "upf", "img_ss.upf"), os.path.join(TMP, "names.tcl"), UPF, os.path.join(TMP, "bench.upf"), SDC])
+  settle(900)
+  same([figure(), page.evaluate("()=>rtlsch.get().M.U.warns.map(w=>w.m)")], [want, []], "the same files dropped onto the page, with paths from the environment")
   page.goto(CLOSED)
   settle()
   page.locator("#bar [data-doc=rtl]").click()

@@ -1,0 +1,5 @@
+# scenarios of img_ss, one per line
+img_ss__bypass
+img_ss__crop
+img_ss__scale
+img_ss__lpi

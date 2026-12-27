@@ -222,17 +222,28 @@ function drawio( name, f ) {
   same( RC.has( parse( RB.picture( s, RD.svgFile( f.V, f.G, null ) ) ).a, 'content' ) ? parse( parse( RB.picture( s, RD.svgFile( f.V, f.G, null ) ) ).a.content ).n : '', 'mxfile', name+' draw.io: a picture that carries the diagram' );
 }
 
+/** The pieces of all wires, from bend to bend: [left, top, right, bottom] */
+function pieces( s ) {
+  return s.wires.reduce( function ( all, w ) {
+    return all.concat( w.pts.slice( 1 ).map( function ( b, i ) {
+      var a = w.pts[i];
+      return [Math.min( a[0], b[0] ), Math.min( a[1], b[1] ), Math.max( a[0], b[0] ), Math.max( a[1], b[1] )];
+    } ) );
+  }, [] );
+}
+
 /** Shapes of an Office file. ns: prefix of its shapes */
 function shapes( name, tree, ns, f, at ) {
   var s = f.s;
   var word = ns==='wps';
   var ids = {};
   var twice = 0;
-  var lines = {};
-  var loose = [];
+  var lines = [];
+  var want = pieces( s );
+  var odd = [];
   var said;
   var frames = [];
-  var fixed = 0;
+  var loose;
   function px( v, axis ) {
     return ( v-( axis ? at.y : at.x ) )/at.k;
   }
@@ -245,74 +256,33 @@ function shapes( name, tree, ns, f, at ) {
   function nameOf( q ) {
     return one( q, ns+':cNvPr' ).a;
   }
-  /** The way of a connector as Office draws it. */
-  function way( q ) {
-    var g = geometry( q );
-    var form = one( q, 'a:prstGeom' );
-    var adj = form ? all( form, 'a:gd' ).map( function ( v ) { return Number( v.a.fmla.slice( 4 ) )/1e5; } ) : [];
-    var pts;
-    if( !form ) {
-      return all( q, 'a:pt' ).map( function ( p ) { return [g.x+p.a.x/at.k, g.y+p.a.y/at.k]; } );
-    }
-    if( form.a.prst==='bentConnector3' ) {
-      pts = [[0, 0], [adj[0], 0], [adj[0], 1], [1, 1]];
-    } else if( form.a.prst==='bentConnector5' ) {
-      pts = [[0, 0], [adj[0], 0], [adj[0], adj[1]], [adj[2], adj[1]], [adj[2], 1], [1, 1]];
-    } else {
-      pts = [[0, 0], [1, 1]];
-    }
-    return pts.map( function ( p ) { return [g.x+( g.flipH ? 1-p[0] : p[0] )*g.w, g.y+( g.flipV ? 1-p[1] : p[1] )*g.h]; } );
-  }
-  /** A connection place of a shape in the figure. */
-  function site( id, idx ) {
-    var q = ids[id];
-    var g;
-    var form;
-    var x;
-    var gd = {};
-    if( !q ) {
-      return null;
-    }
-    g = geometry( q );
-    form = one( q, 'a:prstGeom' );
-    if( form ) {
-      // 1 is the middle of the left side, 3 that of the right side
-      x = ( idx===3 )!==g.flipH ? 1 : 0;
-      return /homePlate|diamond/.test( form.a.prst )&&( idx===1||idx===3 ) ? [g.x+x*g.w, g.y+g.h/2] : null;
-    }
-    all( q, 'a:gd' ).forEach( function ( v ) { gd[v.a.name] = v.a.fmla.split( ' ' ); } );
-    form = all( q, 'a:cxn' )[idx];
-    return form ? [g.x+gd['connsiteX'+idx][1]/at.k, g.y+gd['connsiteY'+idx][1]/at.k] : null;
-  }
   all( tree, ns+':'+( word ? 'wsp' : 'sp' ) ).concat( word ? [] : all( tree, ns+':cxnSp' ) ).forEach( function ( q ) {
     var id = nameOf( q ).id;
     twice += RC.has( ids, id ) ? 1 : 0;
     ids[id] = q;
   } );
   ok( !twice&&Object.keys( ids ).length>s.blocks.length, name+': every shape has a number of its own' );
-  // wires: connectors, and lines where a program would lay them differently
+  // wires: straight lines that hang at nothing
   Object.keys( ids ).forEach( function ( id ) {
     var q = ids[id];
-    var free = one( q, 'a:custGeom' );
-    var path = free ? one( free, 'a:path' ) : null;
-    var ends = all( q, 'a:stCxn' ).concat( all( q, 'a:endCxn' ) );
-    var line = q.n===ns+':cxnSp'||ends.length>0||( path&&path.a.fill==='none'&&!one( path, 'a:close' )&&nameOf( q ).name!=='clock' );
-    var pts;
-    if( !line ) {
-      return;
-    }
-    pts = way( q );
-    lines[id] = pts;
-    fixed += ends.length;
-    ends.forEach( function ( e, i ) {
-      var p = site( e.a.id, Number( e.a.idx ) );
-      if( !p||!near( p, i ? pts[pts.length-1] : pts[0], 0.3 ) ) {
-        loose.push( nameOf( q ).name+' '+JSON.stringify( [p, i ? pts[pts.length-1] : pts[0]] ) );
+    var g = geometry( q );
+    var askew = g.w&&g.h;
+    if( q.n===ns+':cxnSp'||one( q, 'wps:cNvCnPr' ) ) {
+      if( askew||one( q, 'a:prstGeom' ).a.prst!=='line' ) {
+        odd.push( nameOf( q ).name );
       }
-    } );
+      lines.push( [g.x, g.y, g.x+g.w, g.y+g.h] );
+    }
   } );
-  sameWires( name, Object.keys( lines ).map( function ( id ) { return lines[id]; } ), s, 0.3 );
-  same( loose, [], name+': wires hang where the ports are' );
+  same( odd, [], name+': wires are straight lines' );
+  same( lines.length, want.length, name+': a line for each piece of a wire' );
+  same( want.filter( function ( w ) { return !lines.some( function ( l ) { return near( l, w, 0.2 ); } ); } ).slice( 0, 3 ), [], name+': the lines cover the wires' );
+  if( !word ) {
+    loose = ( ns==='p' ? one( tree, 'p:spTree' ) : tree ).k.map( function ( q ) { return ns==='p' ? q : q.k[2]; } ).filter( function ( q ) { return q.n===ns+':cxnSp'; } ).length;
+    same( loose, want.length, name+': no line is part of a group' );
+    same( all( tree, ns+':grpSp' ).filter( function ( g ) { return one( g, ns+':grpSp' ); } ).length, 0, name+': no block is part of another one' );
+  }
+  ok( ['a:stCxn', 'a:endCxn', 'a:cxn'].every( function ( t ) { return all( tree, t ).length===0; } )&&all( tree, 'a:prstGeom' ).every( function ( q ) { return !/onnector/.test( q.a.prst ); } ), name+': no connector, and nothing is fixed to a shape' );
   // texts and borders
   said = all( tree, word ? 'w:t' : 'a:t' ).map( function ( t ) { return t.t; } ).sort();
   same( said, texts( s ), name+': texts' );
@@ -326,18 +296,16 @@ function shapes( name, tree, ns, f, at ) {
   } );
   ok( s.blocks.every( function ( b ) {
     var o = b.box;
-    var want = [o.x, o.y, o.w, o.h, o.lw, parseInt( o.line.slice( 1 ), 16 )];
-    return frames.some( function ( v ) { return near( v, want, 0.2 ); } );
+    var edge = [o.x, o.y, o.w, o.h, o.lw, parseInt( o.line.slice( 1 ), 16 )];
+    return frames.some( function ( v ) { return near( v, edge, 0.2 ); } );
   } ), name+': blocks with their borders' );
-  return fixed;
 }
 
-/** A tree with the first or the second version of what has two of them. */
-function version( el, k ) {
+/** A tree without what stands in for programs that lack a feature. */
+function first( el ) {
   var out = { n: el.n, a: el.a, t: el.t, k: [] };
   el.k.forEach( function ( q ) {
-    var v = q.n==='mc:AlternateContent' ? version( q.k[k], k ).k : [version( q, k )];
-    out.k = out.k.concat( v );
+    out.k = out.k.concat( q.n==='mc:AlternateContent' ? first( q.k[0] ).k : [first( q )] );
   } );
   return out;
 }
@@ -372,19 +340,19 @@ function office( name, f ) {
     var k = RO.slideScale( s, o.size );
     var at = { k: k, x: Math.round( ( 338.667*36000-s.w*k )/2 ), y: Math.round( ( 190.5*36000-s.h*k )/2 ) };
     whole( name+' pptx', z );
-    same( shapes( name+' pptx', version( tree, 0 ), 'p', f, at ), 2*s.wires.filter( function ( w ) { return w.pts.length<=6; } ).length, name+' pptx: both ends of the wires are fixed' );
-    shapes( name+' pptx for other programs', version( tree, 1 ), 'p', f, at );
+    shapes( name+' pptx', tree, 'p', f, at );
     return RO.xlsx( s, o );
   } ).then( function ( data ) {
     var z = unzip( data );
     var tree = parse( z['xl/drawings/drawing1.xml'].toString() );
-    var a = one( tree, 'xdr:oneCellAnchor' );
-    var g;
+    var bad = all( tree, 'xdr:absoluteAnchor' ).filter( function ( a ) {
+      var x = one( a, 'a:xfrm' );
+      return JSON.stringify( [one( a, 'xdr:pos' ).a, one( a, 'xdr:ext' ).a] )!==JSON.stringify( [one( x, 'a:off' ).a, one( x, 'a:ext' ).a] );
+    } );
     whole( name+' xlsx', z );
-    shapes( name+' xlsx', version( tree, 0 ), 'xdr', f, { k: 9525, x: 0, y: 0 } );
-    shapes( name+' xlsx for other programs', version( tree, 1 ), 'xdr', f, { k: 9525, x: 0, y: 0 } );
-    g = one( one( version( tree, 0 ), 'xdr:grpSpPr' ), 'a:xfrm' );
-    same( [one( a, 'xdr:colOff' ).t, one( a, 'xdr:rowOff' ).t, one( a, 'xdr:ext' ).a], [one( g, 'a:off' ).a.x, one( g, 'a:off' ).a.y, one( g, 'a:ext' ).a], name+' xlsx: the sheet gives the group its own size' );
+    shapes( name+' xlsx', tree, 'xdr', f, { k: 9525, x: 0, y: 0 } );
+    same( bad.length, 0, name+' xlsx: the sheet gives every shape its own place and size' );
+    ok( tree.k.every( function ( q ) { return q.n==='xdr:absoluteAnchor'; } ), name+' xlsx: every shape stands alone on the sheet' );
     ok( /fitToWidth="1" fitToHeight="1"/.test( z['xl/worksheets/sheet1.xml'].toString() ), name+' xlsx: printed on one page' );
     return RO.docx( s, Object.assign( {}, o, { size: s.w>=s.h ? [297, 210] : [210, 297] } ) );
   } ).then( function ( data ) {
@@ -394,7 +362,7 @@ function office( name, f ) {
     var k = RO.pageScale( s, page );
     var e = one( tree, 'wp:extent' ).a;
     whole( name+' docx', z );
-    shapes( name+' docx', version( tree, 0 ), 'wps', f, { k: k, x: 0, y: 0 } );
+    shapes( name+' docx', first( tree ), 'wps', f, { k: k, x: 0, y: 0 } );
     ok( e.cx/36000<=page[0]-25.4+0.01&&e.cy/36000<=page[1]-31.4+0.01, name+' docx: fits on the page' );
   } );
 }
@@ -579,10 +547,13 @@ function pdf( name, f ) {
 
 // ---------------------------------------------------------------- all formats
 ( function () {
+  var B = load.bench();
+  var N = load.model( B );
   var views = load.views( M, D );
-  return Object.keys( views ).reduce( function ( job, name ) {
+  var benches = load.benches();
+  return Object.keys( views ).concat( Object.keys( benches ) ).reduce( function ( job, name ) {
     return job.then( function () {
-      var f = load.figure( M, D, views[name], name==='limits' ? 0 : 16/9, 0.2 );
+      var f = benches[name] ? load.figure( N, B, benches[name], 16/9, 0.2 ) : load.figure( M, D, views[name], name==='limits' ? 0 : 16/9, 0.2 );
       same( check( f.V, f.G, f.S.sup==='only' ? 'io' : f.S.strict ), [], name+': drawing rules' );
       svg( name, f );
       drawio( name, f );

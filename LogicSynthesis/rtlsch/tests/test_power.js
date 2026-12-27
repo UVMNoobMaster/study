@@ -341,6 +341,231 @@ var OUTS = ['out_data', 'out_valid'];
   same( s.S_SAVE, 'PD_TOP on, u_a/PD_BLK on, u_b/PD_BLK on = RUN', 'S_SAVE' );
 }() );
 
+// ------------------------------------------------ files that load other files
+( function () {
+  // every block has a file of the same name, and names itself as its top
+  var blk = { n: 'ip/blk/upf/design_rtl.upf', by: 1, t: `
+    upf_version 2.1
+    set_design_top blk
+    create_supply_port VDDB
+    create_supply_net VDDB
+    connect_supply_net VDDB -ports VDDB
+    create_power_domain PD_BLK
+    set_domain_supply_net PD_BLK -primary_power_net VDDB -primary_ground_net VDDB
+    load_upf leaf.upf -scope u_leaf
+    set_scope u_leaf
+    set_scope /
+    create_supply_net VDD_INNER
+  ` };
+  var leaf = { n: 'ip/blk/upf/leaf.upf', by: 1, t: 'create_power_domain PD_LEAF' };
+  var other = { n: 'ip/top/upf/leaf.upf', by: 1, t: 'create_power_domain PD_WRONG' };
+  var text = `
+    upf_version 2.1
+    set_design_top power_top
+    create_supply_port VDD
+    create_supply_net VDD
+    connect_supply_net VDD -ports VDD
+    create_power_domain PD_TOP
+    set_domain_supply_net PD_TOP -primary_power_net VDD -primary_ground_net VDD
+    set ip [file dirname [info script]]/../..
+    foreach {name inst} {blk u_a blk u_b} {
+      load_upf $ip/$name/upf/design_rtl.upf -scope $inst
+      connect_supply_net VDD -ports $inst/VDDB
+    }
+    set_isolation ISO -domain u_a/PD_BLK -isolation_signal u_ctl/iso_a_n -isolation_sense low -applies_to outputs -isolation_supply_set PD_TOP.primary
+  `;
+  var DOMS = ['PD_TOP: power_top', 'u_a/PD_BLK: power_top/u_a', 'u_a/u_leaf/PD_LEAF: power_top/u_a/u_leaf', 'u_b/PD_BLK: power_top/u_b', 'u_b/u_leaf/PD_LEAF: power_top/u_b/u_leaf'];
+
+  function doms( U ) {
+    return Object.keys( U.doms ).map( function ( k ) { return U.doms[k].show+': '+U.doms[k].els.map( RU.join ).join( ' ' ); } );
+  }
+  /** The files of the design, read by a file of a testbench. */
+  function bench( lines, dut ) {
+    return design( [{ n: 'verif/upf/testbench.upf', t: lines.join( '\n' ), env: { IP_ROOT: '..' } }, dut||{ n: 'ip/top/upf/design_rtl.upf', by: 1, t: text }, other, blk, leaf] ).U;
+  }
+  var U = design( [{ n: 'ip/top/upf/design_rtl.upf', t: text }, other, blk, leaf] ).U;
+  var V;
+  same( U.warns, [], 'load_upf: files of the same name in different folders' );
+  same( doms( U ), DOMS, 'load_upf: set_design_top of a loaded file keeps to its instance' );
+  same( Object.keys( U.nets ).filter( function ( k ) { return /INNER/.test( k ); } ), ['power_top/u_a/VDD_INNER', 'power_top/u_b/VDD_INNER'], 'load_upf: / is the block a file was loaded for' );
+  same( [U.at, U.F.top], [null, ['power_top']], 'load_upf: the top of the figure is as before' );
+  same( Object.keys( U.rails ).map( function ( k ) { return U.rails[k]; } ).filter( function ( r ) { return r.pads.length; } ).map( function ( r ) { return r.n+' '+r.pads; } ), ['VDD p:power_top/VDD'], 'load_upf: only the terminals of the chip' );
+
+  [
+    [['load_upf $env(IP_ROOT)/ip/top/upf/design_rtl.upf -scope hw_top/u_dut'], 'hw_top/u_dut']
+   ,[['load_upf ../../ip/top/upf/design_rtl.upf -scope u_dut'], 'u_dut']
+   ,[['set_design_top tb_top', 'load_upf ../../ip/top/upf/design_rtl.upf -scope /hw_top/u_dut'], 'hw_top/u_dut']
+   ,[['set_design_top top/chip_tb_inst', 'load_upf $env(IP_ROOT)/ip/top/upf/design_rtl.upf -scope u_chip', 'set_partial_on_translation OFF'], 'u_chip']
+   ,[['set_design_top -testbench TESTBENCH', 'load_upf ../../ip/top/upf/design_rtl.upf -scope TESTBENCH/DUT'], 'TESTBENCH/DUT']
+   ,[['set_scope hw_top', 'load_upf ../../ip/top/upf/design_rtl.upf -scope i_chip'], 'hw_top/i_chip']
+   ,[['set_scope hw_top/i_chip', 'load_upf ../../ip/top/upf/design_rtl.upf'], 'hw_top/i_chip']
+   ,[['set_scope hw_top/u_pmic', 'set_scope ..', 'load_upf ../../ip/top/upf/design_rtl.upf -scope u_dut', 'set_scope ..'], 'hw_top/u_dut']
+   ,[['foreach s {u_pmic hw_top/u_dut} {', '  if { $s ne "u_pmic" } { load_upf ../../ip/top/upf/design_rtl.upf -scope $s }', '}', 'load_upf pmic.upf -scope hw_top/u_pmic'], 'hw_top/u_dut']
+  ].forEach( function ( q ) {
+    V = bench( q[0] );
+    same( [doms( V ), ( V.at||[] ).join( '/' )], [DOMS, q[1]], 'testbench: '+q[0].join( '; ' ) );
+    same( V.warns, [], 'testbench: nothing is missing' );
+    same( Object.keys( V.cells( ['power_top', 'u_a'] ) ), Object.keys( U.cells( ['power_top', 'u_a'] ) ), 'testbench: the same cells' );
+  } );
+
+  // a testbench with supplies and a domain of its own, and ways through scopes
+  V = bench( ['create_power_domain PD_TB', 'create_supply_net VBOARD', 'set_scope hw_top', 'create_supply_net VREG', 'set old [set_scope u_dut]', 'create_supply_net INSIDE'
+   ,'set_scope ..', 'create_supply_net AGAIN', 'set_scope u_dut/u_a', 'create_supply_net DEEP', 'set_scope $old', 'load_upf ../../ip/top/upf/design_rtl.upf -scope u_dut'
+   ,'connect_supply_net VREG -ports u_dut/VDD', 'connect_supply_net VREG -ports u_pmic/VOUT', 'set_scope /', 'create_supply_net ROOT', 'set_scope /hw_top/u_dut/u_b', 'create_supply_net LAST'] );
+  same( V.warns, [], 'testbench: names outside of the figure are no fault' );
+  same( doms( V ), DOMS, 'testbench: its own domain is no part of the figure' );
+  same( Object.keys( V.nets ).filter( function ( k ) { return !/VDD/.test( k ); } ), ['../VBOARD', '../hw_top/VREG', 'power_top/INSIDE', '../hw_top/AGAIN', 'power_top/u_a/DEEP', '../ROOT', 'power_top/u_b/LAST'], 'testbench: set_scope into the design and out of it' );
+  same( Object.keys( V.rails ).map( function ( k ) { return V.rails[k]; } ).filter( function ( r ) { return r.pads.length; } ).map( function ( r ) { return r.n+' '+r.mem.length; } ), ['VDD 7'], 'testbench: a terminal keeps the name it has in the design' );
+
+  V = design( [{ n: 'verif/upf/testbench.upf', t: `
+    create_power_domain PD_TB
+    foreach n {VBOARD VOFF VIO} { create_supply_net $n }
+    set_domain_supply_net PD_TB -primary_power_net VIO -primary_ground_net VIO
+    create_power_switch SW_TB -domain PD_TB -input_supply_port {i VBOARD} -output_supply_port {o VOFF} -control_port {c en} -on_state {on i {c}}
+    set_isolation ISO_TB -domain PD_TB -isolation_signal en -clamp_value 0
+    set_retention RET_TB -domain PD_TB -save_signal {en high} -restore_signal {en low}
+    set_level_shifter LS_TB -domain PD_TB
+    load_upf ../../ip/top/upf/design_rtl.upf -scope hw_top/u_dut
+    connect_supply_net VOFF -ports hw_top/u_dut/VDD
+    set_level_shifter LS_DUT -domain hw_top/u_dut/u_a/PD_BLK -location self
+    create_pst PST_TB -supplies {VIO}
+    add_pst_state ON -pst PST_TB -state {ON}
+    create_pst PST_ALL -supplies {VOFF hw_top/u_dut/u_a/VDDB}
+    add_pst_state RUN -pst PST_ALL -state {ON ON}
+  ` }, { n: 'ip/top/upf/design_rtl.upf', by: 1, t: text }, other, blk, leaf] );
+  ( function () {
+    var S = Object.assign( RC.defaults( V.D ), { upf: true, sup: true, gnd: true, depth: 3 } );
+    var W = RC.build( V, S );
+    var T = V.U;
+    var html = RP.power( V, S );
+    same( [doms( T ), T.warns], [DOMS, []], 'testbench: domains of the figure' );
+    same( [T.sw, T.iso, T.ret, T.ls].map( function ( q ) { return q.map( function ( s ) { return s.n; } ).join(); } ), ['', 'ISO', '', 'LS_DUT'], 'testbench: only the cells of the design' );
+    same( T.tabs.map( function ( t ) { return t.n; } ), ['PST_ALL'], 'testbench: only state tables that tell something about the design' );
+    ok( /hw_top\/u_dut/.test( html )&&!/_TB/.test( html ), 'testbench: nothing else in the panel' );
+    T.stmts.forEach( function ( s ) { RK.onto( W, V, S, 'upf', [s.id] ); } );
+    ok( T.stmts.length>40, 'testbench: every statement can be followed ('+T.stmts.length+')' );
+  }() );
+
+  // a block that this design does not have is no testbench
+  V = design( [`
+    create_power_domain PD_TOP
+    create_power_domain PD_A -elements {u_a}
+    set_isolation i -domain PD_A -isolation_signal u_ctl/iso_a_n
+    load_upf phy.upf -scope u_phy
+    connect_supply_net VDD -ports u_phy/VDD
+    create_supply_net VDD
+  `, { n: 'phy.upf', by: 1, t: 'create_power_domain PD_PHY\ncreate_supply_port VDD' }] ).U;
+  same( [V.at, doms( V )], [null, ['PD_TOP: power_top', 'PD_A: power_top/u_a']], 'a missing block' );
+  ok( V.warns.some( function ( w ) { return w.m==='設計に見つかりません: u_phy'; } ), 'a missing block is reported' );
+  V = design( ['load_upf phy.upf -scope u_phy', { n: 'phy.upf', by: 1, t: 'set_design_top phy\ncreate_power_domain PD_PHY' }] ).U;
+  same( [V.at, doms( V )], [null, []], 'a missing block, also where nothing else is said' );
+  V = design( ['load_upf chip.upf -scope tb/i_chip', { n: 'chip.upf', by: 1, t: 'create_power_domain PD_CHIP' }] ).U;
+  same( [V.at, doms( V )], [['tb', 'i_chip'], ['PD_CHIP: power_top']], 'a testbench that says as little' );
+  V = design( ['load_upf $env(NOPE)/phy.upf -scope u_a', { n: 'phy.upf', by: 1, t: 'create_power_domain PD_PHY' }] ).U;
+  same( V.warns.map( function ( w ) { return w.a+' '+w.m; } ), ['1 環境変数が決まっていません: NOPE (値を設定してから、この HTML を作り直してください)'], 'an environment variable without a value' );
+  V = design( ['load_upf a.upf', { n: 'a.upf', by: 1, t: 'load_upf a.upf\ncreate_power_domain PD_X' }] ).U;
+  same( [doms( V ), V.warns.length], [['PD_X: power_top'], 1], 'a file that loads itself' );
+
+  // the figure has several top modules, and the first one is another
+  ( function () {
+    var X = Object.assign( {}, D );
+    var other = Object.keys( D.mods ).filter( function ( k ) { return D.mods[k].name==='leaf'; } )[0];
+    X.tops = [['leaf', other], D.tops[0]];
+    [
+      [{ n: 'top.upf', t: text.replace( '../..', 'ip' ) }]
+     ,[{ n: 'verif/upf/testbench.upf', t: 'load_upf ../../ip/top/upf/design_rtl.upf -scope /power_top' }, { n: 'ip/top/upf/design_rtl.upf', by: 1, t: text }]
+     ,[{ n: 'verif/upf/testbench.upf', t: 'load_upf ../../ip/top/upf/design_rtl.upf -scope hw_top/u_dut' }, { n: 'ip/top/upf/design_rtl.upf', by: 1, t: text }]
+    ].forEach( function ( files, i ) {
+      X.upf = files.concat( [other, blk, leaf].slice( 1 ) );
+      V = load.model( X ).U;
+      same( [doms( V ), V.F.root, V.warns, V.at], [DOMS, ['power_top'], [], i>1 ? ['hw_top', 'u_dut'] : null], 'several top modules, form '+( i+1 ) );
+    } );
+    X.upf = [{ n: 'a.upf', t: 'create_power_domain PD_LEAF' }];
+    same( doms( load.model( X ).U ), ['PD_LEAF: leaf'], 'several top modules: the first one, where nothing tells more' );
+  }() );
+
+  // the block has no RTL, as an IP that is delivered without it
+  V = load.model( Object.assign( load.extract( ['--top', 'power_top', '--blackbox', 'blk', path.join( __dirname, 'power_cases.sv' )] ), { upf: [{ n: 'ip/top/upf/design_rtl.upf', t: text }, blk, leaf] } ) ).U;
+  same( [doms( V ), V.warns.map( function ( w ) { return w.m; } ).filter( function ( m, i, all ) { return all.indexOf( m )===i; } )], [DOMS.filter( function ( t ) { return !/leaf/.test( t ); } ), ['設計に見つかりません: u_leaf (u_a の RTL を読んでいないため)', '設計に見つかりません: u_leaf (u_b の RTL を読んでいないため)']], 'a block without RTL has its domain, and a reason for what is missing' );
+
+  // one command for two blocks, and supplies that only the blocks have
+  V = design( [{ n: 'top.upf', t: 'load_upf ip/blk/upf/design_rtl.upf -scope {u_a u_b}\ncreate_power_domain PD_TOP' }, blk, leaf] ).U;
+  same( [doms( V ).sort(), V.warns], [DOMS.slice().sort(), []], 'load_upf: a list of scopes' );
+  same( Object.keys( V.rails ).map( function ( k ) { return V.rails[k].pads.join(); } ).filter( Boolean ), ['p:power_top/u_a/VDDB', 'p:power_top/u_b/VDDB'], 'load_upf: the terminals of the outermost blocks that have any' );
+  // what a file changes for itself ends with it
+  V = design( [`
+    upf_version 2.1
+    create_power_domain PD_TOP
+    set name PD_A
+    load_upf_protected old.upf -scope u_a
+    create_power_domain $name -elements {u_a}
+    load_upf old.upf -scope u_b
+    set_isolation NEW -domain PD_A -isolation_signal u_ctl/iso_a_n
+    create_supply_net /N_$name
+    load_upf self.upf -scope u_a
+    create_supply_net /N_TOP
+  `, { n: 'old.upf', by: 1, t: 'upf_version 1.0\nset name PD_OLD\ncreate_power_domain $name -elements u_leaf\nset_isolation OLD -domain $name -isolation_signal rst_n' }, { n: 'self.upf', by: 1, t: 'load_upf self.upf -scope u_leaf\nset_scope u_leaf' }] ).U;
+  same( V.iso.map( function ( s ) { return s.n+' '+s.old; } ), ['OLD true', 'OLD true', 'NEW false'], 'load_upf: each file has its own version' );
+  same( Object.keys( V.nets ), ['power_top/N_PD_OLD', 'power_top/N_TOP'], 'load_upf: names begin at the top again, and load_upf_protected keeps the variables' );
+  same( [doms( V ), V.warns.length], [['PD_TOP: power_top', 'u_a/PD_OLD: power_top/u_a/u_leaf', 'PD_A: power_top/u_a', 'u_b/PD_OLD: power_top/u_b/u_leaf'], 1], 'load_upf: a file that loads itself below' );
+
+  // a name that only the design tells, and the loaded file is listed first
+  V = design( [{ n: 'u_a.upf', t: 'create_power_domain PD_A' }, { n: 'top.upf', t: 'create_power_domain PD_TOP\nforeach i [find_objects . -pattern u_a -object_type inst] { load_upf $i.upf -scope $i }' }] ).U;
+  same( [doms( V ), V.warns], [['PD_TOP: power_top', 'PD_A: power_top/u_a'], []], 'a file that is loaded is no start of its own, also if its name is computed from the design' );
+
+  // SDC files read others in the same ways
+  V = load.model( Object.assign( {}, D, { sdc: [{ n: 'c/top.sdc', t: 'source $env(SDC_DIR)/names.tcl\nread_sdc -echo [file dirname [info script]]/clocks.sdc\nread_sdc nowhere.sdc\nset_input_delay 1 -clock $ck [get_ports sleep]', env: { SDC_DIR: 'c/util' } }
+   ,{ n: 'c/util/names.tcl', by: 1, t: 'set ck CLK' }, { n: 'c/clocks.sdc', by: 1, t: 'create_clock -name $ck -period 2 [get_ports clk]' }] } ) ).C;
+  same( [Object.keys( V.clocks ), V.warns.map( function ( w ) { return w.a+' '+w.m; } )], [['CLK'], ['3 読み込むファイルがありません: nowhere.sdc']], 'SDC files that read others' );
+
+  // what is said about a block that this design does not have stays outside
+  V = design( [`
+    create_power_domain PD_TOP
+    create_power_domain PD_A -elements {u_a}
+    set_isolation i -domain PD_A -isolation_signal u_ctl/iso_a_n
+    set back [set_scope u_phy]
+    load_upf phy.upf
+    create_supply_net VPHY
+    create_power_domain PD_LOST -elements {u_core}
+    set_scope u_sub
+    create_supply_net VSUB
+    set_scope ..
+    create_supply_net VAGAIN
+    set_scope ..
+    create_supply_net VTOP
+    set_scope u_phy
+    set_scope $back
+    create_supply_net VBACK
+    set_scope u_a/u_none
+    set_scope ..
+    create_supply_net VA
+    set_scope /u_b
+    create_supply_net VB
+  `, { n: 'phy.upf', by: 1, t: 'create_power_domain PD_PHY\nset_isolation p -domain PD_PHY -isolation_signal u_pmu/iso' }] ).U;
+  same( [V.at, doms( V ).filter( function ( t ) { return !/: $/.test( t ); } )], [null, ['PD_TOP: power_top', 'PD_A: power_top/u_a']], 'a missing block: its power intent changes nothing in the figure' );
+  same( Object.keys( V.nets ), ['../u_phy/VPHY', '../u_phy/u_sub/VSUB', '../u_phy/VAGAIN', 'power_top/VTOP', 'power_top/VBACK', 'power_top/u_a/VA', 'power_top/u_b/VB'], 'a missing block: the way back into the design' );
+  same( V.warns.map( function ( w ) { return w.a+' '+w.m; } ), ['5 設計に見つかりません: u_phy', '15 設計に見つかりません: u_phy', '18 設計に見つかりません: u_a/u_none'], 'a missing block: told once' );
+
+  // a missing block, and a file that says little about the rest
+  [
+    ['create_power_domain PD_TOP\nset_scope u_phy\nload_upf phy.upf\nset_scope /\ncreate_power_domain PD_A -elements {u_a}', ['PD_TOP: power_top', 'PD_A: power_top/u_a'], ['2 設計に見つかりません: u_phy']]
+   ,['set_design_top power_top\ncreate_power_domain PD_TOP\nset_scope u_phy\nload_upf phy.upf', ['PD_TOP: power_top'], ['3 設計に見つかりません: u_phy']]
+   ,['set_design_top power_top\ncreate_power_domain PD_TOP\nload_upf phy.upf -scope u_phy\nload_upf phy.upf -scope u_a', ['PD_TOP: power_top', 'PD_PHY: power_top/u_a'], ['3 設計に見つかりません: u_phy']]
+   ,['create_power_domain PD_TOP\nset_scope u_a\nset_scope /\ncreate_power_domain PD_B -elements u_b\nset_scope hw_top/u_none\nset_scope /\ncreate_power_domain PD_C -elements u_ctl', ['PD_TOP: power_top', 'PD_B: power_top/u_b', 'PD_C: power_top/u_ctl'], ['5 設計に見つかりません: hw_top/u_none']]
+  ].forEach( function ( q, i ) {
+    V = design( [{ n: 'top.upf', t: q[0] }, { n: 'phy.upf', by: 1, t: 'create_power_domain PD_PHY\nset_isolation p -domain PD_PHY -isolation_signal rst_n' }] ).U;
+    same( [V.at, doms( V ), V.warns.map( function ( w ) { return w.a+' '+w.m; } )], [null, q[1], q[2]], 'a missing block is no testbench, form '+( i+1 ) );
+  } );
+  // from inside of the design to the top of the testbench
+  V = bench( ['set_scope hw_top/u_dut', 'create_supply_net IN', 'set_scope /', 'create_supply_net OUT', 'load_upf ../../ip/top/upf/design_rtl.upf -scope hw_top/u_dut'] );
+  same( [Object.keys( V.nets ).slice( 0, 2 ), doms( V ), V.warns], [['power_top/IN', '../OUT'], DOMS, []], 'testbench: / is the top of the testbench' );
+
+  // files that are chosen in the page come without folders and environment
+  same( RT.inner( [{ n: 'leaf.upf', t: '' }, { n: 'top.upf', t: 'foreach b {leaf} { load_upf -scope u_$b $b.upf }\nsource -echo more.tcl' }, { n: 'more.tcl', t: 'set nope $x' }, { n: 'free.upf', t: '' }], /^load_upf$/ ), [0, 2], 'files that are no start of their own' );
+  same( RT.tails( ['a/upf/x.upf', 'b/upf/x.upf', 'b/y.upf', 'x.upf', 'z.upf', 'z.upf'] ), ['a/upf/x.upf', 'b/upf/x.upf', 'y.upf', 'x.upf', 'z.upf', 'z.upf'], 'names of files are as short as they are different' );
+  same( RT.folders( 'load_upf $env(A_B)/x.upf\nif { $env(MODE) } { load_upf ${::env(C)}/y.upf }' ), { A_B: 'A_B', C: 'C' }, 'environment variables that name a folder' );
+}() );
+
 ( function () {
   var M = design( [`
     create_power_domain PD_TOP

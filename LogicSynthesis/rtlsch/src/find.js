@@ -18,9 +18,20 @@ var RF = ( function () {
     return /[*?]/.test( s );
   }
 
-  function Finder( M ) {
+  /** First part of a path that lies outside of the figure: in a testbench
+      around the design, or in a block that the design does not have. */
+  var OUTSIDE = '..';
+
+  /** how: { root: the top module that names belong to, the first one without
+                   it, or the path of a block: the design in a testbench
+             at: path of the design in the testbench a file was written for } */
+  function Finder( M, how ) {
     this.M = M;
-    this.top = [M.D.tops[0][0]];
+    this.root = [].concat( how&&how.root||M.D.tops[0][0] );
+    this.top = this.root; // the block that the present file is written for
+    this.deep = 0;        // how many files were loaded for a block of their own
+    this.at = how&&how.at||null;
+    this.hits = {};
     this.memo = {};
     this.index = new Map();
   }
@@ -198,17 +209,62 @@ var RF = ( function () {
     return hits.filter( function ( q ) { return q[1]!==false; } ).map( function ( q ) { return { t: 'reg', p: path, n: q[0].n, b: q[1] }; } );
   };
 
-  /** Objects with a name relative to a block.
-      want: kinds in the order of preference, e.g. ['inst', 'port'] */
-  P.find = function ( scope, name, want ) {
-    var self = this;
-    var parts = this.parts( name );
-    var out = {};
-    var abs = name[0]==='/';
-    var from = abs ? this.top : scope;
-    var again;
-    var rooted;
+  /** Whole path of a scope: from the top of the testbench that a file was
+      written for, else from the top of the figure. */
+  P.path = function ( scope ) {
+    return scope[0]===OUTSIDE ? scope.slice( 1 ) : ( this.at||[] ).concat( scope.slice( this.root.length ) );
+  };
 
+  /** Where names begin that start with /: at the outermost top, or at the block
+      that a file was loaded for. */
+  P.base = function () {
+    return this.deep||this.top!==this.root ? this.path( this.top ) : [];
+  };
+
+  /** Whole path of a name, whether the figure has it or not. */
+  P.going = function ( scope, name ) {
+    return ( name[0]==='/' ? this.base() : this.path( scope ) ).concat( this.parts( name ) );
+  };
+
+  /** Does a whole path lead into the figure? */
+  P.within = function ( path ) {
+    return ( this.at||[] ).every( function ( s, i ) { return s===path[i]; } );
+  };
+
+  /** Objects at a whole path. */
+  P.reach = function ( path, want ) {
+    return this.within( path ) ? this.search( this.root, path.slice( ( this.at||[] ).length ), want ) : [];
+  };
+
+  /** Objects with a name relative to a block.
+      want: kinds in the order of preference, e.g. ['inst', 'port']
+      exact: / in front means only what the standard says. Otherwise a name that
+      leads nowhere may also begin at the block of the file, or at the chip. */
+  P.find = function ( scope, name, want, exact ) {
+    var parts = this.parts( name );
+    var free = name[0]==='/'&&!exact;
+    var out;
+    if( name[0]!=='/'&&scope[0]!==OUTSIDE ) {
+      return this.search( scope, parts, want );
+    }
+    out = this.reach( this.going( scope, name ), want );
+    if( free&&!out.length ) {
+      out = this.search( this.top, parts, want );
+      out = out.length ? out : this.search( this.root, parts, want );
+    }
+    return out;
+  };
+
+  /** Objects below a block of the figure. parts: the name, taken apart */
+  P.search = function ( from, parts, want ) {
+    var self = this;
+    var out = {};
+    var own = this.mod( this.root );
+    var top = own ? [this.root[this.root.length-1], own.name] : [];
+
+    function found() {
+      return Object.keys( out ).length>0;
+    }
     function add( list ) {
       list.forEach( function ( o ) { out[self.key( o )] = o; } );
       return list.length>0;
@@ -242,17 +298,17 @@ var RF = ( function () {
     if( !parts.length ) {
       return want.indexOf( 'inst' )>=0 ? [{ t: 'inst', p: from, n: '' }] : [];
     }
-    rooted = abs&&parts[0]===this.top[0]&&parts.length>1;
-    if( rooted ) {
-      parts.shift();
-    }
     walk( from, 0 );
-    // names that begin with the top module or its instance in a testbench
-    again = !Object.keys( out ).length&&parts.length>1&&( parts[0]===this.top[0]||abs );
-    if( again ) {
-      parts.shift();
-      walk( this.top, 0 );
+    // the name of the top module itself, or names that begin with it
+    if( !found()&&top.indexOf( parts[0] )>=0 ) {
+      if( parts.length>1 ) {
+        parts = parts.slice( 1 );
+        walk( this.root, 0 );
+      } else if( want.indexOf( 'inst' )>=0 ) {
+        add( [{ t: 'inst', p: this.root, n: '' }] );
+      }
     }
+    Object.assign( this.hits, out );
     return Object.keys( out ).map( function ( k ) { return out[k]; } );
   };
 
@@ -270,7 +326,7 @@ var RF = ( function () {
     }( path, at ? at.mid : null ) );
   };
 
-  return { Finder: Finder, plain: plain, wild: wild, bits: bits, index: index };
+  return { Finder: Finder, OUTSIDE: OUTSIDE, plain: plain, wild: wild, bits: bits, index: index };
 }() );
 if( typeof module!=='undefined' ) {
   module.exports = RF;
