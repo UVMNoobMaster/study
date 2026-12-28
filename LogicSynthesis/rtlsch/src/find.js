@@ -74,21 +74,24 @@ var RF = ( function () {
       list = kind==='sig' ? Object.keys( mod.sig ).map( function ( n ) { return { n: n, w: mod.sig[n][0], r: mod.sig[n][3] }; } ) : mod[kind];
       ix = { list: list, exact: Object.create( null ), flat: Object.create( null ) };
       list.forEach( function ( q ) {
-        var f = plain( q.n );
-        ix.exact[q.n] = q;
+        // an escaped name of a netlist is written without its marks
+        var n = RC.clean( q.n );
+        var f = plain( n );
+        ix.exact[n] = q;
         ( ix.flat[f] = ix.flat[f]||[] ).push( q );
       } );
       all[kind] = ix;
       this.index.set( mod, all );
     }
     if( wild( text ) ) {
-      return ix.list.filter( function ( q ) { return self.like( text )( q.n ); } );
+      return ix.list.filter( function ( q ) { return self.like( text )( RC.clean( q.n ) ); } );
     }
     return ix.exact[text] ? [ix.exact[text]] : ix.flat[plain( text )]||[];
   };
 
   /** Child blocks that the parts of a name from position i on can start with:
-      [[path, next position], ...]. A generate block may be a part of its own. */
+      [[path, next position], ...]. A generate block may be a part of its own,
+      and a cell of a flat netlist can have a path as its name: '\\u_a/q_reg '. */
   P.kids = function ( path, parts, i ) {
     var self = this;
     var mod = this.mod( path );
@@ -99,7 +102,7 @@ var RF = ( function () {
     this.members( mod, 'insts', parts[i] ).forEach( function ( inst ) { out.push( [path.concat( [inst.n] ), i+1] ); } );
     if( !out.length ) {
       mod.insts.forEach( function ( inst ) {
-        var sub = inst.n.split( '.' );
+        var sub = inst.n[0]==='\\' ? RC.clean( inst.n ).split( '/' ) : inst.n.split( '.' );
         var long = sub.length>1&&i+sub.length<=parts.length;
         if( long&&sub.every( function ( s, k ) { return self.like( parts[i+k] )( s ); } ) ) {
           out.push( [path.concat( [inst.n] ), i+sub.length] );

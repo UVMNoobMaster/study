@@ -1,0 +1,125 @@
+/* ex_scan.lib : cells of isp_top after the DFT insertion. Invented for this
+   sample: no real timing, no power. test_cell with signal_type tells which pins
+   of a scan flip-flop belong to the chain, clock_gate_test_pin which pin of a
+   clock gate is there for the test. */
+library (ex_scan) {
+  delay_model : table_lookup;
+  time_unit : "1ns";
+  voltage_unit : "1V";
+  current_unit : "1mA";
+  pulling_resistance_unit : "1kohm";
+  capacitive_load_unit (1, pf);
+  cell (EX_ICG_X4) {
+    area : 1.2;
+    clock_gating_integrated_cell : "latch_posedge_precontrol";
+    pin (CK)  { direction : input;  capacitance : 0.001; clock_gate_clock_pin : true; }
+    pin (E)   { direction : input;  capacitance : 0.001; clock_gate_enable_pin : true; }
+    pin (SE)  { direction : input;  capacitance : 0.001; clock_gate_test_pin : true; }
+    pin (GCK) { direction : output; clock_gate_out_pin : true; }
+  }
+  cell (EX_CKMUX2_X4) {
+    area : 0.9;
+    pin (I0) { direction : input;  capacitance : 0.001; }
+    pin (I1) { direction : input;  capacitance : 0.001; }
+    pin (S)  { direction : input;  capacitance : 0.001; }
+    pin (Z)  { direction : output; function : "(I0&!S)|(I1&S)"; }
+  }
+  cell (EX_SYNC2_X1) {
+    area : 2.6;
+    pin (CK)  { direction : input;  capacitance : 0.001; clock : true; }
+    pin (RDN) { direction : input;  capacitance : 0.001; }
+    pin (D)   { direction : input;  capacitance : 0.001; }
+    pin (Q)   { direction : output; }
+  }
+  cell (EX_INV_X1) {
+    area : 0.3;
+    pin (A) { direction : input;  capacitance : 0.001; }
+    pin (Y) { direction : output; function : "!A"; }
+  }
+  cell (EX_BUF_X1) {
+    area : 0.4;
+    pin (A) { direction : input;  capacitance : 0.001; }
+    pin (Y) { direction : output; function : "A"; }
+  }
+  cell (EX_NAND2_X1) {
+    area : 0.4;
+    pin (A) { direction : input;  capacitance : 0.001; }
+    pin (B) { direction : input;  capacitance : 0.001; }
+    pin (Y) { direction : output; function : "!(A&B)"; }
+  }
+  cell (EX_NOR2_X1) {
+    area : 0.4;
+    pin (A) { direction : input;  capacitance : 0.001; }
+    pin (B) { direction : input;  capacitance : 0.001; }
+    pin (Y) { direction : output; function : "!(A|B)"; }
+  }
+  cell (EX_AND2_X1) {
+    area : 0.5;
+    pin (A) { direction : input;  capacitance : 0.001; }
+    pin (B) { direction : input;  capacitance : 0.001; }
+    pin (Y) { direction : output; function : "A&B"; }
+  }
+  cell (EX_MUX2_X1) {
+    area : 0.8;
+    pin (A) { direction : input;  capacitance : 0.001; }
+    pin (B) { direction : input;  capacitance : 0.001; }
+    pin (S) { direction : input;  capacitance : 0.001; }
+    pin (Y) { direction : output; function : "(A&!S)|(B&S)"; }
+  }
+  cell (EX_DFFRQ_X1) {
+    area : 1.6;
+    ff (IQ, IQN) { clocked_on : "CK"; next_state : "D"; clear : "!RN"; }
+    pin (CK) { direction : input;  capacitance : 0.001; clock : true; }
+    pin (D)  { direction : input;  capacitance : 0.001; }
+    pin (RN) { direction : input;  capacitance : 0.001; }
+    pin (Q)  { direction : output; function : "IQ"; }
+  }
+  cell (EX_DFFSQ_X1) {
+    area : 1.6;
+    ff (IQ, IQN) { clocked_on : "CK"; next_state : "D"; preset : "!SN"; }
+    pin (CK) { direction : input;  capacitance : 0.001; clock : true; }
+    pin (D)  { direction : input;  capacitance : 0.001; }
+    pin (SN) { direction : input;  capacitance : 0.001; }
+    pin (Q)  { direction : output; function : "IQ"; }
+  }
+  cell (EX_SDFFRQ_X1) {
+    area : 2.2;
+    dont_use : true;
+    ff (IQ, IQN) { clocked_on : "CK"; next_state : "(D&!SE)|(SI&SE)"; clear : "!RN"; }
+    pin (CK) { direction : input;  capacitance : 0.001; clock : true; }
+    pin (D)  { direction : input;  capacitance : 0.001; }
+    pin (SI) { direction : input;  capacitance : 0.001; }
+    pin (SE) { direction : input;  capacitance : 0.001; }
+    pin (RN) { direction : input;  capacitance : 0.001; }
+    pin (Q)  { direction : output; function : "IQ"; }
+    test_cell () {
+      ff (IQ, IQN) { clocked_on : "CK"; next_state : "D"; clear : "!RN"; }
+      pin (CK) { direction : input; }
+      pin (D)  { direction : input; }
+      pin (SI) { direction : input;  signal_type : test_scan_in; }
+      pin (SE) { direction : input;  signal_type : test_scan_enable; }
+      pin (RN) { direction : input; }
+      pin (Q)  { direction : output; function : "IQ"; signal_type : test_scan_out; }
+    }
+  }
+  cell (EX_SDFFSQ_X1) {
+    area : 2.2;
+    dont_use : true;
+    ff (IQ, IQN) { clocked_on : "CK"; next_state : "(D&!SE)|(SI&SE)"; preset : "!SN"; }
+    pin (CK) { direction : input;  capacitance : 0.001; clock : true; }
+    pin (D)  { direction : input;  capacitance : 0.001; }
+    pin (SI) { direction : input;  capacitance : 0.001; }
+    pin (SE) { direction : input;  capacitance : 0.001; }
+    pin (SN) { direction : input;  capacitance : 0.001; }
+    pin (Q)  { direction : output; function : "IQ"; }
+    test_cell () {
+      ff (IQ, IQN) { clocked_on : "CK"; next_state : "D"; preset : "!SN"; }
+      pin (CK) { direction : input; }
+      pin (D)  { direction : input; }
+      pin (SI) { direction : input;  signal_type : test_scan_in; }
+      pin (SE) { direction : input;  signal_type : test_scan_enable; }
+      pin (SN) { direction : input; }
+      pin (Q)  { direction : output; function : "IQ"; signal_type : test_scan_out; }
+    }
+  }
+}

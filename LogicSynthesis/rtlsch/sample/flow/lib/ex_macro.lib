@@ -1,0 +1,17 @@
+/* ex_macro.lib : names of the hard macros of the sample. Not a real library. */
+library (ex_macro) {
+  delay_model : table_lookup;
+  cell (EX_SRAM_1RW_1024X24) {
+    area : 2100.0;
+    is_macro_cell : true;
+    memory () {
+      type : ram;
+      address_width : 10;
+      word_width : 24;
+    }
+  }
+  cell (pll_ip) {
+    area : 5400.0;
+    is_macro_cell : true;
+  }
+}

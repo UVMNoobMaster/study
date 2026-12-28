@@ -1,0 +1,82 @@
+{
+ "fmt": "rtlsch-view-1",
+ "state": {
+  "root": [
+   "isp_top"
+  ],
+  "depth": 1,
+  "ex": {},
+  "bbM": {},
+  "bbI": {},
+  "reg": "none",
+  "regSel": {},
+  "comb": false,
+  "cloud": true,
+  "clk": "label",
+  "rst": "label",
+  "bundle": true,
+  "unb": {},
+  "name": true,
+  "width": true,
+  "net": true,
+  "nc": true,
+  "hName": {},
+  "hWidth": {},
+  "hNet": {},
+  "hNetW": {},
+  "hEdge": {},
+  "fan": 0,
+  "grp": {},
+  "colK": {},
+  "paint": {},
+  "wire": {},
+  "look": {
+   "n": {},
+   "m": {},
+   "s": {}
+  },
+  "lay": {
+   "gap": 1
+  },
+  "strict": "",
+  "fit": null,
+  "flow": null,
+  "auto": true,
+  "hold": {},
+  "upf": false,
+  "upc": "line",
+  "sup": "",
+  "gnd": false,
+  "pw": null,
+  "sdc": false,
+  "sdk": {
+   "clock": true,
+   "delay": true,
+   "exception": true,
+   "global": false
+  },
+  "test": "",
+  "tlm": true,
+  "vif": true,
+  "han": true,
+  "bound": true,
+  "stage": "dft",
+  "mode": "",
+  "syn": true,
+  "var": false,
+  "vs": "",
+  "dft": true,
+  "dfs": "",
+  "dfk": {
+   "scan": true,
+   "jtag": true,
+   "bist": true
+  },
+  "dfl": true,
+  "dfc": false,
+  "dfh": {
+   "add": [],
+   "no": []
+  }
+ }
+}

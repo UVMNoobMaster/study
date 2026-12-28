@@ -23,7 +23,7 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TMP = tempfile.mkdtemp()
-VIEWS = ("plain", "sizes", "power", "logic", "supply", "limits", "bench", "stage")
+VIEWS = ("plain", "sizes", "power", "logic", "supply", "limits", "bench", "stage", "dft")
 EMU = 9525
 passed = 0
 failed = 0

@@ -124,7 +124,7 @@ var RL = ( function () {
       it.cell = n.kind==='iso'||n.kind==='psw'||n.kind==='ret';
       // a flip-flop is drawn with D on the left and Q on the right, and
       // supplies run from the terminals on the left to the blocks
-      it.free = !S.strict&&!it.reg&&S.sup!=='only';
+      it.free = !S.strict&&!it.reg&&!( S.upf&&S.sup==='only' );
       n.ports.forEach( function ( pid ) { it.pins.push( pin( pid, i ) ); } );
       // rough size, enough to choose the arrangements to start from
       it.w = Math.max( it.tw, 90 );
@@ -176,7 +176,7 @@ var RL = ( function () {
 
   function titleWidth( n ) {
     var z = n.tz||1;
-    return Math.max.apply( null, RC.title( n, true ).map( function ( s, i ) { return RC.cols( s )*6.7*z+( n.tag&&!i ? RC.cols( n.tag )*6+8 : 0 ); } ) )+( n.kind==='inst' ? 44 : 22 )+2*RC.inset( n );
+    return Math.max.apply( null, RC.title( n, true ).map( function ( s, i ) { return RC.cols( s )*6.7*z+( n.tag&&!i ? RC.cols( n.tag )*6+8 : 0 )+( n.test&&n.test.tag&&!i ? RC.cols( n.test.tag )*6+14 : 0 ); } ) )+( n.kind==='inst' ? 44 : 22 )+2*RC.inset( n );
   }
 
   /** The next level of the lattice. */
@@ -1823,10 +1823,9 @@ var RL = ( function () {
       }
     } );
     P.nets.forEach( function ( n, k ) { wires( L, n, L.path[k], ox, oy, G ); } );
-    joins( L, ox, oy, G );
   }
 
-  /** Lines, junction dots and the text of one net. */
+  /** Lines and the text of one net. */
   function wires( L, n, r, ox, oy, G ) {
     var next = {};
     var pts = {};
@@ -1872,49 +1871,12 @@ var RL = ( function () {
       line = straight( line.map( function ( a ) { return pts[a]; } ) );
       G.e[q.e.id] = { pts: [line.map( function ( v ) { return [v[0]+ox, v[1]+oy]; } )], dots: [], lab: [] };
     } );
-    Object.keys( next ).forEach( function ( a ) {
-      var best = null;
-      var x = pts[a][0]+ox;
-      var y = pts[a][1]+oy;
-      if( Object.keys( next[a] ).length<3 ) {
-        return;
-      }
-      // a thick wire owns the dot, so that it is drawn in its size
-      n.edges.forEach( function ( q ) {
-        var first = !best||( q.e.cls==='bus'&&best.cls!=='bus' );
-        if( first&&passes( G.e[q.e.id].pts[0], x, y ) ) {
-          best = q.e;
-        }
-      } );
-      if( best ) {
-        G.e[best.id].dots.push( [x, y] );
-      }
-    } );
     if( n.lw ) {
       // beside the port, or beside the name of an own port
       src = n.a.item<0 ? n.a.tw+L.P.pad : 1;
       src = isA( L, n.a ) ? src : -src-n.lw;
       G.e[n.labE].lab.push( { t: n.lab, x: ox+pinX( L, n.a )+src, y: oy+L.lv[n.a.k]-n.lh, w: n.lw, h: n.lh } );
     }
-  }
-
-  /** Nets that end at the same port meet in front of it. */
-  function joins( L, ox, oy, G ) {
-    L.P.pins.forEach( function ( p ) {
-      var list = [];
-      p.nets.forEach( function ( k ) {
-        var n = L.P.nets[k];
-        var o = L.path[k].at[chanOf( L, p )-L.path[k].lo];
-        if( n.a!==p ) {
-          list.push( { n: n, x: ( isA( L, p ) ? o.left : o.right ).x } );
-        }
-      } );
-      list.sort( function ( a, b ) { return isA( L, p ) ? b.x-a.x : a.x-b.x; } );
-      list.slice( 1 ).forEach( function ( q ) {
-        var e = q.n.edges.filter( function ( v ) { return v.b===p; } )[0];
-        G.e[e.e.id].dots.push( [ox+q.x, oy+L.lv[p.k]] );
-      } );
-    } );
   }
 
   function trace( next, src, goal ) {
@@ -1965,6 +1927,64 @@ var RL = ( function () {
       }
     }
     return false;
+  }
+
+  /** Dots where wires with a port in common part or meet. A thick wire owns the
+      dot, so that it is drawn in its size. */
+  function dots( V, G ) {
+    var hubs = {};
+    var seen = {};
+    V.edges.forEach( function ( e ) {
+      G.e[e.id].dots = [];
+      [e.a, e.b].forEach( function ( p ) {
+        var k = e.box+'\n'+p;
+        ( hubs[k] = hubs[k]||[] ).push( e );
+      } );
+    } );
+    Object.keys( hubs ).filter( function ( k ) { return hubs[k].length>1; } ).forEach( function ( k ) {
+      var list = hubs[k];
+      var at = { rows: {}, cols: {} };   // corners and ends by their level and by x
+      var next = {};
+      function link( a, b ) {
+        var i = a.join( ',' );
+        var j = b.join( ',' );
+        next[i] = next[i]||{ q: a, to: {} };
+        next[j] = next[j]||{ q: b, to: {} };
+        next[i].to[j] = 1;
+        next[j].to[i] = 1;
+      }
+      list.forEach( function ( e ) {
+        G.e[e.id].pts[0].forEach( function ( q ) {
+          ( at.rows[q[1]] = at.rows[q[1]]||[] ).push( q );
+          ( at.cols[q[0]] = at.cols[q[0]]||[] ).push( q );
+        } );
+      } );
+      list.forEach( function ( e ) {
+        var pts = G.e[e.id].pts[0];
+        pts.slice( 1 ).forEach( function ( b, i ) {
+          var a = pts[i];
+          var c = a[1]===b[1] ? 0 : 1;
+          // from one of the points on this piece to the next one
+          var on = ( c ? at.cols[a[0]] : at.rows[a[1]] ).filter( function ( q ) { return q[c]>=Math.min( a[c], b[c] )&&q[c]<=Math.max( a[c], b[c] ); } );
+          on.sort( function ( p, q ) { return p[c]-q[c]; } ).forEach( function ( q, n ) {
+            if( n&&q[c]!==on[n-1][c] ) {
+              link( on[n-1], q );
+            }
+          } );
+        } );
+      } );
+      Object.keys( next ).forEach( function ( j ) {
+        var q = next[j].q;
+        var id = list[0].box+'\n'+j;
+        var on;
+        if( seen[id]||Object.keys( next[j].to ).length<3 ) {
+          return;
+        }
+        seen[id] = 1;
+        on = list.filter( function ( e ) { return passes( G.e[e.id].pts[0], q[0], q[1] ); } );
+        G.e[( on.filter( function ( e ) { return e.cls==='bus'; } )[0]||on[0] ).id].dots.push( [q[0], q[1]] );
+      } );
+    } );
   }
 
   // ------------------------------------------------------------------------
@@ -2781,6 +2801,7 @@ var RL = ( function () {
         }
       } );
     }( R, EDGE, EDGE ) );
+    dots( V, G );
     return G;
   }
 
@@ -2961,7 +2982,7 @@ var RL = ( function () {
     return scale( G.w, G.h, ratio )*( 1+CROSS*G.cross/n+BEND*G.bends/n );
   }
 
-  return { search: search, draw: draw, quality: quality, rng: rng };
+  return { search: search, draw: draw, dots: dots, quality: quality, rng: rng };
 }() );
 if( typeof module!=='undefined' ) {
   module.exports = RL;

@@ -1,0 +1,18 @@
+# isp_top.upf : power intent without a technology, for RTL simulation and synthesis
+upf_version 2.1
+
+create_power_domain PD_TOP -include_scope
+create_power_domain PD_ISP -elements {u_isp_core}
+
+# outputs of the switched block are held while it is off
+set_isolation ISO_ISP -domain PD_ISP \
+  -applies_to outputs \
+  -clamp_value 0 \
+  -isolation_supply_set PD_TOP.primary \
+  -isolation_signal u_isp_csr/isolate_isp_core \
+  -isolation_sense high \
+  -location parent
+
+add_power_state PD_TOP -state {ON  -logic_expr {primary == ON}}
+add_power_state PD_ISP -state {ON  -logic_expr {primary == ON}} \
+                       -state {OFF -logic_expr {primary == OFF}}

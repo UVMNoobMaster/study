@@ -58,7 +58,25 @@ function sizes( change ) {
 
 /** Arrange a view for a frame w : h (0 : 0 without a frame) and save it. */
 function figure( name, change, w, h, page ) {
-  arrange( D, M, path.join( doc, name ), change, w, h, page );
+  return arrange( D, M, path.join( doc, name ), change, w, h, page );
+}
+
+/** Everything stays where it is in a figure, and a change is drawn into it. */
+function hold( name, from, change ) {
+  var S = Object.assign( {}, from.S, change );
+  var V = RC.build( M, S );
+  var g = RA.hold( V, S, RA.places( from.V, from.G ), null );
+  var r = g.next();
+  while( !r.done ) {
+    r = g.next();
+  }
+  save( path.join( doc, name ), V, r.value.G );
+}
+
+function save( file, V, G, page, framed ) {
+  fs.writeFileSync( file+'.svg', RD.svgFile( V, G, page ) );
+  fs.writeFileSync( file+'.drawio', RB.file( RD.scene( V, G ), { page: framed } ) );
+  console.log( path.basename( file ), G.w+' x '+G.h, 'straight', RC.score( V, G ).straight, 'of', V.edges.length, 'crossings', RC.score( V, G ).cross );
 }
 
 function arrange( D, M, file, change, w, h, page ) {
@@ -67,6 +85,9 @@ function arrange( D, M, file, change, w, h, page ) {
   var V;
   RM.apply( D, S );
   RH.apply( D, S );
+  if( S.dft ) {
+    load.tests( M, D, S.dfh );
+  }
   V = RC.build( M, S );
   var g = RL.search( V, S, ratio, { seed: 1, effort: 2 } );
   var r = g.next();
@@ -75,9 +96,8 @@ function arrange( D, M, file, change, w, h, page ) {
     r = g.next();
   }
   G = RL.draw( V, S, ratio, r.value[0] );
-  fs.writeFileSync( file+'.svg', RD.svgFile( V, G, page ) );
-  fs.writeFileSync( file+'.drawio', RB.file( RD.scene( V, G ), { page: !!h } ) );
-  console.log( path.basename( file ), G.w+' x '+G.h, 'straight', RC.score( V, G ).straight, 'of', V.edges.length, 'crossings', RC.score( V, G ).cross );
+  save( file, V, G, page, !!h );
+  return { S: S, V: V, G: G };
 }
 
 /** The figures of the sample project: the design block, and its testbench. */
@@ -90,20 +110,10 @@ function project() {
   arrange( B, N, path.join( doc, 'testbench' ), { test: 'img_ss__crop' }, 16, 9 );
 }
 
-/** The figures of the sample with stages, and its port tables */
-function flow() {
-  var F = load.flow();
-  var dir = path.join( __dirname, '..', 'sample', 'flow', 'doc' );
-  var place = { stage: 'place', depth: 2 };
-  var power = { stage: 'place', upf: true, sup: 'add' };
-  var limits = { stage: 'sta', mode: 'scan_shift', sdc: true, ex: { 'isp_top/u_clk_rst_ctrl': 1 } };
-  var N;
+/** Port tables of all modules of a design */
+function tables( N ) {
   var seen = {};
-  var out = '# isp_top の端子表\n\nrtlsch の抽出結果から作成しました。信号仕様と極性は、信号名から判断したものです。PLL の RTL は無いため、ビット幅は接続から分かったものです。\n';
-  arrange( F, load.model( F, place ), path.join( dir, 'isp_top' ), place, 16, 9 );
-  arrange( F, load.model( F, power ), path.join( doc, 'isp_top_place' ), power, 16, 9 );
-  arrange( F, load.model( F, limits ), path.join( doc, 'isp_top_scan' ), limits, 16, 9 );
-  N = load.model( F, { stage: '-' } );
+  var out = '';
   N.use( {} );
   ( function walk( mid ) {
     if( !seen[mid] ) {
@@ -111,13 +121,61 @@ function flow() {
       out += table( N, mid, N.mod( mid ).name );
       N.mod( mid ).insts.forEach( function ( i ) { walk( i.m ); } );
     }
-  }( F.tops[0][1] ) );
-  fs.writeFileSync( path.join( dir, 'isp_top_ports.md' ), out );
+  }( N.D.tops[0][1] ) );
+  return out;
+}
+
+/** The figures of the standard cells and SRAM macros, and their port tables */
+function cells() {
+  var C = load.cells();
+  var open = { stage: 'syn', depth: 2 };
+  var limits = { stage: 'syn', sdc: true };
+  arrange( C, load.model( C, open ), path.join( doc, 'cells' ), open, 16, 9 );
+  arrange( C, load.model( C, limits ), path.join( doc, 'cells_sdc' ), limits, 16, 9 );
+  fs.writeFileSync( path.join( doc, 'cells_ports.md' ), '# cell_examples の端子表\n\nrtlsch の抽出結果から作成しました。信号仕様と極性は、信号名とつながりから判断したものです。`EX_` で始まるセルのうち、RTL に無いものの向きは `sample/cells/lib` から読みました。説明は [`cells.md`](cells.md) にあります。\n'+tables( load.model( C, { stage: '-' } ) ) );
+}
+
+/** The figures of the sample with stages, and its port tables */
+function flow() {
+  var F = load.flow();
+  var dir = path.join( __dirname, '..', 'sample', 'flow', 'doc' );
+  var place = { stage: 'place', depth: 2 };
+  var power = { stage: 'place', upf: true, sup: 'add' };
+  var limits = { stage: 'sta', mode: 'scan_shift', sdc: true, ex: { 'isp_top/u_clk_rst_ctrl': 1 } };
+  var usual = Object.assign( {}, limits, { mode: 'func' } );
+  var out = '# isp_top の端子表\n\nrtlsch の抽出結果から作成しました。信号仕様と極性は、信号名から判断したものです。PLL の RTL は無いため、ビット幅は接続から分かったものです。\n';
+  arrange( F, load.model( F, place ), path.join( dir, 'isp_top' ), place, 16, 9 );
+  arrange( F, load.model( F, power ), path.join( doc, 'isp_top_place' ), power, 16, 9 );
+  arrange( F, load.model( F, usual ), path.join( doc, 'isp_top_func' ), usual, 16, 9 );
+  arrange( F, load.model( F, limits ), path.join( doc, 'isp_top_scan' ), limits, 16, 9 );
+  fs.writeFileSync( path.join( dir, 'isp_top_ports.md' ), out+tables( load.model( F, { stage: '-' } ) ) );
+}
+
+/** The figures of the sample after the DFT insertion, and its port tables */
+function dft() {
+  var E = load.dft();
+  var dir = path.join( __dirname, '..', 'sample', 'dft', 'doc' );
+  var views = {
+    plain: { stage: 'dft' }
+   ,marks: { stage: 'dft', dft: true }
+   ,only: { stage: 'dft', dft: true, dfs: 'only', depth: 2 }
+   ,chain: { stage: 'dft', dft: true, dfs: 'only', root: ['isp_top', 'u_isp_csr'] }
+  };
+  function draw( file, name, w, h ) {
+    arrange( E, load.model( E, views[name] ), file, views[name], w, h );
+  }
+  draw( path.join( dir, 'isp_top_dft' ), 'plain', 16, 9 );
+  draw( path.join( dir, 'isp_top_dft_marks' ), 'marks', 16, 9 );
+  draw( path.join( doc, 'dft_only' ), 'only', 16, 9 );
+  draw( path.join( doc, 'dft_chain' ), 'chain', 16, 9 );
+  // the page of the sample opens with the marks
+  fs.writeFileSync( path.join( __dirname, '..', 'sample', 'dft', 'isp_dft_view.json' ), JSON.stringify( { fmt: 'rtlsch-view-1', state: Object.assign( RC.defaults( E ), views.marks ) }, null, 1 ) );
+  fs.writeFileSync( path.join( dir, 'isp_top_dft_ports.md' ), '# isp_top (DFT 挿入後) の端子表\n\nrtlsch の抽出結果から作成しました。信号仕様と極性は、信号名から判断したものです。`isp_csr` はスキャン挿入後のネットリストで、`EX_` で始まるセルのうち RTL に無いものの向きは `sample/dft/lib` から読みました。説明は [`isp_top_dft.md`](isp_top_dft.md) にあります。\n'+tables( load.model( E, { stage: '-' } ) ) );
 }
 
 figure( 'soc_top_unbundled', {}, 16, 9 );
 figure( 'soc_top_fixed_sides', { strict: 'io' }, 16, 9 );
-figure( 'soc_top', { grp: dma }, 16, 9 );
+hold( 'soc_top_held', figure( 'soc_top', { grp: dma }, 16, 9 ), { clk: 'line', rst: 'line' } );
 figure( 'soc_top_clk_rst', { grp: dma, clk: 'line', rst: 'line', colK: { 'AXI-Stream': '#0891b2', APB: '#a16207' } }, 16, 9 );
 figure( 'soc_top_look', { grp: dma, look: look }, 16, 9 );
 figure( 'soc_top_A4_portrait', { grp: dma }, 210, 297, { mm: [210, 297] } );
@@ -127,6 +185,8 @@ figure( 'soc_top_supply', { grp: dma, upf: true, sup: 'only', pw: { t: 'row', ta
 figure( 'soc_top_sdc', { grp: dma, sdc: true }, 16, 9 );
 project();
 flow();
+cells();
+dft();
 fs.writeFileSync( path.join( doc, '..', 'sample', 'soc_top_view.json' ), JSON.stringify( { fmt: 'rtlsch-view-1', state: Object.assign( RC.defaults( D ), { grp: dma, colK: { 'AXI-Stream': '#0891b2', APB: '#a16207' }, look: look } ) }, null, 1 ) );
 M.use( { grp: dma } );
 fs.writeFileSync( path.join( doc, 'soc_top_ports.md' ), M.mod( root ).insts.reduce( function ( t, i ) {

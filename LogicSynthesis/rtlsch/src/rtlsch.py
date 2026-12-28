@@ -5,6 +5,7 @@ import argparse
 import atexit
 import copy
 import fnmatch
+import glob
 import hashlib
 import json
 import os
@@ -27,7 +28,7 @@ import rtlsch_flow as flows
 import rtlsch_uvm as uvm
 from rtlsch_tcl import Tcl, TclJump, TCL_LIMIT, RE_ENV
 
-VERSION = "0.8.0"
+VERSION = "0.10.0"
 HERE = os.path.dirname(os.path.realpath(__file__))
 UVM_PACK = "uvm-core.zip"
 SK = ast.SymbolKind
@@ -609,6 +610,8 @@ class Extractor:
     self.sigs = {}
     self.syms = {}
     self.machines = []
+    # directions that a library tells of a cell without source: {pin: "i"}
+    self.pins = lambda name: {}
     # interfaces that a testbench uses: {key of the module: {name: instance}}
     self.boxes = {}
     self.box = {}
@@ -1381,23 +1384,25 @@ class Extractor:
       irec["attr"] = told
     if( item.kind==SK.UninstantiatedDef ):
       ports = []
+      known = self.pins(item.definitionName)
       for idx, expr in enumerate(item.portConnections):
         pname = item.portNames[idx] if idx<len(item.portNames) else ""
         pname = pname or "#"+str(idx)
+        way = known.get(pname, "u")
         inner = getattr(expr, "expr", None)
         conn = {"nc": 1}
         if( inner is not None and not inner.bad ):
           if( inner.kind==EK.ArbitrarySymbol ):
             conn = {"nc": 1}
           else:
-            conn = self.conn_rec(inner, "u")
-        ports.append({"n": pname, "l": irec["loc"][1], "d": "u", "w": conn.get("w", 1)})
+            conn = self.conn_rec(inner, way)
+        ports.append({"n": pname, "l": irec["loc"][1], "d": way, "w": conn.get("w", 1)})
         irec["c"][pname] = conn
       key = "?"+item.definitionName
       if( key not in self.mods ):
         self.mods[key] = {"name": item.definitionName, "loc": irec["loc"], "par": [], "ports": [], "insts": [], "regs": [], "comb": [], "alias": [], "sig": {}, "bb": 1, "unk": 1}
-      known = {p["n"] for p in self.mods[key]["ports"]}
-      self.mods[key]["ports"] += [p for p in ports if p["n"] not in known]
+      have = {p["n"] for p in self.mods[key]["ports"]}
+      self.mods[key]["ports"] += [p for p in ports if p["n"] not in have]
       irec["m"] = key
       rec["insts"].append(irec)
       return
@@ -1530,9 +1535,14 @@ class Extractor:
         if( port.kind==SK.Port and port.direction.name!="In" ):
           for seg in irec["c"].get(port.name, {}).get("p", []):
             mark(seg[2], seg[3], seg[1])
-    for irec in rec["insts"]:
-      if( "_sub" in irec or "u" in self.mods[irec["m"]] ):
-        continue
+    dark = [irec for irec in rec["insts"] if "_sub" not in irec and "u" not in self.mods[irec["m"]]]
+    for irec in dark:
+      # outputs that a library tells
+      for port in self.mods[irec["m"]]["ports"]:
+        if( port["d"] in ("o", "io") and "g" not in port ):
+          for seg in irec["c"].get(port["n"], {}).get("p", []):
+            mark(seg[2], seg[3], seg[1])
+    for irec in dark:
       for port in self.mods[irec["m"]]["ports"]:
         if( port["d"]!="u" ):
           continue
@@ -2121,6 +2131,17 @@ def classify(mods, tops):
               if( pname in sub ):
                 table[key].add(seg[2])
         changed = changed or len(table[key])!=size
+  for table in (clk, rst):
+    # a cell without source has a clock where every instance of it gets one
+    ends = {}
+    for key, mod in design.items():
+      for inst in mod["insts"]:
+        for pname, conn in inst["c"].items() if mods[inst["m"]].get("unk") else ():
+          one = "x" not in conn and all(mod["sig"].get(seg[2], [1])[0]==1 for seg in conn.get("p", []))
+          ends.setdefault((inst["m"], pname), []).extend(one and seg[2] in table[key] for seg in conn.get("p", []))
+    for (key, pname), hits in ends.items():
+      if( all(hits) and hits ):
+        table[key].add(pname)
   for key, mod in mods.items():
     mod["clk"] = sorted(clk[key])
     mod["rst"] = sorted(rst[key]-clk[key])
@@ -2373,8 +2394,9 @@ def read_flow(args, folder, remap):
 class Plan:
   """The stages for the page: texts are stored once, however often they are read"""
 
-  def __init__(self, flow, args, folder, remap):
+  def __init__(self, flow, library, args, folder, remap):
     self.flow = flow
+    self.library = library
     self.files = {}   # {kind and paths as given: result of gather}
     for stage in flow.stages:
       # a stage without files of its own takes those that hold for all
@@ -2422,9 +2444,7 @@ class Plan:
     """What the page knows. variants: {macros: result of other_rtl}"""
     flow = self.flow
     names = {m["name"] for m in mods.values()}
-    lib = {}
-    for path in flow.libraries:
-      lib.update({n: k for n, k in flows.cells_of(path).items() if n in names})
+    lib = {n: self.library.kind(n) for n in sorted(names) if self.library.kind(n)}
     stages = []
     for stage in flow.stages:
       rec = {"id": stage.key, "n": stage.title, "at": self.place(stage.at), "upf": self.set(stage.upf), "modes": []}
@@ -2441,7 +2461,17 @@ class Plan:
       out["lib"] = lib
     if( flow.missing ):
       out["miss"] = flow.missing
+    for mod in mods.values():
+      told = self.library.tests(mod["name"])
+      for port in mod["ports"]:
+        if( port["n"] in told ):
+          port["tp"] = told[port["n"]]
     return out
+
+  def tests(self):
+    """What the definition files say about signals and blocks of the test"""
+    more = lambda r: {k: v for k, v in (("k", r.kind), ("m", r.modules), ("note", r.note), ("st", r.stages), ("by", r.by), ("q", int(r.shared))) if v}
+    return [{"w": r.what, "n": r.names, "at": self.place(r.at), **more(r)} for r in self.flow.tests]
 
 
 # comments that synthesis tools understand
@@ -2456,7 +2486,7 @@ def other_rtl(args, inp, macros, ext, mods, names):
   own.defines = [d for d in inp.defines if d.split("=")[0] not in given]+list(macros)
   drv, comp, root = elaborate(own, args, PRAGMAS)
   new = Extractor(comp, drv.sourceManager, args.blackbox)
-  new.files, new.file_ix, new.ifs = ext.files, ext.file_ix, ext.ifs
+  new.files, new.file_ix, new.ifs, new.pins = ext.files, ext.file_ix, ext.ifs, ext.pins
   tops = [[t.name, new.module(t)] for t in root.topInstances]
   if( not tops ):
     return None
@@ -2479,6 +2509,122 @@ def other_rtl(args, inp, macros, ext, mods, names):
     return done[key]
 
   return {"top": place(tops[0][1]), "err": diagnostics(drv, comp)["err"]}
+
+
+# ---------------------------------------------------------------------------
+# the RTL before the insertion of the test circuits
+# ---------------------------------------------------------------------------
+LIST_EXT = (".f", ".lst", ".list", ".flist", ".vc")
+
+
+def older_rtl(args, asked, remap):
+  """The inputs of the RTL before the insertion, or None. asked: [(files,
+  folders and lists as on the command line, the folder where their paths
+  begin), ...]"""
+  inp = Inputs()
+  for words, folder in asked:
+    tokens = []
+    for word in words:
+      path = norm_path(folder, word, remap)
+      if( re.search(r"[*?]", word) and not word.startswith(("-", "+")) ):
+        tokens += sorted(glob.glob(path)) or [word]
+      elif( word.lower().endswith(LIST_EXT) and tokens[-1:] not in (["-f"], ["-F"]) ):
+        # paths in a list begin at the list itself
+        tokens += ["-F", word]
+      else:
+        tokens.append(word)
+    consume(tokens, folder, inp, remap)
+  bad = [f for f in inp.files if not os.path.isfile(f)]
+  for item in inp.missing+bad+[w for w in inp.ignored if not w.startswith(("-", "+"))]:
+    warn("RTL before the DFT insertion, not readable: "+item)
+  inp.files = [f for f in inp.files if f not in bad and not f.lower().endswith(HDR_EXT)]
+  drop_included(inp)
+  return inp if inp.files else None
+
+
+def older_mods(args, inp, macros):
+  """Its modules and its top, read with these macros: ({key: record}, key)"""
+  own = copy.copy(args)
+  own.top = inp.tops or args.top
+  old = copy.copy(inp)
+  given = {m.split("=")[0] for m in macros}
+  old.defines = [d for d in inp.defines if d.split("=")[0] not in given]+list(macros)
+  drv, comp, root = elaborate(old, own, PRAGMAS if macros else ())
+  tops = list(root.topInstances)
+  if( not tops ):
+    warn("RTL before the DFT insertion: no top module found, name it with -top")
+    return None
+  ext = Extractor(comp, drv.sourceManager, args.blackbox)
+  top = ext.module(tops[0])
+  return ext.mods, top
+
+
+def added(mods, top, old, base):
+  """What the insertion has added: {number of a module: {"p": ports, "i":
+  instances, "s": signals}}. Blocks are compared with what was at their place,
+  because the tools give new names to modules."""
+  out = {}
+  todo = [(top, base)]
+  # a new top around the old one: begin where the old one is
+  if( mods[top]["name"]!=old[base]["name"] ):
+    seen = [top]
+    for key in seen:
+      hit = next((i for i in mods[key]["insts"] if mods[i["m"]]["name"]==old[base]["name"]), None)
+      if( hit ):
+        todo = [(hit["m"], base)]
+        out[key] = {"i": [i["n"] for i in mods[key]["insts"] if i is not hit]}
+        break
+      seen += [i["m"] for i in mods[key]["insts"] if i["m"] not in seen]
+  while( todo ):
+    key, was = todo.pop()
+    if( key in out ):
+      continue
+    mod, ref = mods[key], old[was]
+    here = {i["n"]: i["m"] for i in ref["insts"]}
+    names = {i["n"] for i in mod["insts"]}
+    # blocks that the synthesis has dissolved: their cells carry their names
+    gone = tuple(n for n in here if n not in names)
+    # logic that has become cells has other names than the RTL
+    mapped = len(mod["regs"])+len(mod["comb"])<len(ref["regs"])+len(ref["comb"])
+    known = {p["n"] for p in ref["ports"]} | set(ref["sig"])
+    own = {p["n"] for p in mod["ports"]}
+    new = []
+    for inst in mod["insts"]:
+      # a cell that stands for logic of before, or for a part of a block
+      cell = mapped and not mods[inst["m"]]["insts"]
+      part = bool(gone) and inst["n"].lstrip("\\").startswith(gone)
+      if( inst["n"] in here ):
+        todo.append((inst["m"], here[inst["n"]]))
+      elif( not cell and not part ):
+        new.append(inst["n"])
+    out[key] = {
+      "p": sorted(own-known)
+     ,"i": new
+     ,"s": [] if mapped or gone else [n for n in mod["sig"] if n not in known and n not in own]
+    }
+  return {k: {w: names for w, names in rec.items() if names} for k, rec in out.items() if any(rec.values())}
+
+
+def inserted(args, flow, mods, tops, remap):
+  """What the DFT insertion has added, for the page: {"n": inputs, "all":
+  numbers of ports, instances and signals, "mods": see added()}, else None.
+  tops: {macros: number of the top module}, the RTL as it is first, because
+  the stages can read it with macros of their own"""
+  asked = [(shlex.split(v), os.getcwd()) for v in args.dft_base]+[q[:2] for q in ( flow.before if flow else [] )]
+  inp = older_rtl(args, asked, remap) if asked else None
+  parts = []
+  if( inp is None ):
+    return None
+  for macros, top in tops.items():
+    old = older_mods(args, inp, macros)
+    if( old is None ):
+      return None
+    parts.append(added(mods, top, *old))
+  return {
+    "n": " ".join(w for words, _ in asked for w in words)
+   ,"all": [sum(len(r.get(k, [])) for r in parts[0].values()) for k in "pis"]
+   ,"mods": {k: v for part in reversed(parts) for k, v in part.items()}
+  }
 
 
 # ---------------------------------------------------------------------------
@@ -2644,6 +2790,7 @@ def main(argv=None):
   par.add_argument("--upf", action=Step, metavar="FILE", help="power intent (IEEE 1801); a file named in the log by -lps_1801 is read without this option")
   par.add_argument("--sdc", action=Step, metavar="FILE", help="timing constraints of the top module")
   par.add_argument("--flow", action="append", default=[], metavar="FILE", help="definition file (Tcl): SDC and UPF of every stage and mode, and modules that are not synthesized; an MMMC file works, too")
+  par.add_argument("--dft-base", action="append", default=[], metavar="RTL", help="RTL before the insertion of the test circuits (file, folder, file list, or several words in quotes): what it did not have is marked as part of the test")
   par.add_argument("--flow-template", action=Template, nargs=0, help="print a definition file to begin with, and what is usually read at which stage")
   par.add_argument("--stage", action=Step, metavar="NAME[:MODE]", help="the --sdc, --upf and --mmmc after this option belong to the stage, such as syn, dft, pnr or sta, and to its mode")
   par.add_argument("--mmmc", action=Step, metavar="FILE", help="modes of the stage, from a file with create_constraint_mode")
@@ -2716,6 +2863,8 @@ def main(argv=None):
     print("rtlsch: error: no top module found; use --top", file=sys.stderr)
     return 2
   ext = Extractor(comp, drv.sourceManager, args.blackbox)
+  library = flows.Library(flow.libraries if flow else [])
+  ext.pins = library.pins
   bench = None
   others = []
   if( home and not args.no_uvm ):
@@ -2736,7 +2885,7 @@ def main(argv=None):
   args.upf = args.upf or [p for p in inp.upf if os.path.isfile(p)]
   upf = gather(args.upf, base, remap)
   sdc = gather(args.sdc, base, remap)
-  plan = Plan(flow, args, base, remap) if flow else None
+  plan = Plan(flow, library, args, base, remap) if flow else None
   controls = control_names(upf+(plan.power() if plan else []))
   skipped = ext.walk_states(controls)
   for pkg in comp.getPackages():
@@ -2794,6 +2943,10 @@ def main(argv=None):
     design["sdc"] = shown(sdc)
   if( plan ):
     design["flow"] = plan.record(mods, variants)
+  told = plan.tests() if plan else []
+  before = inserted(args, flow, mods, {(): ids[top_keys[0][1]], **{k: v["top"] for k, v in variants.items()}}, remap)
+  if( told or before ):
+    design["dft"] = {"rules": told, **({"base": before} if before else {})}
   if( rules ):
     design["ifdefs"] = rules
   if( view ):
@@ -2818,10 +2971,16 @@ def main(argv=None):
     parts += ["SDC "+(m.key+" " if m.key else "")+str(len(plan.files[tuple(m.sdc)])) for m in stage.modes if m.sdc]
     parts += ["RTL with "+" ".join(stage.defines)+(", %d errors" % variants[tuple(stage.defines)]["err"] if variants[tuple(stage.defines)]["err"] else "")] if tuple(stage.defines) in variants else []
     print("  stage %s: %s" % (stage.key, ", ".join(parts) or "no UPF, no SDC"))
+  if( before ):
+    print("  compared with %s: %d ports, %d instances, %d signals added" % (before["n"], *before["all"]))
   for msg in diag["msgs"][:10]:
     print("  "+msg)
-  if( design["meta"]["unknown"] ):
-    print("  no source (drawn as blackbox): "+", ".join(design["meta"]["unknown"]))
+  told = [n for n in design["meta"]["unknown"] if library.kind(n)]
+  dark = [n for n in design["meta"]["unknown"] if n not in told]
+  if( told ):
+    print("  no source, but in the library: "+", ".join(told[:8])+( ", ... %d in all" % len(told) if len(told)>8 else "" ))
+  if( dark ):
+    print("  no source (drawn as blackbox): "+", ".join(dark))
   if( log is not None and "Modules" in log["summary"] ):
     ref = log["summary"]["Modules"][0]
     print("  xrun log: Modules %d instances, this tool: %d (%s)" % (ref, resolved, "match" if ref==resolved else "differs"))

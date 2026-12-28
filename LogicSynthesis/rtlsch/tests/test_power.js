@@ -643,6 +643,7 @@ var OUTS = ['out_data', 'out_valid'];
     set_case_analysis 0 [get_ports scan_en]
     foreach_in_collection p [get_ports d*] { set_load 0.01 $p }
     set_clock_uncertainty 0.1 [get_clocks *]
+    set_multicycle_path 1 -hold -from [get_clocks DIV] -to [get_clocks CLK]
     set_dont_touch [get_cells u_ctl]
   ` ).C;
   var P = ['power_top'];
@@ -662,7 +663,7 @@ var OUTS = ['out_data', 'out_valid'];
   same( C.at( P.concat( 'u_a', 'u_leaf' ), 'clk' ), ['CLK'], 'clock of a block two levels down' );
   same( C.at( P.concat( 'u_b' ), 'clk' ), ['LEAF'], 'a derived clock takes the place of those before it' );
   same( C.at( P, 'clk_div' ), ['DIV'], 'clock of a divider' );
-  same( [rel( 'CLK', 'SLOW' ), rel( 'SLOW', 'DIV' ), rel( 'DIV', 'CLK' ), rel( 'CLK', 'DIV' )], [['async'], ['async'], ['mcp2'], []], 'relations of the clocks' );
+  same( [rel( 'CLK', 'SLOW' ), rel( 'SLOW', 'DIV' ), rel( 'DIV', 'CLK' ), rel( 'CLK', 'DIV' )], [['async'], ['async'], ['mcp2', 'mcp1'], []], 'relations of the clocks' );
   same( io( 'din' ), [['in', 'CLK', null, 0.5], ['in', 'CLK', 0.1, null]], 'a later minimum replaces only the minimum' );
   same( io( 'clk' ), [], 'all_inputs -no_clocks' );
   same( C.io['port|power_top|dout'].map( function ( q ) { return q.b.lo; } ), [0, 1], 'delays of single bits' );
@@ -690,7 +691,16 @@ var OUTS = ['out_data', 'out_valid'];
   same( C.exc[1].to.map( function ( o ) { return o.p.slice( 1 ).join( '/' )+'/'+o.n; } ), ['u_b/u_leaf/keep_q'], 'search in all levels, and a collection without another' );
   same( edges( 2 ), [], 'an end that is not found leaves no path' );
   same( rel( 'S', 'clk' ), ['excl', 'fp'], 'clocks that never run together' );
-  same( C.warns.map( function ( w ) { return w.a+' '+w.m; } ), ['9 設計に見つかりません: nope', '12 対応していないコマンド: read_file'], 'messages with their lines' );
+  same( C.warns.map( function ( w ) { return w.a+' '+w.m; } ), ['9 設計に見つかりません: nope', '12 対応していないコマンド: read_file', '8 hold の指定がありません。このままだと hold の確認も 2 サイクル後ろへずれます。ふつうは、同じ経路に -hold 2 も書きます'], 'messages with their lines' );
+  // what is often forgotten
+  function hints( text ) {
+    return design( null, text ).C.warns.map( function ( w ) { return w.a+' '+w.m.split( ' ' )[0]; } );
+  }
+  same( hints( 'set_multicycle_path 2 -setup -from [get_cells u_a/u_leaf/keep_q_reg*]\nset_multicycle_path 1 -hold -from [get_cells u_b/u_leaf/keep_q_reg*]' ), ['1 hold'], 'the hold of another path is none' );
+  same( hints( 'set_multicycle_path 2 -from [get_cells u_a/u_leaf/keep_q_reg*]\nset_multicycle_path -hold 1 -from [get_cells u_a/u_leaf/keep_q_reg*]' ), [], 'setup and hold' );
+  same( hints( 'set_multicycle_path 1 -hold -from [get_cells u_a/u_leaf/keep_q_reg*]' ), [], 'hold alone' );
+  same( hints( 'set_false_path -from [get_pins u_a/out_data]\nset_multicycle_path 1 -hold -from [get_pins u_a/out_data]' ), ['1 -from', '2 -from'], 'an output of a block is no start of a path' );
+  same( hints( 'set_false_path -through [get_pins u_a/out_data]\nset_max_delay 1 -from [get_pins u_a/out_data]\nset_false_path -from [get_cells u_a]\nset_false_path -from [get_ports rst_n]' ), [], 'on the way, for a delay, as a block, and at the chip it is allowed' );
   // a constant chooses the clock at a multiplexer
   function chosen( text ) {
     C = design( null, 'create_clock -name CLK -period 2 [get_ports clk]\ncreate_generated_clock -name DIV -source [get_ports clk] -divide_by 2 [get_pins clk_div_reg/Q]\n'+text ).C;

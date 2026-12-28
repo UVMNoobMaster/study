@@ -452,6 +452,9 @@ var RC = ( function () {
       // sizes of single blocks, of modules and of signals
      ,look: { n: {}, m: {}, s: {} }
      ,lay: { gap: 1 }, strict: '', fit: null, flow: null
+      // arrange again after every change? If not: level on display -> places in
+      // which its figure stays
+     ,auto: true, hold: {}
       // power intent: cells, control signals (line, label), supplies ('', add,
       // only), ground, chosen power state. Constraints: groups on display
      ,upf: false, upc: 'line', sup: '', gnd: false, pw: null
@@ -463,6 +466,9 @@ var RC = ( function () {
       // stage of the flow ('' the first one, - none), its mode, treatment of
       // the modules in the figure, RTL of the stage, stage to compare with
      ,stage: '', mode: '', syn: true, 'var': false, vs: ''
+      // circuits and signals of the test: shown or not, '' colours, dim or only,
+      // groups, clocks and resets of the test as wires, candidates, decisions
+     ,dft: false, dfs: '', dfk: { scan: true, jtag: true, bist: true }, dfl: true, dfc: false, dfh: { add: [], no: [] }
     };
   }
 
@@ -502,6 +508,12 @@ var RC = ( function () {
 
   function pkey( path ) {
     return path.join( '/' );
+  }
+
+  /** Names of a netlist without the marks of escaped identifiers:
+      'u_a/\\q_reg[3] /D' -> 'u_a/q_reg[3]/D' */
+  function clean( text ) {
+    return text.indexOf( '\\' )<0 ? text : text.replace( /\\([^\s\\]+)(\s|$)/g, '$1' );
   }
 
   /** A wire of a testbench is no signal of the RTL: TLM, handle, virtual
@@ -570,6 +582,7 @@ var RC = ( function () {
     var ports = {};
     var edges = [];
     var order = [];
+    var tests = S.dft&&!!M.T;
     var root;
     var V;
 
@@ -606,7 +619,7 @@ var RC = ( function () {
     function instNode( path, at, parent, pnode ) {
       var mod = M.mod( at.mid );
       var G = M.groups( at.mid );
-      var node = mkNode( { id: pkey( path ), kind: 'inst', path: path, mid: at.mid, name: at.inst ? at.inst.n : path[0], mod: mod.name, bb: isBB( M, S, path, at.mid ), unk: !!mod.unk, parent: pnode, pmid: parent, kidsN: mod.insts.length } );
+      var node = mkNode( { id: pkey( path ), kind: 'inst', path: path, mid: at.mid, name: clean( at.inst ? at.inst.n : path[0] ), mod: mod.name, bb: isBB( M, S, path, at.mid ), unk: !!mod.unk, parent: pnode, pmid: parent, kidsN: mod.insts.length } );
       if( mod.u ) {
         // component of a testbench, or an interface that one uses
         node.u = mod.u;
@@ -664,6 +677,7 @@ var RC = ( function () {
       var cloud = {};
       var agg = {};
       var fan = {};
+      var gone = {};
       var labelled = {};
       node.open = true;
       mod.insts.forEach( function ( inst, i ) {
@@ -759,6 +773,24 @@ var RC = ( function () {
         return { cloud: cloud[key], src: asSrc, net: e.net, cls: e.cls };
       }
 
+      /** Count the hidden signals between two bundles. */
+      function miss( e ) {
+        var both = [e.s, e.d].map( function ( ep ) { return ep.t==='P'||ep.t==='I' ? place( ep, e, true ) : null; } );
+        var k;
+        if( both.every( function ( p ) { return !!p&&p.kind==='bus'; } ) ) {
+          k = both.map( function ( p ) { return p.id; } ).sort().join( '>' );
+          gone[k] = gone[k]||{};
+          gone[k][e.net] = 1;
+        }
+      }
+
+      /** Is a bundle hidden, although one of its signals is shown for a wire of
+          its own? */
+      function lost( g ) {
+        var k = [g.a.id, g.b.id].sort().join( '>' );
+        return has( gone, k )&&Object.keys( gone[k] ).length>Object.keys( g.nets ).length;
+      }
+
       function whole( g, n ) {
         // hidden logic behind a bundle is still the end of the whole bundle
         var pin = g.a.kind==='pin'||g.b.kind==='pin';
@@ -779,6 +811,7 @@ var RC = ( function () {
         var own;
         var bus;
         if( S.hEdge[mod.name+':'+e.net] ) {
+          miss( e );
           return;
         }
         a = place( e.s, e, true );
@@ -809,7 +842,7 @@ var RC = ( function () {
           return;
         }
         lab = e.cls==='clk' ? S.clk : ( e.cls==='rst' ? S.rst : 'line' );
-        own = S.wire[mod.name+':'+e.net]||'';
+        own = S.wire[mod.name+':'+e.net]||( tests&&lab==='label'&&RJ.asWire( M.T, S, node.id, e.net ) ? 'line' : '' );
         lab = own||lab;
         if( bus ) {
           lab = 'line';
@@ -843,6 +876,7 @@ var RC = ( function () {
         var hk = mod.name+':'+net;
         var wide;
         var many = S.fan>0&&fan[g.a.id]>=S.fan&&!g.bus;
+        var none;
         var tells = S.net&&g.cls!=='tlm'&&g.cls!=='han'; // the name says something
         if( many&&!g.own ) {
           mode = 'label';
@@ -850,7 +884,8 @@ var RC = ( function () {
         if( g.bus ) {
           g.cls = whole( g, names.length ) ? 'bus' : 'dat';
         }
-        if( mode==='hide' ) {
+        none = mode==='hide'||( g.bus&&lost( g ) );
+        if( none ) {
           return;
         }
         if( mode==='label' ) {
@@ -866,7 +901,7 @@ var RC = ( function () {
             txt = '';
           } else if( names.length===1&&!S.hNet[hk] ) {
             wide = S.width&&!S.hNetW[hk]&&( M.mod( node.mid ).sig[net]||[1] )[0]>1;
-            txt = net+( wide ? bits( g.nets[net] ) : '' );
+            txt = clean( net )+( wide ? bits( g.nets[net] ) : '' );
           } else if( names.length>1 ) {
             txt = names.length+' nets';
           }
@@ -894,6 +929,9 @@ var RC = ( function () {
     }
     if( S.upf&&M.U ) {
       RW.power( M, S, V );
+    }
+    if( tests ) {
+      RJ.mark( M.T, S, V );
     }
     colour( M, S, V );
     looks( M, S, V );
@@ -1446,7 +1484,7 @@ var RC = ( function () {
     Object.keys( V.ports ).forEach( function ( pid ) {
       var p = V.ports[pid];
       p.type = kindOf( p );
-      p.col = p.tint||S.colK[p.type]||p.ckc||'';
+      p.col = p.tint||( p.test ? p.test.col : '' )||S.colK[p.type]||p.ckc||'';
     } );
     V.edges.forEach( function ( e ) {
       var a = V.ports[e.a];
@@ -1457,7 +1495,7 @@ var RC = ( function () {
         // the end with an own colour decides when the two ends differ
         e.type = b.kind==='bus'&&S.colK[b.type]&&!S.colK[bus.type] ? b.type : bus.type;
       }
-      e.col = e.tint||S.colK[e.type]||( e.cls==='clk' ? a.ckc||b.ckc||'' : '' );
+      e.col = e.tint||( e.test ? e.test.col : '' )||S.colK[e.type]||( e.cls==='clk' ? a.ckc||b.ckc||'' : '' );
     } );
   }
 
@@ -1757,7 +1795,7 @@ var RC = ( function () {
   return {
     Model: Model, domText: domText, cellText: cellText, cols: cols, room: room, defaults: defaults, build: build, texts: texts, title: title, score: score, num: num
    ,WIDTH: WIDTH, BORDER: BORDER, THIN: THIN, THICK: THICK, SMALL: SMALL, LARGE: LARGE, inset: inset, borderOf: borderOf, nameLine: nameLine, nameEnd: nameEnd, lift: lift, over: over
-   ,TAG: TAG, isBench: isBench, lookOf: lookOf, looks: looks, upfName: upfName, pkey: pkey, levels: levels, isBB: isBB, regShown: regShown, expandable: expandable, ends: ends, pairs: pairs, head: head, links: links, guess: guess, bind: bind, alive: alive, prefix: prefix, kinds: kinds, signals: signals, spread: spread, HANDS: HANDS, bits: bits, esc: esc, has: has, group: group, sigTable: sigTable, PROTO: PROTO, FAMILY: FAMILY
+   ,TAG: TAG, isBench: isBench, lookOf: lookOf, looks: looks, upfName: upfName, pkey: pkey, clean: clean, levels: levels, isBB: isBB, regShown: regShown, expandable: expandable, ends: ends, pairs: pairs, head: head, links: links, guess: guess, bind: bind, alive: alive, prefix: prefix, kinds: kinds, signals: signals, spread: spread, HANDS: HANDS, bits: bits, esc: esc, has: has, group: group, sigTable: sigTable, PROTO: PROTO, FAMILY: FAMILY
   };
 }() );
 if( typeof module!=='undefined' ) {

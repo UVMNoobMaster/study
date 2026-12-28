@@ -1,0 +1,34 @@
+/* ex_sram.lib : SRAM macro of the sample. The macro is invented, and timing and
+   power are left out. rtlsch sees from memory () that it is a macro. */
+library (ex_sram) {
+  delay_model : table_lookup;
+  type (bus_9_0) {
+    base_type : array;
+    data_type : bit;
+    bit_width : 10;
+    bit_from : 9;
+    bit_to : 0;
+  }
+  type (bus_31_0) {
+    base_type : array;
+    data_type : bit;
+    bit_width : 32;
+    bit_from : 31;
+    bit_to : 0;
+  }
+  cell (EX_SRAM_1RW_1024X32) {
+    area : 7104.0;
+    is_macro_cell : true;
+    memory () {
+      type : ram;
+      address_width : 10;
+      word_width : 32;
+    }
+    pin (CLK) { direction : input; clock : true; }
+    pin (CEN) { direction : input; }
+    pin (WEN) { direction : input; }
+    bus (A)   { bus_type : bus_9_0;  direction : input; }
+    bus (D)   { bus_type : bus_31_0; direction : input; }
+    bus (Q)   { bus_type : bus_31_0; direction : output; }
+  }
+}

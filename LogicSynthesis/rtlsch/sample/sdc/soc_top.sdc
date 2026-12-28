@@ -18,7 +18,7 @@ set IO_MIN    0.10
 create_clock -name clk_ref -period $REF_NS [get_ports clk_ref]
 create_clock -name clk_aon -period 30517.6 [get_ports clk_aon]
 create_generated_clock -name clk_per -source [get_ports clk_ref] -divide_by 4 \
-  [get_pins u_clk_rst_gen/div_q_reg[1]/Q]
+  [get_pins {u_clk_rst_gen/div_q_reg[1]/Q}]
 
 set_clock_uncertainty -setup 0.08 [get_clocks clk_ref]
 set_clock_uncertainty -hold  0.03 [all_clocks]
@@ -64,4 +64,4 @@ set_multicycle_path 3 -hold  -start -from [get_clocks clk_ref] -to [get_clocks c
 
 # interrupts of the PHY
 set_max_delay 2.0 -from [get_pins {u_pcie_phy_ip/link_up u_pcie_phy_ip/err}] \
-  -to [get_cells u_cpu_ss/irq_sync_q_reg[*]]
+  -to [get_cells {u_cpu_ss/irq_sync_q_reg[*]}]

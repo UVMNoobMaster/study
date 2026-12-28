@@ -26,6 +26,9 @@
   var timer = 0;
   var ffText = '';
   var umText = '';                      // to look for in the lists of a testbench
+  var folds = {};                       // folded lists about the test that are open
+  var testKey = '';                     // what the conclusions about the test were made of
+  var round = 0;                        // how often UPF and SDC have been read
   var tails = null;                     // short names of the source files
   var insts = [];
   var others = null;                    // further arrangements for the frame
@@ -35,6 +38,14 @@
   var bond = noBond();                  // signals that are being bundled
   var armed = true;                     // the menu may be used
   var kept = {};                        // arrangements of earlier views
+  var bases = {};                       // number -> { T: places in which a figure stays, q: packed,
+                                        //   kin: number of the arrangement from which they come }
+  var made = 0;                         // numbers given so far
+  var most = 60;                        // how many are kept before old ones go
+  var shown = '';                       // kin of the figure on display, '' when it is not fixed
+  var moved = '';                       // what a fixed figure had to give up, a key of SAID
+  var sigText = '';                     // to look for in the list of signals
+  var listed = [];                      // that list, as it is on display
   var DOCS = ['rtl', 'upf', 'sdc'];
   var docs = {};                        // text tabs that have something to show
   var seen = { rtl: false, upf: false, sdc: false };
@@ -61,7 +72,27 @@
     if( !M.at( S.root ) ) {
       S.root = [D.tops[0][0]];
     }
+    if( S.dft ) {
+      tests();
+    }
     return RC.build( M, S );
+  }
+
+  /** What is known about the test of the design. It is only worked out when it
+      is asked for, and again when something has changed that it depends on. */
+  function tests() {
+    var t = RH.stageOf( D, S );
+    var key = [D.tops[0][1], round, t ? t.id : '', JSON.stringify( S.dfh )].join( '|' );
+    if( key!==testKey||!M.T ) {
+      M.T = new RJ.Tests( M, {
+        modes: RJ.modes( D, M.C, function ( n ) { return readSet( 'sdc', n ); } )
+       ,base: D.dft&&D.dft.base||null
+       ,rules: ( D.dft&&D.dft.rules||[] ).filter( function ( r ) { return !r.st||( !!t&&r.st.indexOf( t.id )>=0 ); } )
+       ,hand: S.dfh
+      } );
+      testKey = key;
+    }
+    return M.T;
   }
 
   function redraw( keep, fit ) {
@@ -79,23 +110,35 @@
       // never leave the user without a figure
       S.fit = null;
       S.flow = null;
+      delete S.hold[RC.pkey( S.root )];
       toast( '並べ替えに失敗したため、並びを選ばずに描きました: '+err.message );
       return RL.draw( view, S, 0, null );
     } );
     var known = !!( keep&&old&&old.n[keep] );
 
     aim = null;
+    moved = '';
     if( known ) {
       before = { x: old.n[keep].x*cam.k+cam.x, y: old.n[keep].y*cam.k+cam.y };
       // a framed figure that is seen as a whole stays where it is
       into = into||( S.fit&&V&&S.fit.sig ? whole() : null );
     }
     return job.then( function ( g ) {
+      var base;
+      var same;
+      var calm;
+      var slide;
       clearTimeout( busy );
       if( my!==ticket ) {
         return;
       }
       $( 'busy' ).classList.add( 'off' );
+      // the figure stays as it is, and so does the window
+      base = baseOf( S );
+      same = !!base&&base.kin===shown;
+      calm = !!old&&fit!==true&&V.root===view.root&&( same||( fit==='same'&&still( V, old, view, g ) ) );
+      slide = !!old&&( !calm||!!moved );
+      shown = base ? base.kin : '';
       V = view;
       G = g;
       drawn = my;
@@ -105,7 +148,9 @@
         sel = also.shift()||null;
       }
       paint();
-      if( into ) {
+      if( calm ) {
+        note();
+      } else if( into ) {
         place( into );
       } else if( before&&G.n[keep] ) {
         cam.x = before.x-G.n[keep].x*cam.k;
@@ -114,10 +159,13 @@
       } else if( fit!==false ) {
         fitAll();
       }
-      if( old ) {
+      if( slide ) {
         glide( old, was );
       }
       chrome();
+      if( moved ) {
+        toast( SAID[moved], 6000 );
+      }
     } ).catch( function ( err ) {
       clearTimeout( busy );
       if( err.message==='stale' ) {
@@ -125,6 +173,15 @@
       }
       $( 'busy' ).classList.add( 'off' );
       toast( '配置できませんでした: '+err.message );
+    } );
+  }
+
+  /** Is everything that two figures of the same level show at the same place? */
+  function still( view, g, view2, g2 ) {
+    return view.root===view2.root&&view.order.every( function ( id ) {
+      var a = g.n[id];
+      var b = g2.n[id];
+      return !b||( a.x===b.x&&a.y===b.y&&a.w===b.w );
     } );
   }
 
@@ -253,7 +310,7 @@
       repaint( true );
       return;
     }
-    redraw( null, true );
+    redraw( null, root===S.root.join( '/' ) ? 'same' : true );
     if( root!==S.root.join( '/' ) ) {
       only( null );
     }
@@ -377,10 +434,122 @@
     return a.toString( 36 )+b.toString( 36 );
   }
 
+  // ------------------------------------------ figures that stay as they are
+  var AGAIN = '、図を並べ直しました。「元に戻す」で前の並びに戻せます';
+  // what is said when there was no room for something new in such a figure
+  var SAID = {
+    open: 'ブロックの中に新しく表示するものの場所が無いため'+AGAIN, room: '新しく表示するものを置く場所が無いため'+AGAIN, way: '新しく表示する線の通り道が無いため'+AGAIN
+   ,wider: '新しく表示するものの場所を空けるため、図の一部を少しずらしました。並びはそのままです'
+  };
+
+  /** Keep places under a number, and drop those that no state asks for. kin:
+      that of the places from which they were made */
+  function enter( T, kin ) {
+    var id = 'places#'+( ++made );
+    var text;
+    if( Object.keys( bases ).length>=most ) {
+      text = undo.join( '' )+redo.join( '' )+JSON.stringify( S ? S.hold : {} );
+      Object.keys( bases ).forEach( function ( k ) {
+        if( text.indexOf( '"'+k+'"' )<0 ) {
+          delete bases[k];
+        }
+      } );
+      most = Math.max( 60, 2*Object.keys( bases ).length );
+    }
+    bases[id] = { T: T, q: null, kin: kin||id };
+    return id;
+  }
+
+  /** From now on everything in this figure stays where it is. */
+  function fix( view, g ) {
+    var levels = Object.keys( S.hold );
+    delete S.hold[view.root];
+    if( levels.length>20 ) {
+      delete S.hold[levels[0]];
+    }
+    S.hold[view.root] = enter( RA.places( view, g ) );
+  }
+
+  /** The places for the level on display, null when it is to be arranged. */
+  function baseOf( s ) {
+    var id = s.auto ? '' : s.hold[RC.pkey( s.root )];
+    return id&&has( bases, id ) ? bases[id] : null;
+  }
+
+  /** The state for a file: with the places themselves instead of their numbers */
+  function stored() {
+    var hold = {};
+    Object.keys( S.hold ).forEach( function ( k ) {
+      var b = bases[S.hold[k]];
+      if( b ) {
+        b.q = b.q||RA.pack( b.T );
+        hold[k] = b.q;
+      }
+    } );
+    return Object.assign( {}, S, { hold: hold } );
+  }
+
+  /** Arrange the figure again after every change, or leave everything where it
+      is while signals come and go. */
+  function setAuto( on ) {
+    var ready = drawn===ticket;
+    if( on===S.auto ) {
+      return;
+    }
+    commit( function ( s ) {
+      s.auto = on;
+      s.hold = {};
+      if( !on&&ready ) {
+        fix( V, G );
+      }
+    }, whole() ? null : V.root, on ? 'same' : ( ready ? false : undefined ) ).then( function () {
+      toast( on ? '自動再配置を ON にしました。表示を変えるたびに、見えているものに合わせて並べ直します' : '今の並びを固定しました。信号の表示を切り替えても、並びは変わりません', 5000 );
+    } );
+  }
+
+  /** The arrangement for a view. In a fixed figure only what is new gets a
+      place. Room for it is made with the figure as it is, if this can be done,
+      else the figure is arranged after all. */
   function arrange( view, my ) {
+    var base = baseOf( S );
+    if( !base ) {
+      return anew( view, my ).then( function ( g ) {
+        if( !S.auto ) {
+          fix( view, g );
+        }
+        return g;
+      } );
+    }
+    return pump( RA.hold( view, S, base.T, function () { return RL.draw( view, S, ratioOf( S ), null ); } ), my ).then( function ( r ) {
+      if( r.wider ) {
+        // undo leads back to the figure as it was before
+        S.hold[view.root] = enter( r.T, base.kin );
+        moved = 'wider';
+      } else if( r.G ) {
+        base.q = r.T===base.T ? base.q : null;
+        base.T = r.T;
+      }
+      if( r.G ) {
+        return r.G;
+      }
+      return anew( view, my ).then( function ( g ) {
+        fix( view, g );
+        moved = r.why;
+        return g;
+      } );
+    } );
+  }
+
+  /** What an arrangement has been made for */
+  function sigOf( view ) {
+    return outline( view )+'|'+S.lay.gap+S.strict;
+  }
+
+  /** The arrangement for everything in a view. */
+  function anew( view, my ) {
     var f = seat( S );
     var ratio = ratioOf( S );
-    var sig = outline( view )+'|'+S.lay.gap+S.strict;
+    var sig = sigOf( view );
     var key = print( view )+'|'+ratio+'|'+S.lay.gap+S.strict;
     if( f.map&&f.sig===sig ) {
       return Promise.resolve( RL.draw( view, S, ratio, f.map ) );
@@ -431,6 +600,7 @@
     aim = spot||null;
     return commit( function ( s ) {
       s.fit = { id: id, t: title, w: w, h: h, seed: seed, alt: 0, map: map, sig: '' };
+      loose( s );
     }, null, !spot ).then( function () {
       var now;
       var big;
@@ -460,10 +630,16 @@
     return reframe( id, f.t, f.w, f.h );
   }
 
+  /** The figure on display is to be arranged again, although it is fixed. */
+  function loose( s ) {
+    delete s.hold[RC.pkey( s.root )];
+  }
+
   /** Are there further arrangements for the present view and frame? */
   function choices() {
-    var fits = others&&others.sig===seat( S ).sig&&Math.abs( others.ratio-ratioOf( S ) )<1e-6;
-    return fits&&others.list.length>1;
+    var fits = !!others&&others.sig===seat( S ).sig&&Math.abs( others.ratio-ratioOf( S ) )<1e-6;
+    // a fixed figure can show less than it was arranged for
+    return fits&&others.sig===sigOf( V )&&others.list.length>1;
   }
 
   /** Another good arrangement for the same view and frame. */
@@ -477,6 +653,7 @@
         q.seed += 1;
         q.map = null;
         q.sig = '';
+        loose( s );
       }, null, true );
       return;
     }
@@ -485,6 +662,7 @@
       var q = seat( s );
       q.alt = k;
       q.map = others.list[k];
+      loose( s );
     }, null, true );
   }
 
@@ -504,7 +682,7 @@
       return '<button data-fr="'+c.id+'" class="'+( f&&f.id===c.id ? 'cur' : '' )+'"><i style="width:'+Math.round( w*k )+'px;height:'+Math.round( h*k )+'px"></i>'+c.t+'</button>';
     }
     box.innerHTML = '<h3>枠に合わせて再配置</h3>'
-     +'<p>線がなるべくまっすぐになるように並べ直し、図全体を枠に収めます。ブロック、ポート、線、文字は 1 つも隠しません。</p>'
+     +'<p>線がなるべくまっすぐになるように並べ直し、図全体を枠に収めます。ブロック、ポート、線、文字は 1 つも隠しません。'+( S.auto ? '' : '自動再配置は OFF のままで、並べ直した図を固定します。' )+'</p>'
      +'<div class="chips">'+FRAMES.map( chip ).join( '' )+'</div>'
      +'<div class="own"><label>幅 <input id="fw" type="number" min="1" step="any" value="'+( free ? f.w : 21 )+'"></label><span>:</span><label>高さ <input id="fh" type="number" min="1" step="any" value="'+( free ? f.h : 9 )+'"></label><button data-fr="free" class="'+( free ? 'cur' : '' )+'">再配置</button></div>'
      +'<div class="own"><button data-fr="draw">画面上で範囲を描いて指定</button></div>'
@@ -592,6 +770,7 @@
       commit( function ( s ) {
         s.flow = { seed: 1, alt: 0, map: s.fit.map, sig: '' };
         s.fit = null;
+        loose( s );
       }, null, true );
     } else {
       preset( what );
@@ -1029,8 +1208,12 @@
   /** The same figure with the colours of the state. calm: a coloured signal
       is shown in its colour, not as a selection */
   function repaint( calm ) {
+    var base = baseOf( S );
     V = viewOf();
     RC.texts( V, S );
+    if( base ) {
+      RA.fit( V, G, base.T );
+    }
     if( sel&&calm ) {
       sel.calm = true;
     }
@@ -1289,13 +1472,25 @@
         }
       } );
     } );
+    // what the test uses
+    RJ.GROUPS.forEach( function ( g ) {
+      var ports = Object.keys( V.ports ).map( function ( p ) { return V.ports[p]; } );
+      var nodes = V.order.map( function ( id ) { return V.nodes[id]; } );
+      var used = S.dft&&V.edges.concat( nodes, ports ).some( function ( x ) { return !!x.test&&x.test.g===g; } );
+      if( used ) {
+        add( RJ.colourOf( S, g ), 'テスト: '+RJ.GROUP[g].n, true );
+      }
+    } );
+    if( V.left ) {
+      out.push( '<span>テストに関係しないブロック '+V.left+' 個は省略</span>' );
+    }
     if( V.edges.some( function ( e ) { return e.cut; } ) ) {
       out.push( '<b class="cut"></b>タイミングを確認しない線' );
     }
     if( V.pw ) {
       out.push( '<b class="dead"></b>電源 OFF' );
     }
-    $( 'leg' ).innerHTML = out.join( '' )+'<span>ポートの矢印は信号の向き</span>';
+    $( 'leg' ).innerHTML = ( S.auto ? '' : '<span class="fx">並びを固定中</span>' )+out.join( '' )+'<span>ポートの矢印は信号の向き</span>';
   }
 
   // ------------------------------------------- wires or names, clock and reset
@@ -1315,10 +1510,25 @@
     commit( function ( s ) { s[k] = s[k]==='line' ? 'label' : 'line'; }, whole() ? null : V.root );
   }
 
+  /** Put signals into the figure, or take them out of it. */
+  function showSignals( list, on ) {
+    var gone = !on&&!!sel&&sel.t==='e';
+    if( gone ) {
+      only( null );
+    }
+    commit( function ( s ) { RI.change( s, list, on ); }, whole() ? null : V.root );
+  }
+
+  /** Signals at a port whose wires are not in the figure */
+  function hiddenAt( pid ) {
+    return RI.list( M, S, V ).filter( function ( q ) { return !q.on&&!q.said&&has( q.p, pid ); } );
+  }
+
   // -------------------------------------------------------------- selection
   /** Is the selected thing still part of the figure? */
   function there( hit ) {
-    if( hit.t==='s'||hit.t==='w' ) {
+    // what was chosen in a tab or in a text
+    if( 'swj'.indexOf( hit.t )>=0 ) {
       return true;
     }
     return hit.t==='n' ? !!V.nodes[hit.id] : ( hit.t==='p' ? !!V.ports[hit.id] : !!edgeOf( hit ) );
@@ -1398,7 +1608,7 @@
       frames();
       return;
     }
-    if( sel.t==='s'||sel.t==='w' ) {
+    if( 'swj'.indexOf( sel.t )>=0 ) {
       e = targets();
       if( RK.count( e ) ) {
         put( e.e, e.p, e.n );
@@ -1618,7 +1828,7 @@
 
   /** What the reader makes of a set of files of the flow. */
   function readSet( k, n ) {
-    var key = k+'|'+n+'|'+D.tops[0][1];
+    var key = k+'|'+n+'|'+D.tops[0][1]+'|'+( M.twin ? M.twin.D.tops[0][1] : '' );
     if( n<0 ) {
       return null;
     }
@@ -1652,7 +1862,9 @@
         return null;
       }
     }
+    round += 1;
     M.role = RH.roles( D );
+    M.twin = RH.twin( D, S, M );
     M.U = read( 'upf', RU.Power );
     M.C = read( 'sdc', RS.Times );
     docs = {};
@@ -1752,9 +1964,16 @@
   function targets() {
     if( sel.view!==V ) {
       sel.view = V;
-      sel.on = sel.t==='s' ? RK.onto( V, M, S, sel.src, sel.ids ) : RM.word( V, M, S, sel.f, sel.l, sel.w, sel.near )||RK.word( V, M, sel.f, sel.l, sel.w, sel.near, insts );
+      sel.on = sel.t==='s' ? RK.onto( V, M, S, sel.src, sel.ids ) : ( sel.t==='j' ? placed( sel.list ) : RM.word( V, M, S, sel.f, sel.l, sel.w, sel.near )||RK.word( V, M, sel.f, sel.l, sel.w, sel.near, insts ) );
     }
     return sel.on;
+  }
+
+  /** Blocks and signals in the figure, by their paths */
+  function placed( list ) {
+    var out = RK.none();
+    list.forEach( function ( o ) { RK.locate( V, M, o, out ); } );
+    return out;
   }
 
   /** Statements for the selection: { strong: [ids], weak: [ids] } */
@@ -1772,7 +1991,7 @@
       if( sel.t==='s' ) {
         out = sel.src===k ? { strong: sel.ids, weak: [] } : { strong: [], weak: RK.about( V, M, S, k, targets() ) };
       } else {
-        out = sel.t==='w' ? { strong: RK.about( V, M, S, k, targets() ), weak: [] } : RK.from( V, M, S, k, sel );
+        out = sel.t==='w'||sel.t==='j' ? { strong: RK.about( V, M, S, k, targets() ), weak: [] } : RK.from( V, M, S, k, sel );
       }
       sel.fact[k] = out;
     }
@@ -1785,6 +2004,9 @@
       if( sel.t==='w' ) {
         return [{ f: sel.f, a: sel.l, b: sel.l, s: true }];
       }
+      if( sel.t==='j' ) {
+        return sel.list.slice( 0, 50 ).map( lineOf ).filter( Boolean );
+      }
       return sel.t==='s' ? RK.codeOf( M, sel.src, sel.ids ) : RK.code( V, M, sel ).concat( D.uvm ? RM.code( D, S, V, sel ) : [] );
     }
     r = facts( k );
@@ -1795,6 +2017,21 @@
       };
     }
     return r.strong.map( at( true ) ).concat( r.weak.map( at( false ) ) );
+  }
+
+  /** Where the RTL declares a signal or puts a block */
+  function lineOf( o ) {
+    var at = M.at( o.p );
+    var mod = at ? M.mod( at.mid ) : null;
+    var here = null;
+    var inst = !!mod&&o.t==='inst'&&!!at.inst;
+    var net = !!mod&&!!mod.loc&&has( mod.sig, o.n );
+    if( inst ) {
+      here = [at.inst.loc[0], at.inst.loc[1]];
+    } else if( net ) {
+      here = [mod.loc[0], mod.sig[o.n][2]];
+    }
+    return here ? { f: here[0], a: here[1], b: here[1], s: true } : null;
   }
 
   /** Mark the lines that belong to the selection in the open texts.
@@ -2023,7 +2260,85 @@
     commit( function ( s ) { s[k] = on; }, whole() ? null : V.root );
   }
 
-  /** An option of the bar for UPF and SDC. */
+  /** Show the circuits and signals of the test in the figure, or stop it. */
+  function showTests( on ) {
+    var turn = on&&!small()&&!hidden( 'side' )&&tab!=='info';
+    var gone = !on&&!!sel&&sel.t==='j';
+    if( turn ) {
+      tab = 'dft';
+    }
+    if( gone ) {
+      only( null );
+    }
+    commit( function ( s ) { s.dft = on; }, whole() ? null : V.root ).then( function () {
+      if( on ) {
+        toast( RJ.summary( M.T ) );
+      }
+    } );
+  }
+
+  /** Highlight things of the test, and open the levels in which they lie when
+      nothing of them is in the figure. */
+  function showThings( text ) {
+    var list = RJ.things( tests(), text );
+    var t;
+    bond = noBond();
+    only( { t: 'j', list: list, key: text } );
+    t = targets();
+    if( t.far.length&&t.far.length===list.length ) {
+      unfold();
+      return;
+    }
+    mark();
+    side();
+    trail( 'first' );
+    seek();
+  }
+
+  /** Decide that something belongs to the test, or that it does not. */
+  function judge( way, d ) {
+    only( null );
+    commit( function ( s ) {
+      function other( q ) {
+        return !( q.n===d.n&&q.p===d.p&&q.m===d.m );
+      }
+      s.dfh = { add: s.dfh.add.filter( other ), no: s.dfh.no.filter( other ) };
+      s.dfh[way].push( way==='no' ? { p: d.p, m: d.m, n: d.n } : d );
+    }, whole() ? null : V.root ).then( function () {
+      toast( ( d.n||( d.m||d.p.split( '/' ).pop() ) )+( way==='no' ? ' は、テスト用として扱いません' : ' を、テスト用として扱います' ) );
+    } );
+  }
+
+  /** Buttons about the test, in the tab and in the details */
+  function testClick( b ) {
+    var d = b.dataset;
+    var q;
+    if( has( d, 'tj' ) ) {
+      showThings( d.tj );
+    } else if( has( d, 'tn' ) ) {
+      judge( 'no', RJ.verdict( tests(), d.tn ) );
+    } else if( has( d, 'ty' ) ) {
+      judge( 'add', RJ.verdict( tests(), d.ty ) );
+    } else if( has( d, 'th' ) ) {
+      q = RJ.at( tests(), V, sel, sel.t==='e' ? edgeOf( sel ) : null );
+      judge( d.th, { p: M.T.list[q.i].key, n: q.net||'' } );
+    } else if( has( d, 'tu' ) ) {
+      q = d.tu.split( ':' );
+      commit( function ( s ) { s.dfh[q[0]].splice( Number( q[1] ), 1 ); }, whole() ? null : V.root );
+    } else if( has( d, 'to' ) ) {
+      folds[d.to] = !folds[d.to];
+      side();
+    } else if( has( d, 'tr' ) ) {
+      showTests( !S.dft );
+    } else if( has( d, 'ts' ) ) {
+      save( V.nodes[V.root].mod+'_test.md', RJ.report( tests(), D.tops[0][0] ), 'text/markdown', '' );
+    } else {
+      return false;
+    }
+    return true;
+  }
+
+  /** An option of the bar for UPF, SDC and the test. */
   function setOption( d, el ) {
     var v;
     if( d.op==='test' ) {
@@ -2046,9 +2361,13 @@
           s.upc = el.checked ? 'line' : 'label';
         } else if( ['gnd', 'tlm', 'vif', 'han', 'bound', 'syn', 'var'].indexOf( d.op )>=0 ) {
           s[d.op] = el.checked;
-        } else if( d.op==='sdk' ) {
-          s.sdk = Object.assign( {}, s.sdk );
-          s.sdk[d.v] = el.checked;
+        } else if( d.op==='sdk'||d.op==='dfk' ) {
+          s[d.op] = Object.assign( {}, s[d.op] );
+          s[d.op][d.v] = el.checked;
+        } else if( d.op==='dfs' ) {
+          s.dfs = d.v;
+        } else if( d.op==='dfl'||d.op==='dfc' ) {
+          s[d.op] = el.checked;
         }
       }, whole() ? null : V.root );
     }
@@ -2085,13 +2404,14 @@
 
   /** Open a file of the flow, in the present stage if that one reads it. */
   function openFile( text ) {
+    var line = text.split( ':' )[2]||1;
     var k = text.split( ':' )[0];
     var at = RH.readerOf( D, S, k, Number( text.split( ':' )[1] ) );
     var t = RH.stageOf( D, S );
     var m = RH.modeOf( D, S );
     var here = !!t&&!!at&&at[0]===t.id&&at[1]===m.id;
     function open() {
-      linkClick( { dataset: { ln: k+':'+at[2]+':1' } } );
+      linkClick( { dataset: { ln: k+':'+at[2]+':'+line } } );
     }
     if( at&&here ) {
       open();
@@ -2183,7 +2503,7 @@
   /** The bar below the tool bar. A list that is in use keeps the focus. */
   function options() {
     var box = $( 'opts' );
-    var html = RM.bar( D, S )+RH.bar( D, S )+RP.bar( M, S );
+    var html = RM.bar( D, S )+RH.bar( D, S )+RP.bar( M, S )+RJ.bar( S );
     var a = document.activeElement;
     var at = a&&box.contains( a ) ? '[data-op="'+a.dataset.op+'"]'+( a.dataset.m ? '[data-m="'+a.dataset.m+'"]' : '' )+( a.dataset.v ? '[data-v="'+a.dataset.v+'"]' : '' ) : '';
     var el;
@@ -2191,6 +2511,7 @@
     $( 'bSdc' ).setAttribute( 'aria-pressed', String( !!( S.sdc&&M.C ) ) );
     $( 'bUpf' ).classList.toggle( 'none', !M.U );
     $( 'bSdc' ).classList.toggle( 'none', !M.C );
+    $( 'bDft' ).setAttribute( 'aria-pressed', String( !!S.dft ) );
     $( 'bUpf' ).title = M.U ? '電源ドメイン、アイソレーション、リテンション、電源の供給を図に示す' : gone( 'upf' );
     $( 'bSdc' ).title = M.C ? 'クロック、入出力遅延、タイミング例外を図に示す' : gone( 'sdc' );
     if( box.innerHTML_!==html ) {
@@ -2317,6 +2638,26 @@
       }
       line();
     }
+    // while the figure shows the test: what belongs to it
+    function testItems() {
+      var q = RJ.at( tests(), V, hit, hit.t==='e' ? edgeOf( hit ) : null );
+      // what lies in a circuit of the test is decided with it
+      var within = !!q&&!!q.up&&!q.up.thru&&!q.b;
+      var known = !!q&&( !!q.b||!!q.s||!!q.m );
+      function go( way ) {
+        return function () { judge( way, { p: M.T.list[q.i].key, n: q.net||'' } ); };
+      }
+      if( !q||within ) {
+        return;
+      }
+      if( !q.b&&!q.s ) {
+        add( q.t==='box' ? 'テスト回路にする' : 'テスト用の信号にする', go( 'add' ) );
+      }
+      if( known ) {
+        add( q.t==='box' ? 'テスト回路から外す' : 'テスト用から外す', go( 'no' ) );
+      }
+      line();
+    }
     closeMenu();
     if( !hit ) {
       return;
@@ -2412,6 +2753,9 @@
       colours();
       sizes();
       signalItems( p.man, p.word, 'line' );
+      hiddenAt( hit.id ).slice( 0, 6 ).forEach( function ( q ) {
+        add( '線 '+q.name+' を表示', function () { showSignals( [q], true ); } );
+      } );
       add( S.hName[k] ? 'ポート名を表示' : 'ポート名を隠す', function () { commit( toggle( 'hName', k ), n.id ); } );
       add( S.hWidth[k] ? ( p.kind==='bus' ? '種別を表示' : 'ビット幅を表示' ) : ( p.kind==='bus' ? '種別を隠す' : 'ビット幅を隠す' ), function () { commit( toggle( 'hWidth', k ), n.id ); } );
       if( p.members&&!p.man ) {
@@ -2449,6 +2793,9 @@
     }
     if( items.length&&items[items.length-1] ) {
       line();
+    }
+    if( S.dft ) {
+      testItems();
     }
     DOCS.forEach( function ( q ) {
       if( docs[q]&&linesFor( q ).length ) {
@@ -2553,6 +2900,9 @@
     if( sel.t==='s' ) {
       return '<h3>'+NAME[sel.src]+' の記述</h3>'+RP.chosen( M, sel.src, sel.ids )+farText()+( seen[sel.src] ? '' : '<div class="btns"><button data-doc="'+sel.src+'">記述を表示</button></div>' );
     }
+    if( sel.t==='j' ) {
+      return thingsBox()+farText()+stated();
+    }
     if( sel.t==='w' ) {
       return '<h3>RTL の記述</h3><p>'+where( [sel.f, sel.l] )+'</p><p>'+esc( targets().say||'' )+'</p>'+farText()+stated();
     }
@@ -2635,9 +2985,18 @@
     } ) )+'<h3>信号 ('+Object.keys( e.nets ).length+')</h3>'+table( ['名前', 'ビット'], Object.keys( e.nets ).map( function ( q ) { return [q, RC.bits( e.nets[q] )]; } ) )+signalBox()+stated();
   }
 
-  /** What UPF and SDC say about the selection. */
+  /** Things of the test that were chosen in their list */
+  function thingsBox() {
+    var one = sel.list[0];
+    var names = sel.list.map( function ( o ) { return o.p.slice( 1 ).concat( o.n ? [o.n] : [] ).join( '/' ); } );
+    var q = { t: one.t==='inst' ? 'box' : 'sig', i: one.x.i, net: one.n, b: one.x, s: one.x.why&&one.x.names ? one.x : null, m: one.x.names||one.t==='inst'&&!one.x.t ? null : one.x };
+    return '<h3>'+esc( names[0]||one.p[0] )+( names.length>1 ? ' ほか '+( names.length-1 )+' か所' : '' )+'</h3>'+( q.m&&!q.s ? '' : RJ.brief( tests(), S, q ).replace( /<div class="btns">.*$/, '' ) );
+  }
+
+  /** What UPF and SDC say about the selection, and what it does in the test */
   function stated() {
-    return ['upf', 'sdc'].map( function ( k ) {
+    var test = S.dft&&/^[npe]$/.test( sel.t ) ? RJ.brief( tests(), S, RJ.at( tests(), V, sel, sel.t==='e' ? edgeOf( sel ) : null ) ) : '';
+    return test+['upf', 'sdc'].map( function ( k ) {
       var r = facts( k );
       var ids = r.strong.concat( r.weak );
       return ids.length ? '<h3>'+NAME[k]+' の記述 ('+ids.length+')</h3>'+RP.list( M, k, ids, 6 ) : '';
@@ -2699,10 +3058,27 @@
     return h;
   }
 
+  /** All signals with a check box each */
+  function signalPane() {
+    var all = RI.list( M, S, V );
+    listed = RI.find( all, sigText, match );
+    return chk( 'auto', '表示を変えるたびに自動で再配置' )
+      +'<p class="note">'+( S.auto ? '外すと今の並びを固定し、信号を出し入れしても並びが変わらなくなります。' : '今の並びを固定しています。信号を出し入れしても、並びは変わりません。新しい線の通り道が無いときだけ、その場所の隙間を広げます。' )+'</p>'
+      +'<h3>信号の線</h3>'+wayOf( 'clk', 'クロック' )+wayOf( 'rst', 'リセット' )
+      +'<div class="f"><input type="text" id="sgt" placeholder="絞り込み (例: *valid*, rx_?)" value="'+esc( sigText )+'" aria-label="信号の絞り込み" style="flex:1;min-width:0"></div>'
+      +RI.pane( listed, all.length, sigText )
+      +'<p class="note">いま開いているモジュールの信号です。指定は同じモジュールの全インスタンスに効きます。</p>';
+  }
+
+  /** How clocks or resets are drawn */
+  function wayOf( k, label ) {
+    return opt( k, label, [['line', '線'], ['label', '名前だけ'], ['hide', '隠す']] );
+  }
+
   function viewPane() {
     var h = '<h3>まとめ方</h3>'+chk( 'bundle', 'AMBA などを信号名から自動でまとめる' )+chk( 'comb', '組合せ論理を個別に表示' )+chk( 'cloud', '隠した FF / 論理を記号で残す' )+( RM.hasBound( D ) ? chk( 'bound', 'bind したモジュール (SVA など)' ) : '' );
     h += '<h3>文字</h3>'+chk( 'name', 'ポート名' )+chk( 'width', 'ビット幅 / IF 種別' )+chk( 'net', '信号名' )+chk( 'nc', '未接続ポート' );
-    h += '<h3>配線</h3>'+opt( 'clk', 'クロック', [['line', '線'], ['label', '名前だけ'], ['hide', '隠す']] )+opt( 'rst', 'リセット', [['line', '線'], ['label', '名前だけ'], ['hide', '隠す']] )+opt( 'fan', '分岐の多い信号', [[0, 'すべて線'], [4, '4 以上は名前だけ'], [8, '8 以上は名前だけ'], [16, '16 以上は名前だけ']] )+opt( 'strict', 'ポートの左右', [['', '線がまっすぐになる側'], ['io', '入力は左、出力は右']] )+opt( 'gap', '間隔', [[0, '狭い'], [1, '標準'], [2, '広い']] );
+    h += '<h3>配線</h3>'+wayOf( 'clk', 'クロック' )+wayOf( 'rst', 'リセット' )+opt( 'fan', '分岐の多い信号', [[0, 'すべて線'], [4, '4 以上は名前だけ'], [8, '8 以上は名前だけ'], [16, '16 以上は名前だけ']] )+opt( 'strict', 'ポートの左右', [['', '線がまっすぐになる側'], ['io', '入力は左、出力は右']] )+opt( 'gap', '間隔', [[0, '狭い'], [1, '標準'], [2, '広い']] );
     h += '<h3>個別指定</h3>';
     [['ex', '表示階層数'], ['bbI', 'blackbox (インスタンス)'], ['bbM', 'blackbox (モジュール)'], ['unb', 'まとめ解除'], ['hName', 'ポート名を隠す'], ['hWidth', 'ビット幅を隠す'], ['hNet', '信号名を隠す'], ['hNetW', '信号の幅を隠す'], ['hEdge', '線を隠す'], ['wire', '信号の表示']].forEach( function ( t ) {
       Object.keys( S[t[0]] ).forEach( function ( k ) {
@@ -2772,26 +3148,37 @@
   }
 
   function side() {
-    var tabs = [['info', '詳細'], ['uvm', 'UVM'], ['flow', '段階'], ['upf', '電源'], ['sdc', '制約'], ['grp', 'まとめ'], ['col', '見た目'], ['ff', 'FF'], ['view', '表示'], ['data', '設計']].filter( function ( t ) {
+    var tabs = [['info', '詳細'], ['uvm', 'UVM'], ['flow', '段階'], ['upf', '電源'], ['sdc', '制約'], ['dft', 'DFT'], ['grp', 'まとめ'], ['col', '見た目'], ['sig', '信号'], ['ff', 'FF'], ['view', '表示'], ['data', '設計']].filter( function ( t ) {
       return ( t[0]!=='upf'||M.U )&&( t[0]!=='sdc'||M.C )&&( t[0]!=='uvm'||D.uvm )&&( t[0]!=='flow'||D.flow );
     } );
     var top = $( 'pane' ).scrollTop;
     var same = $( 'pane' ).dataset.t===tab;
+    var at = $( 'pane' ).contains( document.activeElement ) ? document.activeElement.dataset : {};
+    var box;
     if( !tabs.some( function ( t ) { return t[0]===tab; } ) ) {
       tab = 'info';
     }
     $( 'tabs' ).innerHTML = tabs.map( function ( t ) { return '<button role="tab" data-t="'+t[0]+'" class="'+( t[0]===tab ? 'sel' : '' )+'" aria-selected="'+( t[0]===tab )+'">'+t[1]+( t[0]==='uvm' ? badge() : ( t[0]==='flow' ? mark2() : '' ) )+'</button>'; } ).join( '' );
+    $( 'tabs' ).classList.toggle( 'many', tabs.length>9 );
     // on a phone these two leave the upper half of the figure visible
-    $( 'side' ).classList.toggle( 'sheet', tab==='grp'||tab==='col'||tab==='upf'||tab==='sdc'||tab==='uvm'||tab==='flow' );
-    $( 'pane' ).innerHTML = { info: infoPane, uvm: function () { return RM.pane( D, S, umText, spotOf ); }, flow: function () { return RH.pane( D, S, readSet ); }, grp: bondPane, col: colourPane, ff: ffPane, view: viewPane, data: dataPane, upf: function () { return RP.power( M, S ); }, sdc: function () { return RP.timing( M, S ); } }[tab]();
+    $( 'side' ).classList.toggle( 'sheet', tab==='grp'||tab==='col'||tab==='sig'||tab==='upf'||tab==='sdc'||tab==='dft'||tab==='uvm'||tab==='flow' );
+    $( 'pane' ).innerHTML = { info: infoPane, uvm: function () { return RM.pane( D, S, umText, spotOf ); }, flow: function () { return RH.pane( D, S, readSet ); }, grp: bondPane, col: colourPane, sig: signalPane, ff: ffPane, view: viewPane, data: dataPane, upf: function () { return RP.power( M, S ); }, sdc: function () { return RP.timing( M, S ); }, dft: function () { return RJ.pane( tests(), S, folds ); } }[tab]();
     if( sel&&sel.t==='s' ) {
       $( 'pane' ).querySelectorAll( '[data-st]' ).forEach( function ( b ) { b.classList.toggle( 'cur', b.dataset.st===sel.src+':'+sel.ids.join( ',' ) ); } );
+    }
+    if( sel&&sel.t==='j' ) {
+      $( 'pane' ).querySelectorAll( '[data-tj]' ).forEach( function ( b ) { b.closest( '.li' ).classList.toggle( 'cur', b.dataset.tj===sel.key ); } );
     }
     $( 'pane' ).dataset.t = tab;
     if( tab==='ff' ) {
       $( 'pane' ).querySelector( '[data-k=reg]' ).value = S.reg;
     }
     $( 'pane' ).scrollTop = same ? top : 0;
+    // one check box after the other can be used from the keyboard
+    box = same ? Array.prototype.filter.call( $( 'pane' ).querySelectorAll( 'input[type=checkbox]' ), function ( el ) { return at.sw ? el.dataset.sw===at.sw : !!at.r&&el.dataset.r===at.r; } )[0] : null;
+    if( box ) {
+      box.focus( { preventScroll: true } );
+    }
     note();
   }
 
@@ -2802,10 +3189,11 @@
       var r = S.syn ? RH.role( D, S, path, mid ) : null;
       var dot = r ? r.k : ( mod.u&&mod.u.k!=='root' ? ( mod.u.k==='iface' ? 'iface' : mod.u.o ) : '' );
       var key = path.join( '/' );
+      var test = S.dft&&M.T ? M.T.box[key] : null;
       var kids = mod.insts;
       var open = has( openT, key ) ? openT[key] : path.length<2;
       var cur = key===S.root.join( '/' ) ? ' cur' : '';
-      return '<li><div class="row"><button class="tw" data-o="'+esc( key )+'" aria-label="開閉">'+( kids.length ? ( open ? '▾' : '▸' ) : '' )+'</button><button class="nm'+cur+'" data-g="'+esc( key )+'" title="最上位として表示">'+( dot ? '<b class="dot" style="background:'+RD.GROUND[dot][0]+'"></b>' : '' )+esc( inst )+' <i>'+esc( mod.name===inst ? '' : mod.name )+'</i></button></div>'
+      return '<li><div class="row"><button class="tw" data-o="'+esc( key )+'" aria-label="開閉">'+( kids.length ? ( open ? '▾' : '▸' ) : '' )+'</button><button class="nm'+cur+'" data-g="'+esc( key )+'" title="最上位として表示">'+( dot ? '<b class="dot" style="background:'+RD.GROUND[dot][0]+'"></b>' : '' )+( test&&S.dfk[test.g] ? '<b class="dot" style="background:'+RJ.colourOf( S, test.g )+'"></b>' : '' )+esc( RC.clean( inst ) )+' <i>'+esc( mod.name===inst ? '' : mod.name )+'</i></button></div>'
        +( open&&kids.length ? '<ul>'+kids.map( function ( i ) { return row( path.concat( [i.n] ), i.m, i.n ); } ).join( '' )+'</ul>' : '' )+'</li>';
     }
     $( 'tree' ).innerHTML = '<ul>'+D.tops.map( function ( t ) { return row( [t[0]], t[1], t[0] ); } ).join( '' )+'</ul>';
@@ -2818,6 +3206,9 @@
     $( 'bRedo' ).disabled = !redo.length;
     $( 'bClk' ).setAttribute( 'aria-pressed', String( S.clk==='line' ) );
     $( 'bRst' ).setAttribute( 'aria-pressed', String( S.rst==='line' ) );
+    $( 'bAuto' ).setAttribute( 'aria-pressed', String( !!S.auto ) );
+    $( 'bAuto' ).lastElementChild.textContent = S.auto ? 'ON' : 'OFF';
+    $( 'bAuto' ).setAttribute( 'aria-label', '自動再配置 '+( S.auto ? 'ON' : 'OFF' ) );
     options();
     legend();
     $( 'crumb' ).innerHTML = S.root.map( function ( n, i ) { return '<button data-c="'+i+'">'+esc( n )+'</button>'; } ).join( ' / ' );
@@ -3037,14 +3428,24 @@
   }
 
   /** A saved view. Arrangements of older versions are only a start, because
-      they were chosen before the wires were made straight. */
-  function revive( saved ) {
+      they were chosen before the wires were made straight. sig: mark of the
+      design at that time */
+  function revive( saved, sig ) {
     // a copy, because the state changes while the original may be asked again
     var s = Object.assign( RC.defaults( D ), JSON.parse( JSON.stringify( saved ) ) );
     if( s.fit&&!has( saved, 'flow' ) ) {
       s.fit.sig = '';
     }
     s.look = Object.assign( { n: {}, m: {}, s: {} }, s.look );
+    s.auto = s.auto!==false;
+    s.hold = {};
+    Object.keys( s.auto ? {} : saved.hold||{} ).forEach( function ( k ) {
+      // blocks that a changed design does not have any more leave their places
+      var T = RA.unpack( saved.hold[k]||{}, function ( id ) { return ( !!sig&&sig===D.meta.sig )||/[#|~]/.test( id )||!!M.at( id.split( '/' ) ); } );
+      if( T ) {
+        s.hold[k] = enter( T );
+      }
+    } );
     return s;
   }
 
@@ -3067,12 +3468,17 @@
       takeLate( rec );
     }
     M = new RC.Model( D );
-    RM.apply( D, rec ? rec.state : D.view||{} );
-    S = rec ? revive( rec.state ) : first();
-    shelf = {};
-    readAs = RH.apply( D, S );
+    testKey = '';
+    folds = {};
     undo = [];
     redo = [];
+    bases = {};
+    shown = '';
+    S = null;
+    RM.apply( D, rec ? rec.state : D.view||{} );
+    S = rec ? revive( rec.state, rec.sig ) : first();
+    shelf = {};
+    readAs = RH.apply( D, S );
     only( null );
     spot = null;
     G = null;
@@ -3113,7 +3519,7 @@
       }
     } );
     return {
-      small: small(), side: !hidden( 'side' ), tree: !hidden( 'tree' ), tab: tab, seen: seen, front: front, pile: pile, size: size, open: openT, ff: ffText, um: umText, docs: at
+      small: small(), side: !hidden( 'side' ), tree: !hidden( 'tree' ), tab: tab, seen: seen, front: front, pile: pile, size: size, open: openT, ff: ffText, sg: sigText, um: umText, docs: at
      ,cam: { x: cam.x, y: cam.y, k: cam.k, w: r.w, h: r.h, all: !!( G&&whole() ) }
      ,sel: sel&&( sel.t==='n'||sel.t==='p'||sel.t==='e' ) ? { t: sel.t, id: sel.id } : null
     };
@@ -3132,7 +3538,7 @@
       return;
     }
     was = keep.bad;
-    keep.put( RV.record( D, S, desk() ), Date.now() );
+    keep.put( RV.record( D, stored(), desk() ), Date.now() );
     if( keep.bad==='full'&&!was ) {
       toast( 'ブラウザの保存場所がいっぱいのため、状態を保存できません。「状態」からファイルに保存できます', 6000 );
     }
@@ -3148,6 +3554,7 @@
     }
     openT = Object.assign( {}, ui.open );
     ffText = ui.ff||'';
+    sigText = ui.sg||'';
     umText = ui.um||'';
     tab = ui.tab||'info';
     if( !!ui.small!==small() ) {
@@ -3228,7 +3635,7 @@
       readAs = '?';
     }
     settle( rec.ui );
-    commit( function () { S = revive( rec.state ); } ).then( function () {
+    commit( function () { S = revive( rec.state, rec.sig ); } ).then( function () {
       look( rec.ui );
       toast( ( name ? '「'+name+'」' : '保存した状態' )+'を開きました' );
     } );
@@ -3264,7 +3671,7 @@
         return;
       }
       saved.name = name;
-      toast( keep.save( name, RV.record( D, S, desk() ), Date.now() ) ? '「'+name+'」を保存しました' : '保存できませんでした。ブラウザの保存場所がいっぱいです' );
+      toast( keep.save( name, RV.record( D, stored(), desk() ), Date.now() ) ? '「'+name+'」を保存しました' : '保存できませんでした。ブラウザの保存場所がいっぱいです' );
       keepBox();
     } else if( d.kp==='open' ) {
       rec = keep.load( d.id );
@@ -3281,7 +3688,7 @@
       saved.sure = saved.sure===d.id ? '' : d.id;
       keepBox();
     } else if( d.kp==='file' ) {
-      save( V.nodes[V.root].mod+'_view.json', JSON.stringify( RV.record( D, S, desk() ), null, 1 ), 'application/json', '' );
+      save( V.nodes[V.root].mod+'_view.json', JSON.stringify( RV.record( D, stored(), desk() ), null, 1 ), 'application/json', '' );
     } else if( d.kp==='load' ) {
       closeKeep();
       $( 'file' ).click();
@@ -3302,7 +3709,7 @@
 
   /** The page itself as a file that begins with the present view. */
   function savePage() {
-    var all = Object.assign( {}, D, RH.plain( D ), { view: S, desk: desk() } );
+    var all = Object.assign( {}, D, RH.plain( D ), { view: stored(), desk: desk() } );
     var name = decodeURIComponent( location.pathname.split( '/' ).pop() ).replace( /(_view)?\.html?$/i, '' )||V.nodes[V.root].mod;
     delete all.late;
     save( name+'_view.html', '<!DOCTYPE html>\n<html lang="ja">\n<head>'+shell.head+'</head>\n<body>\n'+shell.body.map( function ( el ) {
@@ -3592,9 +3999,9 @@
       only( null );
       // bundles, colours and sizes were given with care: they have buttons of
       // their own that take them back
-      commit( function () { S = Object.assign( first(), { grp: S.grp, colK: S.colK, paint: S.paint, look: S.look, test: S.test, stage: S.stage, mode: S.mode } ); } );
-      if( Object.keys( S.grp ).length+Object.keys( S.colK ).length+Object.keys( S.paint ).length+RY.count( S ) ) {
-        toast( '手動のまとめと見た目の指定は残しています' );
+      commit( function () { S = Object.assign( first(), { grp: S.grp, colK: S.colK, paint: S.paint, look: S.look, dfh: S.dfh, test: S.test, stage: S.stage, mode: S.mode, auto: S.auto } ); }, null, true );
+      if( Object.keys( S.grp ).length+Object.keys( S.colK ).length+Object.keys( S.paint ).length+RY.count( S )+S.dfh.add.length+S.dfh.no.length ) {
+        toast( '手動のまとめ、見た目、テスト用の指定は残しています' );
       }
     };
     $( 'bTidy' ).onclick = function () {
@@ -3665,6 +4072,7 @@
     $( 'bCol' ).onclick = function () { showTab( 'col' ); };
     $( 'bUpf' ).onclick = function () { reflect( 'upf', !( S.upf&&M.U ) ); };
     $( 'bSdc' ).onclick = function () { reflect( 'sdc', !( S.sdc&&M.C ) ); };
+    $( 'bDft' ).onclick = function () { showTests( !S.dft ); };
     $( 'bar' ).addEventListener( 'click', function ( ev ) {
       var b = ev.target.closest( '[data-doc]' );
       if( b ) {
@@ -3743,6 +4151,7 @@
     }
     $( 'bClk' ).onclick = function () { flip( 'clk' ); };
     $( 'bRst' ).onclick = function () { flip( 'rst' ); };
+    $( 'bAuto' ).onclick = function () { setAuto( !S.auto ); };
     $( 'bTree' ).onclick = function () {
       $( 'tree' ).classList.toggle( 'off' );
     };
@@ -3807,6 +4216,12 @@
         side();
         $( 'fft' ).focus();
         $( 'fft' ).setSelectionRange( pos, pos );
+      } else if( ev.target.id==='sgt' ) {
+        sigText = ev.target.value;
+        pos = ev.target.selectionStart;
+        side();
+        $( 'sgt' ).focus();
+        $( 'sgt' ).setSelectionRange( pos, pos );
       } else if( ev.target.id==='umt' ) {
         umText = ev.target.value;
         pos = ev.target.selectionStart;
@@ -3849,9 +4264,19 @@
         mark();
       } else if( t.dataset.r ) {
         commit( function ( s ) { setReg( s, t.dataset.r, t.checked ); }, V.root );
+      } else if( t.dataset.sw ) {
+        showSignals( [listed[Number( t.dataset.sw )]], t.checked );
+      } else if( k==='auto' ) {
+        setAuto( t.checked );
       } else if( k==='gap' ) {
         commit( function ( s ) {
           s.lay = { gap: Number( t.value ) };
+          s.hold = {};
+        } );
+      } else if( k==='strict' ) {
+        commit( function ( s ) {
+          s.strict = t.value;
+          s.hold = {};
         } );
       } else if( k ) {
         commit( function ( s ) { s[k] = t.type==='checkbox' ? t.checked : ( k==='fan' ? Number( t.value ) : t.value ); } );
@@ -3870,6 +4295,9 @@
         return;
       }
       if( b&&linkClick( b ) ) {
+        return;
+      }
+      if( b&&testClick( b ) ) {
         return;
       }
       if( b&&lookClick( b ) ) {
@@ -3894,6 +4322,9 @@
             } );
           } );
         } );
+      }
+      if( t.dataset.sg ) {
+        showSignals( listed, t.dataset.sg==='1' );
       }
       if( t.dataset.del ) {
         commit( function ( s ) { delete s[t.dataset.del][t.dataset.key]; } );

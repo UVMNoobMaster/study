@@ -219,6 +219,12 @@ function drawio( name, f ) {
   } ), name+' draw.io: all blocks in their places' );
   ok( s.blocks.every( function ( b ) { return b.kind!=='inst'||file.indexOf( 'value="'+RC.esc( b.name+( b.mod ? ' : '+b.mod : '' ) )+'"' )>=0; } ), name+' draw.io: names on one line' );
   ok( s.ports.every( function ( p ) { return !p.label||file.indexOf( 'value="'+RC.esc( p.label.s )+'"' )>=0; } ), name+' draw.io: names of the ports' );
+  same( s.blocks.filter( function ( b ) { return !!b.badge; } ).filter( function ( b ) {
+    return !all( root, 'mxCell' ).some( function ( c ) {
+      var g = c.a.vertex&&c.a.value===b.mark.s ? one( c, 'mxGeometry' ) : null;
+      return g&&near( place( c ).concat( [Number( g.a.width ), Number( g.a.height )] ), [b.badge.x, b.badge.y, b.badge.w, b.badge.h], 0.25 )&&style( c ).fillColor===b.badge.fill;
+    } );
+  } ).map( function ( b ) { return b.id; } ), [], name+' draw.io: badges of the test circuits' );
   same( RC.has( parse( RB.picture( s, RD.svgFile( f.V, f.G, null ) ) ).a, 'content' ) ? parse( parse( RB.picture( s, RD.svgFile( f.V, f.G, null ) ) ).a.content ).n : '', 'mxfile', name+' draw.io: a picture that carries the diagram' );
 }
 
@@ -553,9 +559,23 @@ function pdf( name, f ) {
   var benches = load.benches();
   var F = load.flow();
   var stages = load.stages();
-  return Object.keys( views ).concat( Object.keys( benches ), Object.keys( stages ) ).reduce( function ( job, name ) {
+  var E = load.dft();
+  var dfts = load.dfts();
+  function figure( name ) {
+    if( benches[name] ) {
+      return load.figure( N, B, benches[name], 16/9, 0.2 );
+    }
+    if( stages[name] ) {
+      return load.figure( load.model( F, stages[name] ), F, stages[name], 16/9, 0.2 );
+    }
+    if( dfts[name] ) {
+      return load.figure( load.model( E, dfts[name] ), E, dfts[name], 16/9, 0.2 );
+    }
+    return load.figure( M, D, views[name], name==='limits' ? 0 : 16/9, 0.2 );
+  }
+  return Object.keys( views ).concat( Object.keys( benches ), Object.keys( stages ), Object.keys( dfts ) ).reduce( function ( job, name ) {
     return job.then( function () {
-      var f = benches[name] ? load.figure( N, B, benches[name], 16/9, 0.2 ) : ( stages[name] ? load.figure( load.model( F, stages[name] ), F, stages[name], 16/9, 0.2 ) : load.figure( M, D, views[name], name==='limits' ? 0 : 16/9, 0.2 ) );
+      var f = figure( name );
       same( check( f.V, f.G, f.S.sup==='only' ? 'io' : f.S.strict ), [], name+': drawing rules' );
       svg( name, f );
       drawio( name, f );

@@ -285,7 +285,7 @@ with sync_playwright() as p:
   click("v=>v.edges.filter(e=>/m_apb_per/.test(e.a))[0]")
   same(marked("sdc")["now"], ["soc_top.sdc", find(SDC, "set_multicycle_path 4")], "a wire: its exception")
   click("v=>v.edges.filter(e=>/m_apb_img/.test(e.a))[0]")
-  ok(marked("upf")["now"][0]=="img_ss.upf" and doc("upf").locator(".txf option:checked").inner_text()=="img_ss.upf", "the file changes when the statement is in another one")
+  ok(marked("upf")["now"][0]=="img_ss.upf" and doc("upf").locator(".txf option:checked").inner_text()=="2/2 img_ss.upf", "the file changes when the statement is in another one")
   # ----------------------------------------------------------- the RTL tab
   page.locator("#bar [data-doc=rtl]").click()
   settle(150)

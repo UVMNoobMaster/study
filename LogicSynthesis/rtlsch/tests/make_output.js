@@ -14,6 +14,8 @@ var B = load.bench();
 var N = load.model( B );
 var F = load.flow();
 var stage = load.stages()['stage open'];
+var E = load.dft();
+var dft = load.dfts()['dft marks'];
 var views = load.views( M, D );
 
 function figure( name ) {
@@ -23,10 +25,13 @@ function figure( name ) {
   if( name==='stage' ) {
     return load.figure( load.model( F, stage ), F, stage, 16/9, 0.2 );
   }
+  if( name==='dft' ) {
+    return load.figure( load.model( E, dft ), E, dft, 16/9, 0.2 );
+  }
   return load.figure( M, D, views[name], name==='limits' ? 0 : 16/9, 0.2 );
 }
 
-Object.keys( views ).concat( 'bench', 'stage' ).reduce( function ( job, name ) {
+Object.keys( views ).concat( 'bench', 'stage', 'dft' ).reduce( function ( job, name ) {
   return job.then( function () {
     var f = figure( name );
     var s = f.s;

@@ -1,11 +1,13 @@
 /* Rules that every drawn figure must obey. Used by the tests only.
-   check( view, geometry, strict ) returns a list of violations (empty = fine).
-   strict: all inputs are left and all outputs right, as the user may ask for. */
+   check( view, geometry, strict, held ) returns a list of violations (empty =
+   fine). strict: all inputs are left and all outputs right, as the user may ask
+   for. held: things were fitted into a figure that must not move, where the
+   text of a wire may be missing when there is no room for it. */
 'use strict';
 
 var TEXT = 6.05;
 
-module.exports = function check( V, G, strict ) {
+module.exports = function check( V, G, strict, held ) {
   var out = [];
   var kids = {};
   var lines = {};
@@ -34,7 +36,7 @@ module.exports = function check( V, G, strict ) {
   V.edges.forEach( function ( e ) {
     var g = G.e[e.id];
     var line = !!g&&g.pts.length>0&&g.pts[0].length>1;
-    var text = line&&( !e.label||( g.lab.length>0&&g.lab[0].t===e.label ) );
+    var text = line&&( !e.label||( g.lab.length ? g.lab[0].t===e.label : !!held ) );
     if( !line ) {
       bad( 'wire missing', e.a+' > '+e.b );
     } else if( !text ) {
@@ -168,13 +170,23 @@ module.exports = function check( V, G, strict ) {
     return a.b===b.b||a.a===b.b||a.b===b.a;
   }
 
-  // 6. texts of wires and outer ports are readable. A signal or a block can
+  // 6. a dot stands where wires from or to one port part or meet, and nowhere
+  // else
+  junctions();
+
+  // 7. texts of wires and outer ports are readable. A signal or a block can
   // have a text size of its own: the texts stand on their wire and grow upwards
   V.edges.forEach( function ( e ) {
-    var level = G.e[e.id].pts[0][0][1];
+    var pts = G.e[e.id].pts[0];
     G.e[e.id].lab.forEach( function ( q ) {
       var z = e.z||1;
-      if( Math.abs( q.y+q.h-level )>0.6||q.w<RC.cols( q.t )*5.44*z+6 ) {
+      var level = q.y+q.h;
+      // it stands on the piece at the port, or on another one if it was fitted in
+      var on = pts.slice( 1, held ? undefined : 2 ).some( function ( b, i ) {
+        var a = pts[i];
+        return a[1]===b[1]&&Math.abs( a[1]-level )<0.6&&q.x+2<Math.max( a[0], b[0] )&&q.x+q.w-2>Math.min( a[0], b[0] );
+      } );
+      if( !on||q.w<RC.cols( q.t )*5.44*z+6 ) {
         bad( 'text does not fit its wire', q.t );
       }
       ( texts[e.box] = texts[e.box]||[] ).push( { t: q.t, x: q.x+3, y: level-2-8*z, w: q.w-6, h: 8*z } );
@@ -217,7 +229,67 @@ module.exports = function check( V, G, strict ) {
   inks();
   return out;
 
-  /** 7. what is really drawn: no two texts touch each other, and no text
+  function junctions() {
+    var at = {};
+    var want = {};
+    var got = {};
+    /** Where two ways part that begin at the same point, '' at the very end */
+    function part( p, q ) {
+      var here = p[0];
+      var i = 1;
+      var k = 1;
+      var a;
+      var b;
+      var da;
+      var db;
+      while( i<p.length&&k<q.length ) {
+        a = [p[i][0]-here[0], p[i][1]-here[1]];
+        b = [q[k][0]-here[0], q[k][1]-here[1]];
+        da = Math.abs( a[0] )+Math.abs( a[1] );
+        db = Math.abs( b[0] )+Math.abs( b[1] );
+        if( a[0]*db!==b[0]*da||a[1]*db!==b[1]*da ) {
+          return here.join( ',' );
+        }
+        here = da<=db ? p[i] : q[k];
+        i += da<=db ? 1 : 0;
+        k += db<=da ? 1 : 0;
+      }
+      return here.join( ',' );
+    }
+    V.edges.forEach( function ( e ) {
+      var pts = G.e[e.id].pts[0];
+      [e.a, e.b].forEach( function ( p, n ) {
+        var k = e.box+'|'+p;
+        var way = n ? pts.slice().reverse() : pts;
+        ( at[k] = at[k]||[] ).forEach( function ( q ) {
+          var s = part( q, way );
+          if( s!==way[0].join( ',' ) ) {
+            want[e.box+' '+s] = 1;
+          }
+        } );
+        at[k].push( way );
+      } );
+      G.e[e.id].dots.forEach( function ( q ) {
+        var k = e.box+' '+q.join( ',' );
+        if( got[k] ) {
+          bad( 'two dots at one point', k );
+        }
+        got[k] = 1;
+      } );
+    } );
+    Object.keys( want ).forEach( function ( k ) {
+      if( !got[k] ) {
+        bad( 'a branch without a dot', k );
+      }
+    } );
+    Object.keys( got ).forEach( function ( k ) {
+      if( !want[k] ) {
+        bad( 'a dot without a branch', k );
+      }
+    } );
+  }
+
+  /** 8. what is really drawn: no two texts touch each other, and no text
       leaves its block, lies on a border or on a block inside */
   function inks() {
     var all = [];

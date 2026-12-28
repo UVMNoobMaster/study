@@ -4,6 +4,7 @@ the package, and the command itself is started in every way that is described.
 
 The blocks marked as sh are run as they are, with dist/ in the PATH. What a
 command wrote with -o has to be a page with a design."""
+import glob
 import json
 import os
 import re
@@ -132,6 +133,51 @@ words = part[part.index("### 2.5 "):part.index("### 2.6 ")]
 listed = re.findall(r"`([\w$]+)`", next(t for t in words.split("\n") if "create_constraint_mode`、" in t).split(": ", 1)[1])
 ok(sorted(listed)==sorted(flows.TOOLS), "commands of the tools in the manual: "+str(set(listed)^set(flows.TOOLS)))
 ok(all(re.search(r"^\| .*`"+w+r"\b", words, re.M) for w in flows.OWN), "words of the definition file in the manual")
+# the examples in the manual are the files of the sample
+cells = text_of(os.path.join(ROOT, "doc", "cells.md"))
+rtl = [text_of(os.path.join(ROOT, "sample", "cells", "rtl", n)) for n in sorted(os.listdir(os.path.join(ROOT, "sample", "cells", "rtl")))]
+found = re.findall(r"^```systemverilog\n(.*?)^```", manual+cells, re.S | re.M)
+ok(len(found)==10 and all(any(t in one for one in rtl) for t in found), "RTL in the manual: "+str([t.split("\n")[0] for t in found if not any(t in one for one in rtl)]))
+rules = [re.sub(r" +", " ", t).strip() for t in text_of(os.path.join(ROOT, "sample", "cells", "cell_examples_flow.tcl")).split("\n")]
+found = [re.sub(r" +", " ", t).strip() for t in re.findall(r"^(?:stdcell clk_gate|macro +sram_\*|keep|library lib) .*$", manual+cells, re.M)]
+ok(len(found)>=8 and all(t in rules for t in found), "definitions in the manual: "+str([t for t in found if t not in rules]))
+run = [t for t in re.search(r"^```sh\n(.*?)^```", cells, re.S | re.M).group(1).split("\n") if t.startswith("rtlsch ")]
+res = shell(run[0])
+ok(res.returncode==0 and "warning" not in res.stderr and design_of(os.path.join(COPY, "out", "cells.html"))["tops"][0][0]=="cell_examples", "the command of doc/cells.md: "+res.stderr)
+
+# the constraints in the manual are the files of the samples, and none is left out
+told = text_of(os.path.join(ROOT, "doc", "sdc.md"))
+found = re.findall(r"^```tcl\n(.*?)^```", told, re.S | re.M)
+sdc = {n: text_of(n) for d in ("sdc", "flow/sdc", "cells/sdc", "dft/sdc") for n in sorted(glob.glob(os.path.join(ROOT, "sample", d, "*.sdc")))}
+rest = [text_of(os.path.join(ROOT, "sample", n)) for n in ("flow/isp_top_flow.tcl", "flow/innovus/mmmc.tcl", "cells/cell_examples_flow.tcl", "dft/isp_dft_flow.tcl")]
+ok(all(t in sdc.values() or any(t in one for one in rest) for t in found), "SDC in the manual: "+str([t.split("\n")[0] for t in found if not (t in sdc.values() or any(t in one for one in rest))]))
+ok([os.path.basename(n) for n, t in sdc.items() if t not in found]==["soc_top.sdc"], "SDC that the manual does not show: "+str([n for n, t in sdc.items() if t not in found]))
+ok("SDC %d 個" % len(sdc) in told and "SDC %d 個" % len(sdc) in manual, "number of the SDC files: "+str(len(sdc)))
+run = [t for t in re.search(r"^```sh\n(.*?)^```", told, re.S | re.M).group(1).split("\n") if t.startswith("rtlsch ")]
+for line, count in zip(run, (1, 11, 12, 6)):
+  res = shell(line)
+  data = design_of(os.path.join(COPY, line.split(" -o ")[1])) if res.returncode==0 else {}
+  names = [t["n"] for t in data.get("flow", {}).get("texts", [])+(data.get("sdc") or [])]
+  ok(len([n for n in names if n.endswith(".sdc")])==count and "warning" not in res.stderr, "the commands of doc/sdc.md: "+line+" "+str(names)+" "+res.stderr)
+
+# the chapter about the test: its commands, and the parts of files that it shows
+told = text_of(os.path.join(ROOT, "doc", "dft.md"))
+parts = [text_of(p) for p in glob.glob(os.path.join(ROOT, "sample", "dft", "**", "*"), recursive=True) if os.path.isfile(p) and p.endswith((".tcl", ".sdc", ".lib"))]
+found = re.findall(r"^```(?:tcl|text)\n(.*?)^```", told, re.S | re.M)
+ok(len(found)>=5 and all(any(t in one for one in parts) for t in found), "files in doc/dft.md: "+str([t.split("\n")[0] for t in found if not any(t in one for one in parts)]))
+run = [t for b in re.findall(r"^```sh\n(.*?)^```", told+text_of(os.path.join(ROOT, "sample", "dft", "doc", "isp_top_dft.md")), re.S | re.M) for t in b.split("\n") if t.startswith("rtlsch ")]
+ok(len(run)==3, "commands about the test: "+str(len(run)))
+for line in run:
+  res = shell(line)
+  data = design_of(os.path.join(COPY, line.split(" -o ")[1])) if res.returncode==0 else {}
+  ok("warning" not in res.stderr and len(data.get("dft", {}).get("base", {}).get("mods", {}))>=5, "the command "+line+" "+res.stderr)
+kinds = lambda text: set(re.findall(r"`([a-z_]+)`", text))
+rows = [r.split("|") for r in told[told.index("| 名札 |"):].split("\n\n")[0].split("\n")[2:]]
+ok(set().union(*[kinds(r[3]) for r in rows])==set(flows.BLOCKS), "kinds of blocks in doc/dft.md")
+line = next(t for t in told.split("\n") if t.startswith("| `dft_signal"))
+ok(kinds(line.split("`-kind` は")[1])==set(flows.SIGNALS), "kinds of signals in doc/dft.md: "+line)
+asked = set(re.findall(r"`(\w+)(?: [^`]*)?`", "\n".join(t for t in told.split("\n") if t.startswith(("| Genus |", "| DFT Compiler |")))))
+ok(asked=={n for n in flows.TOOLS if re.match(r"define_|set_dft|set_scan", n)}, "commands of DFT tools in doc/dft.md: "+str(asked))
 SIM = "sample/project/verif/project/sim"
 LISTS = "-F "+SIM+"/bulid/design_rtl.f -F "+SIM+"/bulid/testbench.f"
 for more, names in (("+UVM_TESTNAME=img_ss__crop", 5), ("--test img_ss__crop", 1), ("--test img_ss__crop --test img_ss__lpi", 2)):

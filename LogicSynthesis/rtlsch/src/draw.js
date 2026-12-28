@@ -51,8 +51,29 @@ var RD = ( function () {
     } ).join( '' );
   }
 
+  /** A colour with less light, for letters on white or white ones on it */
+  function deep( col, part ) {
+    return '#'+[1, 3, 5].map( function ( i ) {
+      var v = Math.round( parseInt( col.slice( i, i+2 ), 16 )*part );
+      return ( v<16 ? '0' : '' )+v.toString( 16 );
+    } ).join( '' );
+  }
+
   function wide( t ) {
     return RC.cols( t.s )*RC.WIDTH*t.size;
+  }
+
+  /** A text as it fits into a width. Only a block that keeps its size while it
+      gets a longer text needs this. */
+  function short( s, size, room ) {
+    var n = s.length;
+    function part() {
+      return n<s.length ? s.slice( 0, n )+'\u2026' : s;
+    }
+    while( n>0&&RC.cols( part() )*RC.WIDTH*size>room ) {
+      n -= 1;
+    }
+    return n ? part() : '';
   }
 
   // ------------------------------------------------------------------------
@@ -89,6 +110,7 @@ var RD = ( function () {
     var o = box( g.x, g.y, g.w, g.h, 0, WHITE );
     var off = n.pw==='off'||( n.kind==='psw'&&n.on==='off' );
     var part = !!n.u&&n.u.k!=='root'&&!n.bb; // of a testbench
+    var guess = ( !!n.u&&!!n.u.maybe )||( !!n.test&&n.test.weak );
     var d;
     o.line = INK;
     o.lw = n.bw||RC.borderOf( n );
@@ -110,11 +132,17 @@ var RD = ( function () {
     } else if( n.kind==='psw' ) {
       Object.assign( o, { r: 4, fill: '#fff5f5', line: COL.pwr } );
     }
+    if( n.test ) {
+      // a circuit of the test: border in its colour, and a hint of it inside
+      o.line = tone( n.test.col, INK );
+      o.lw = n.bw||( n.test.own&&n.kind==='inst' ? 2.4 : 1.4 );
+      o.fill = n.role||n.test.weak ? o.fill : pale( o.line, n.open&&!n.semi ? 0.05 : 0.12 );
+    }
     if( n.role&&n.role.k==='out' ) {
       o.dash = [1.5, 3];
     } else if( n.unk ) {
       o.dash = [5, 3];
-    } else if( n.u&&n.u.maybe ) {
+    } else if( guess ) {
       o.dash = [2, 3];
     }
     if( off ) {
@@ -143,36 +171,60 @@ var RD = ( function () {
     var y = g.y+RC.nameLine( n, 1 );
     var parts = thing.parts;
     var marked = !!n.tag&&( !n.bb||!!n.role );
+    var badge = n.test ? n.test.tag : '';
+    var right = g.x+g.w-6-i;
+    var edge = right;
     var dom;
+    var mod;
     var at;
+    var name;
+    var row;
     var ck;
     if( n.kind==='inst' ) {
-      dom = n.pd ? RC.domText( n ) : '';
+      dom = n.pd ? short( RC.domText( n ), 10*z, right-x ) : '';
       thing.name = n.name;
-      thing.mod = t[1] ? t[1].slice( 0, t[1].length-dom.length ).trim() : '';
+      thing.mod = t[1] ? t[1].slice( 0, t[1].length-( n.pd ? RC.domText( n ).length : 0 ) ).trim() : '';
+      mod = short( thing.mod, 10*z, right-x-( dom ? ( RC.cols( dom )+1 )*RC.WIDTH*10*z : 0 ) );
+      // names go before the marks at the right side
+      right -= n.bb&&!n.role ? 18 : ( n.id!==V.root&&n.can ? 19 : 0 );
       if( n.pd ) {
         // the domain is a coloured edge and a label behind the module name
-        at = x+( t[1].length-dom.length )*RC.WIDTH*10*z;
+        at = x+( mod ? mod.length+1 : 0 )*RC.WIDTH*10*z;
         thing.bar = box( g.x+0.6+i, g.y+0.6+i, g.w-1.2-2*i, 3.6, 0, tone( n.pdc, '#c3c8d0' ) );
         thing.chip = box( at-2.5, y-9*z, dom.length*RC.WIDTH*10*z+5, 12*z, 2, n.pw==='off' ? '#d5d9df' : tone( n.pdc, '#c3c8d0' ) );
         thing.dom = text( at, y, dom, 10*z, INK );
         parts.push( thing.bar, thing.chip );
       }
-      parts.push( text( x, g.y+RC.nameLine( n, 0 )+( n.pd ? 1 : 0 ), t[0], 11*z, ink, 0, true ) );
-      if( thing.mod ) {
-        parts.push( text( x, y, thing.mod, 10*z, SUB ) );
+      parts.push( text( x, g.y+RC.nameLine( n, 0 )+( n.pd ? 1 : 0 ), short( t[0], 11*z, right-x ), 11*z, ink, 0, true ) );
+      if( mod ) {
+        parts.push( text( x, y, mod, 10*z, SUB ) );
       }
       if( n.pd ) {
         parts.push( thing.dom );
       }
       if( n.bb&&!n.role ) {
-        parts.push( text( g.x+g.w-6-i, g.y+13+i, 'BB', 10, SUB, 2 ) );
+        parts.push( text( edge, g.y+13+i, 'BB', 10, SUB, 2 ) );
       } else if( n.id!==V.root&&n.can ) {
         // only on the screen: the button that opens and closes the block
         thing.toggle = { x: g.x+g.w-20-i, y: g.y+5+i, open: !!n.open&&!n.semi };
       }
-      if( marked ) {
-        parts.push( text( g.x+g.w-6-i-( thing.toggle ? 19 : 0 ), g.y+14.5+i, n.tag, 9, { error: '#b42318', warn: '#b45309' }[n.flag]||SUB, 2, true ) );
+      name = x+RC.cols( t[0] )*RC.WIDTH*11*z;
+      if( badge ) {
+        // what the circuit does in the test, on its colour. In a narrow block
+        // it stands beside the name of the module, or not at all
+        at = RC.cols( badge )*RC.WIDTH*9+8;
+        row = right-at>=name ? 0 : ( z===1&&edge-at>=x+( t[1] ? RC.cols( t[1] )*RC.WIDTH*10 : 0 ) ? 12 : -1 );
+        if( row>=0 ) {
+          thing.badge = box( ( row ? edge : right )-at, g.y+5+i+row, at, 13, 2, n.test.weak ? WHITE : deep( tone( n.test.col, INK ), 0.78 ) );
+          thing.badge.line = n.test.weak ? deep( tone( n.test.col, INK ), 0.78 ) : '';
+          thing.badge.lw = n.test.weak ? 1 : 0;
+          thing.mark = text( ( row ? edge : right )-at/2, g.y+14.5+i+row, badge, 9, n.test.weak ? thing.badge.line : WHITE, 1, true );
+          parts.push( thing.badge, thing.mark );
+          right -= row ? 0 : at+4;
+        }
+      }
+      if( marked&&right-RC.cols( n.tag )*RC.WIDTH*9>=name ) {
+        parts.push( text( right, g.y+14.5+i, n.tag, 9, { error: '#b42318', warn: '#b45309' }[n.flag]||SUB, 2, true ) );
       }
       return;
     }
@@ -259,6 +311,9 @@ var RD = ( function () {
     if( e.on===1 ) {
       return 2.4;
     }
+    if( e.test ) {
+      return e.cls==='bus' ? 4.2 : 2.4;
+    }
     if( e.upf==='pwr' ) {
       return 2.6;
     }
@@ -271,14 +326,14 @@ var RD = ( function () {
     var nets = Object.keys( e.nets );
     var out = { t: 'wire', id: e.id, a: e.a, b: e.b, box: e.box, bus: e.cls==='bus', col: col, pts: g.pts[0], parts: [], dots: [], label: null };
     var line = path( out.pts, '', col, widthOf( e ) );
-    line.dash = e.pw==='off' ? [3, 4] : ( e.cut ? [7, 4] : ( e.cls==='han' ? [5, 3] : ( e.guess ? [8, 5] : null ) ) );
+    line.dash = e.pw==='off' ? [3, 4] : ( e.cut ? [7, 4] : ( e.cls==='han' ? [5, 3] : ( e.guess ? [8, 5] : ( e.test&&e.test.weak ? [2, 3] : null ) ) ) );
     out.name = ( nets[0]||'wire' )+( nets.length>1 ? ' +'+( nets.length-1 ) : '' );
     out.line = line;
     out.parts.push( line );
     out.dots = g.dots.map( function ( q ) { return { k: 'dot', x: q[0], y: q[1], r: e.cls==='bus' ? 4 : ( e.upf==='pwr' ? 3.6 : 2.6 ), fill: col }; } );
     out.parts = out.parts.concat( out.dots );
     g.lab.forEach( function ( l ) {
-      out.label = text( l.x+3, l.y+l.h-RC.lift( z ), name||l.t, 9*z, col );
+      out.label = text( l.x+3, l.y+l.h-RC.lift( z ), name||l.t, 9*z, e.test ? deep( col, 0.78 ) : col );
       out.parts.push( out.label );
     } );
     return out;
@@ -312,6 +367,50 @@ var RD = ( function () {
     return out;
   }
 
+  /** Step back behind what the test uses. part: what is left of the colours */
+  function fade( thing, part ) {
+    thing.parts.forEach( function ( p ) {
+      // a ground without a line stays: it is light already
+      p.line = p.line ? pale( p.line, part ) : p.line;
+      p.fill = p.fill&&( p.k!=='box'||p===thing.bar||p===thing.chip ) ? pale( p.fill, part ) : p.fill;
+    } );
+    thing.col = thing.col ? pale( thing.col, part ) : thing.col;
+  }
+
+  /** In a figure about the test everything else becomes pale. Blocks that hold
+      or touch a part of the test stay better to read. */
+  function dimmed( V, s ) {
+    var near = {};
+    var stay = {};
+    function up( id ) {
+      while( id&&!near[id] ) {
+        near[id] = 1;
+        id = V.nodes[id].parent;
+      }
+    }
+    V.order.forEach( function ( id ) {
+      if( V.nodes[id].test||V.nodes[id].ports.some( function ( p ) { return !!V.ports[p].test; } ) ) {
+        up( id );
+      }
+    } );
+    s.blocks.forEach( function ( b ) {
+      if( !V.nodes[b.id].test ) {
+        fade( b, near[b.id] ? 0.75 : 0.35 );
+      }
+    } );
+    s.ports.forEach( function ( p ) {
+      if( !V.ports[p.id].test ) {
+        fade( p, 0.35 );
+      }
+    } );
+    V.edges.filter( function ( e ) { return !!e.test; } ).forEach( function ( e ) {
+      stay[e.id] = 1;
+      stay[e.b] = 1;
+    } );
+    // an arrow belongs to all wires that end at its port
+    s.wires.concat( s.arrows ).filter( function ( w ) { return !stay[w.t==='arrow' ? w.port : w.id]; } ).forEach( function ( w ) { fade( w, 0.3 ); } );
+  }
+
   /** Everything in the figure. list has all things in their drawing order. */
   function scene( V, G ) {
     var said = supplies( V );
@@ -336,6 +435,9 @@ var RD = ( function () {
         out.wires.push( wireThing( e, G.e[e.id], said[e.a] ) );
       }
     } );
+    if( V.dim ) {
+      dimmed( V, out );
+    }
     // wires of one port have the way to their first branch in common, where the
     // thick one with its colour must not lie under the others
     out.wires.sort( function ( p, q ) { return p.line.lw-q.line.lw; } );
@@ -425,6 +527,7 @@ var RD = ( function () {
 
   return {
     scene: scene, wide: wide, svgBody: svgBody, svgFile: svgFile, has: has
+   ,deep: deep, pale: pale
    ,FONT: FONT, COL: COL, GROUND: GROUND, stdOf: stdOf, INK: INK, SUB: SUB, DARK: DARK, HATCH: HATCH
   };
 }() );

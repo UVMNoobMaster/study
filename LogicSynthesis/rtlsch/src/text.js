@@ -146,7 +146,11 @@ var RX = ( function () {
     this.list = el.querySelector( '.txf' );
     this.list.innerHTML = short.map( function ( n, i ) { return [n, i]; } ).sort( function ( p, q ) {
       return short.length>SORT&&p[0]!==q[0] ? ( p[0]<q[0] ? -1 : 1 ) : p[1]-q[1];
-    } ).map( function ( q ) { return '<option value="'+q[1]+'">'+esc( q[0] )+'</option>'; } ).join( '' );
+    } ).map( function ( q, k, all ) {
+      // 2/5: how many there are, and in which order they are read
+      var nth = all.length>1&&all.length<=SORT ? ( k+1 )+'/'+all.length+' ' : '';
+      return '<option value="'+q[1]+'">'+nth+esc( q[0] )+'</option>';
+    } ).join( '' );
     this.list.onchange = function () { self.show( Number( self.list.value ), 1 ); };
     this.body.onscroll = function () {
       if( self.body.clientHeight ) {

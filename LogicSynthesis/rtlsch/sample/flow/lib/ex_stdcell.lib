@@ -1,0 +1,15 @@
+/* ex_stdcell.lib : names of the standard cells of the sample. Not a real library:
+   no timing, no power. rtlsch only reads which cells there are. */
+library (ex_stdcell) {
+  delay_model : table_lookup;
+  cell (EX_ICG_X4) {
+    area : 1.2;
+    clock_gating_integrated_cell : "latch_posedge_precontrol";
+  }
+  cell (EX_CKMUX2_X4) {
+    area : 0.9;
+  }
+  cell (EX_SYNC2_X1) {
+    area : 2.6;
+  }
+}

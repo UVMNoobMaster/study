@@ -54,10 +54,12 @@ var RB = ( function () {
       var name = b.name;
       var style = 'whiteSpace=nowrap;html=0;spacing=0;container=1;collapsible=0;recursiveResize=0;'+( o.r ? 'rounded=1;absoluteArcSize=1;arcSize='+2*o.r+';' : 'rounded=0;' )+paint( o );
       var size;
+      var right;
       if( b.kind==='inst'||b.kind==='reg' ) {
         // name and module on one line, small enough for the block
         name += b.mod ? ' : '+b.mod : '';
-        size = Math.max( 4, Math.min( texts[0].size, ( o.w-12-texts.reduce( function ( w, t ) { return t.at===2 ? w+RD.wide( t )+2 : w; }, 0 ) )/( WIDTH*RC.cols( name ) ) ) );
+        right = texts.reduce( function ( w, t ) { return t.at===2 ? w+RD.wide( t )+2 : w; }, b.badge ? b.badge.w+4 : 0 );
+        size = Math.max( 4, Math.min( texts[0].size, ( o.w-12-right )/( WIDTH*RC.cols( name ) ) ) );
         style += 'align=left;spacingLeft='+Math.round( texts[0].x-o.x )+';'+below( o.y, texts[0].y, size )+type( texts[0], size );
       } else {
         // the lines of a symbol stand in its middle
@@ -68,6 +70,9 @@ var RB = ( function () {
       if( b.dom ) {
         cell( '', 'html=0;connectable=0;'+paint( b.bar ), b.id, b.bar.x, b.bar.y, b.bar.w, b.bar.h );
         cell( b.dom.s, 'rounded=1;absoluteArcSize=1;arcSize=4;html=0;connectable=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;'+type( b.dom )+paint( b.chip ), b.id, o.x+7+b.inset, b.chip.y, b.chip.w, b.chip.h );
+      }
+      if( b.badge ) {
+        cell( b.mark.s, 'rounded=1;absoluteArcSize=1;arcSize=4;html=0;connectable=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;'+type( b.mark )+paint( b.badge ), b.id, b.badge.x, b.badge.y, b.badge.w, b.badge.h );
       }
       if( b.kind==='inst' ) {
         texts.filter( function ( t ) { return t.at===2; } ).forEach( function ( t ) {

@@ -146,6 +146,7 @@ var RS = ( function () {
     // in a testbench, constraints belong to the design under test
     RU.Reader.call( this, M, files, CMD, M.D.uvm ? { root: [M.D.tops[0][0]].concat( M.D.uvm.dut ) } : null );
     this.top = this.F.top;
+    this.X = M.twin ? new RF.Finder( M.twin, null ) : null;
     this.finish();
     this.complete();
   }
@@ -163,10 +164,10 @@ var RS = ( function () {
 
   function nameOf( o, top ) {
     var bits = o.b&&o.b.w===1 ? '['+o.b.lo+']' : '';
-    if( o.t==='clock' ) {
-      return o.n;
+    if( o.t==='clock'||o.as ) {
+      return o.as||o.n;
     }
-    return o.p.slice( top.length ).concat( o.n ? [o.n+( o.t==='reg' ? '_reg' : '' )+bits] : [] ).concat( o.pin ? [o.pin] : [] ).join( '/' )||o.p[o.p.length-1];
+    return RC.clean( o.p.slice( top.length ).concat( o.n ? [o.n+( o.t==='reg' ? '_reg' : '' )+bits] : [] ).concat( o.pin ? [o.pin] : [] ).join( '/' )||o.p[o.p.length-1] );
   }
 
   P.port = function ( name ) {
@@ -193,6 +194,82 @@ var RS = ( function () {
     return this.F.find( from||this.top, name, ['reg'] ).concat( this.F.find( from||this.top, name, ['inst'] ) );
   };
 
+  /** Objects with a name. deep: below every block of the design */
+  P.look = function ( kind, name, deep ) {
+    var self = this;
+    var hit = [];
+    if( !deep ) {
+      return this[kind]( name );
+    }
+    this.F.each( this.top, function ( p ) {
+      // a pin can be named without its cell in a search through all levels
+      var bare = kind==='pin'&&name.indexOf( '/' )<0;
+      if( !bare ) {
+        hit = hit.concat( self[kind]( name, p ) );
+      } else if( p.length>self.top.length ) {
+        hit = hit.concat( self.F.find( p, name, ['port'] ) );
+      }
+    } );
+    return hit;
+  };
+
+  /** The same in the RTL that the stage reads, when the figure shows another
+      one. Standard cells and SRAM macros are often only there, and constraints
+      name their pins. */
+  P.twin = function ( kind, name, deep ) {
+    var self = this;
+    var F = this.F;
+    var hit;
+    if( !this.X||kind==='clock' ) {
+      return [];
+    }
+    this.F = this.X;
+    hit = this.look( kind, name, deep );
+    this.F = F;
+    return hit.map( function ( o ) { return self.around( o ); } );
+  };
+
+  /** Where the figure can show an object that only the RTL of the stage has: at
+      the port of the wrapper to which the pin of the cell is wired, or else at
+      the block that holds it. as: its own name */
+  P.around = function ( o ) {
+    var T = this.X.M;
+    var path = o.p;
+    var out = null;
+    var mid;
+    var n;
+    while( !this.F.mod( path ) ) {
+      path = path.slice( 0, -1 );
+    }
+    if( o.t==='port'&&path.length===o.p.length-1 ) {
+      mid = T.at( path ).mid;
+      n = T.mod( mid ).insts.map( function ( i ) { return i.n; } ).indexOf( o.p[path.length] );
+      T.conn( mid ).E.forEach( function ( e ) {
+        var into = e.d.t==='I'&&e.d.i===n&&e.d.p===o.n;
+        var from = e.s.t==='I'&&e.s.i===n&&e.s.p===o.n;
+        var far = into ? e.s : ( from ? e.d : null );
+        var port = far&&far.t==='P' ? portOf( this.F.mod( path ), far.p ) : null;
+        if( port&&!out ) {
+          out = { t: 'port', p: path, n: port.n, b: part( e, port, o.b&&portOf( this.X.mod( o.p ), o.n ).w===e.w ? o.b : null ) };
+        }
+      }, this );
+    }
+    return Object.assign( out||{ t: 'inst', p: path, n: '', b: null }, { as: nameOf( o, this.top ) } );
+  };
+
+  function portOf( mod, name ) {
+    return mod.ports.filter( function ( p ) { return p.n===name; } )[0]||null;
+  }
+
+  /** Bits of a port that a wire takes to a pin of a cell, null for all of them.
+      bits: those of the pin that are meant */
+  function part( e, port, bits ) {
+    var lo = e.lo+( bits ? bits.lo : 0 );
+    var w = bits ? bits.w : e.w;
+    // one name for the driver and the load: the bits are those of the port
+    return e.net===port.n&&w<port.w ? { lo: lo, w: w } : null;
+  }
+
   /** Objects behind an argument: collections, or names of the given kinds. */
   P.objs = function ( text, want, st ) {
     var self = this;
@@ -201,9 +278,11 @@ var RS = ( function () {
       var m = /^_col(\d+)$/.exec( w );
       var hit = m ? self.sets[Number( m[1] )] : [];
       if( !m ) {
-        want.some( function ( k ) {
-          hit = self[k]( w );
-          return hit.length>0;
+        ['look', 'twin'].some( function ( way ) {
+          return want.some( function ( k ) {
+            hit = self[way]( k, w );
+            return hit.length>0;
+          } );
         } );
         if( !hit.length&&st ) {
           self.miss( st, '設計に見つかりません: '+w );
@@ -227,16 +306,10 @@ var RS = ( function () {
     }
     names.forEach( function ( name ) {
       var m = /^_col(\d+)$/.exec( name );
-      var hit = m ? self.sets[Number( m[1] )] : [];
+      var hit = m ? self.sets[Number( m[1] )] : self.look( kind, name, deep );
       var missing;
-      if( !m&&deep ) {
-        self.F.each( self.top, function ( p ) {
-          // a pin can be named without its cell in a search through all levels
-          var bare = kind==='pin'&&name.indexOf( '/' )<0;
-          hit = hit.concat( bare ? ( p.length>self.top.length ? self.F.find( p, name, ['port'] ) : [] ) : self[kind]( name, p ) );
-        } );
-      } else if( !m ) {
-        hit = self[kind]( name );
+      if( !m&&!hit.length ) {
+        hit = self.twin( kind, name, deep );
       }
       missing = !hit.length&&!m&&!o['-quiet'];
       if( missing ) {
@@ -382,7 +455,10 @@ var RS = ( function () {
   };
 
   function refs( st, list ) {
-    list.forEach( function ( o ) { st.refs.push( key( o ) ); } );
+    list.forEach( function ( o ) {
+      st.refs.push( key( o ) );
+      st.cell = st.cell||!!o.as;
+    } );
   }
 
   function delay( self, a, n, dir ) {
@@ -392,8 +468,10 @@ var RS = ( function () {
     var list = self.objs( o._.slice( 1 ).join( ' ' ), ['port', 'pin'], st );
     var clk = o['-clock'] ? self.objs( one( o, '-clock' ), ['clock'], st )[0] : null;
     var both = !yes( o, '-max' )&&!yes( o, '-min' );
+    var fall = yes( o, '-clock_fall' );
     var departs;
     var arrives;
+    var left;
     refs( st, list );
     if( clk ) {
       st.refs.push( 'clk|'+clk.n );
@@ -414,11 +492,18 @@ var RS = ( function () {
     } );
     st.say = ( dir==='in' ? '入力' : '出力' )+'の外部遅延 '+self.time( v )+( both ? '' : ( yes( o, '-max' ) ? ' (最大)' : ' (最小)' ) )+( clk ? '、クロック '+clk.n : '' )+': '+self.names( list );
     arrives = dir==='in'&&clk&&( both||yes( o, '-max' ) )&&self.clocks[clk.n].per;
-    if( arrives ) {
+    // from the falling edge there is only a part of the period
+    left = arrives||0;
+    left -= fall&&arrives ? ( self.clocks[clk.n].wave||[0, left/2] )[1] : 0;
+    if( arrives&&fall ) {
+      st.more = '信号は '+clk.n+' の立下りから最大 '+self.time( v )+' 遅れて届きます。次の立上りで受けるとき、チップ内で使えるのは残り '+num( left-self.ns( v ) )+' ns です。';
+    } else if( arrives ) {
       st.more = '信号は '+clk.n+' の立上りから最大 '+self.time( v )+' 遅れて届きます。チップ内で使えるのは、周期 '+num( self.clocks[clk.n].per )+' ns から引いた残り '+num( self.clocks[clk.n].per-self.ns( v ) )+' ns です。';
     }
     departs = dir==='out'&&clk&&( both||yes( o, '-max' ) )&&self.clocks[clk.n].per;
-    if( departs ) {
+    if( departs&&fall ) {
+      st.more = 'チップの外で最大 '+self.time( v )+' 使い、'+clk.n+' の立下りで受けます。';
+    } else if( departs ) {
       st.more = 'チップの外で最大 '+self.time( v )+' 使います。チップ内で使えるのは、周期 '+num( self.clocks[clk.n].per )+' ns から引いた残り '+num( self.clocks[clk.n].per-self.ns( v ) )+' ns です。';
     }
   }
@@ -435,6 +520,7 @@ var RS = ( function () {
     var st = self.start( n, 'exception' );
     var x = { k: kind, st: st.id, from: null, to: null, thr: [], v: o._.length ? Number( o._[0] ) : null, setup: yes( o, '-setup' ), hold: yes( o, '-hold' ) };
     var txt = [];
+    var late;
     ENDS.forEach( function ( q ) {
       ( o[q[0]]||[] ).forEach( function ( t ) { x[q[1]] = ( x[q[1]]||[] ).concat( self.objs( t, ['clock', 'port', 'pin', 'cell'], st ) ); } );
     } );
@@ -447,6 +533,12 @@ var RS = ( function () {
       x.none = x.none||( !!list&&!list.length );
     } );
     self.exc.push( x );
+    if( kind==='fp'||kind==='mcp' ) {
+      late = self.outputs( x.from );
+      if( late.length ) {
+        self.miss( st, '-from の端子が経路の始点ではありません: '+self.names( late )+'。無視されることがあるので、ブロックの出力は -through に書きます' );
+      }
+    }
     if( x.from ) {
       txt.push( self.names( x.from )+' から' );
     }
@@ -464,6 +556,36 @@ var RS = ( function () {
       x.v = self.ns( x.v );
     }
   }
+
+  /** Outputs of blocks and macros. A path begins at an input of the chip, at a
+      clock, or at a register, and only runs through these. */
+  P.outputs = function ( list ) {
+    var self = this;
+    return ( list||[] ).filter( function ( o ) {
+      var inner = o.t==='port'&&o.p.length>self.top.length;
+      var port = inner ? portOf( self.F.mod( o.p ), o.n ) : null;
+      return !!port&&port.d==='o';
+    } );
+  };
+
+  /** Multicycle paths that move the check of setup alone: that of hold follows,
+      and asks for a delay that nobody wants. */
+  P.pairs = function () {
+    var self = this;
+    var all = this.exc.filter( function ( x ) { return x.k==='mcp'; } );
+    function objs( x ) {
+      return [].concat.apply( x.from||[], [x.to||[]].concat( x.thr ) ).map( key );
+    }
+    all.filter( function ( x ) { return x.v>1&&!x.hold; } ).forEach( function ( x ) {
+      var mine = objs( x );
+      var pair = all.some( function ( y ) {
+        return y.hold&&objs( y ).some( function ( k ) { return mine.indexOf( k )>=0; } );
+      } );
+      if( !pair ) {
+        self.miss( self.stmts[x.st], 'hold の指定がありません。このままだと hold の確認も '+num( x.v-1 )+' サイクル後ろへずれます。ふつうは、同じ経路に -hold '+num( x.v-1 )+' も書きます' );
+      }
+    } );
+  };
 
   /** Values that are kept with a clock. */
   function onClocks( self, a, n, put, word ) {
@@ -965,6 +1087,12 @@ var RS = ( function () {
       }
     } );
     this.memo = { from: {}, to: {}, path: {} };
+    this.pairs();
+    this.stmts.forEach( function ( st ) {
+      if( st.cell ) {
+        st.more = ( st.more ? st.more+' ' : '' )+'図の RTL に無いセルは、それを包むブロックの端子で示しています。';
+      }
+    } );
   };
 
   /** Clocks at a net. */

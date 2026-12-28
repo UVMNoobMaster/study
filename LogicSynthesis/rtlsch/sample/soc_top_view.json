@@ -220,6 +220,8 @@
   "strict": "",
   "fit": null,
   "flow": null,
+  "auto": true,
+  "hold": {},
   "upf": false,
   "upc": "line",
   "sup": "",
@@ -241,6 +243,19 @@
   "mode": "",
   "syn": true,
   "var": false,
-  "vs": ""
+  "vs": "",
+  "dft": false,
+  "dfs": "",
+  "dfk": {
+   "scan": true,
+   "jtag": true,
+   "bist": true
+  },
+  "dfl": true,
+  "dfc": false,
+  "dfh": {
+   "add": [],
+   "no": []
+  }
  }
 }

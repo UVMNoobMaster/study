@@ -1,0 +1,30 @@
+# isp_top_impl.upf : how the power gets there, for P&R and STA. It adds supply
+# ports, nets and the power switch to what the synthesis has read.
+upf_version 2.1
+load_upf isp_top.upf
+
+create_supply_port VDD
+create_supply_port VSS
+create_supply_net  VDD     -domain PD_TOP
+create_supply_net  VSS     -domain PD_TOP
+create_supply_net  VDD_ISP -domain PD_TOP
+create_supply_net  VDD_ISP -domain PD_ISP -reuse
+create_supply_net  VSS     -domain PD_ISP -reuse
+connect_supply_net VDD -ports VDD
+connect_supply_net VSS -ports VSS
+set_domain_supply_net PD_TOP -primary_power_net VDD     -primary_ground_net VSS
+set_domain_supply_net PD_ISP -primary_power_net VDD_ISP -primary_ground_net VSS
+
+create_power_switch SW_ISP -domain PD_TOP \
+  -input_supply_port  {in  VDD} \
+  -output_supply_port {out VDD_ISP} \
+  -control_port       {on  u_isp_csr/pwr_on_isp} \
+  -on_state           {ON  in {on}} \
+  -off_state          {OFF {!on}}
+
+add_port_state VDD        -state {ON 0.75}
+add_port_state SW_ISP/out -state {ON 0.75} -state {OFF off}
+add_port_state VSS        -state {ON 0.0}
+create_pst PST_ISP_TOP -supplies {VDD VDD_ISP VSS}
+add_pst_state RUN     -pst PST_ISP_TOP -state {ON ON  ON}
+add_pst_state ISP_OFF -pst PST_ISP_TOP -state {ON OFF ON}

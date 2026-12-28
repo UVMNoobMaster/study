@@ -10,7 +10,7 @@ var ROOT = path.join( __dirname, '..' );
 var tmp = '';
 var count = 0;
 
-[['RC', 'core'], ['RN', 'level'], ['RL', 'layout'], ['RT', 'tcl'], ['RF', 'find'], ['RU', 'upf'], ['RS', 'sdc'], ['RW', 'weave'], ['RK', 'link'], ['RX', 'text'], ['RP', 'panes'], ['RD', 'draw'], ['RB', 'drawio'], ['RZ', 'pack'], ['RG', 'font'], ['RQ', 'pdf'], ['RO', 'office'], ['RE', 'export'], ['RY', 'look'], ['RV', 'keep'], ['RM', 'bench'], ['RH', 'stage']].forEach( function ( q ) {
+[['RC', 'core'], ['RN', 'level'], ['RL', 'layout'], ['RA', 'hold'], ['RT', 'tcl'], ['RF', 'find'], ['RU', 'upf'], ['RS', 'sdc'], ['RW', 'weave'], ['RK', 'link'], ['RX', 'text'], ['RP', 'panes'], ['RD', 'draw'], ['RB', 'drawio'], ['RZ', 'pack'], ['RG', 'font'], ['RQ', 'pdf'], ['RO', 'office'], ['RE', 'export'], ['RY', 'look'], ['RV', 'keep'], ['RM', 'bench'], ['RH', 'stage'], ['RJ', 'dft'], ['RI', 'signals']].forEach( function ( q ) {
   global[q[0]] = require( path.join( ROOT, 'src', q[1]+'.js' ) );
 } );
 
@@ -50,13 +50,39 @@ exports.flow = function () {
   return exports.extract( [path.join( dir, 'rtl' ), '--flow', path.join( dir, 'isp_top_flow.tcl' )] );
 };
 
+/** The sample with standard cells and SRAM macros. */
+exports.cells = function () {
+  var dir = path.join( ROOT, 'sample', 'cells' );
+  return exports.extract( [path.join( dir, 'rtl' ), '--flow', path.join( dir, 'cell_examples_flow.tcl' )] );
+};
+
+/** The sample after the DFT insertion, with the constraints of all modes. */
+exports.dft = function () {
+  var dir = path.join( ROOT, 'sample', 'dft' );
+  return exports.extract( ['-F', path.join( dir, 'sim', 'dft.f' ), '--top', 'isp_top', '--flow', path.join( dir, 'isp_dft_flow.tcl' )] );
+};
+
+/** What belongs to the test in a design, as the page works it out. hand: what
+    the user has decided there */
+exports.tests = function ( M, D, hand, rules ) {
+  var shelf = {};
+  function read( n ) {
+    shelf[n] = shelf[n]||RU.open( RS.Times, M, RH.filesOf( D.flow, n ) );
+    return shelf[n];
+  }
+  M.T = new RJ.Tests( M, { modes: RJ.modes( D, M.C, read ), rules: rules||( D.dft&&D.dft.rules )||[], base: ( D.dft&&D.dft.base )||null, hand: hand||null } );
+  return M.T;
+};
+
 /** Model of a design, with UPF and SDC as the page attaches them. change: view
     with the stage and the mode */
 exports.model = function ( D, change ) {
+  var S = Object.assign( RC.defaults( D ), change );
   var M;
-  RH.apply( D, Object.assign( RC.defaults( D ), change ) );
+  RH.apply( D, S );
   M = new RC.Model( D );
   M.role = RH.roles( D );
+  M.twin = RH.twin( D, S, M );
   M.U = D.upf ? RU.open( RU.Power, M, D.upf ) : null;
   M.C = D.sdc ? RU.open( RS.Times, M, D.sdc ) : null;
   return M;
@@ -76,6 +102,9 @@ exports.figure = function ( M, D, change, ratio, effort ) {
   var V;
   RM.apply( D, S );
   RH.apply( D, S );
+  if( S.dft ) {
+    exports.tests( M, D, S.dfh );
+  }
   V = RC.build( M, S );
   var run = RL.search( V, S, ratio, { seed: 1, effort: effort } );
   var r = run.next();
@@ -118,8 +147,19 @@ exports.stages = function () {
     'stage first': {}
    ,'stage open': { stage: 'dft', mode: 'scan_shift', depth: 9, sdc: true, clk: 'line' }
    ,'stage power': { stage: 'place', depth: 2, upf: true, sup: 'add' }
-   ,'stage cells': { stage: 'sta', 'var': true, depth: 3, ex: { 'isp_top/u_clk_rst_ctrl/u_gate_filter': 1, 'isp_top/u_isp_core/u_line_buf/g_line[0].u_sram': 1 } }
+   ,'stage cells': { stage: 'sta', 'var': true, depth: 3, ex: { 'isp_top/u_clk_rst_ctrl/u_prim_clk_gate': 1, 'isp_top/u_isp_core/u_line_buf/g_line[0].u_sram_1rw_1024x24': 1 } }
    ,'stage none': { stage: '-', depth: 2 }
+  };
+};
+
+/** Views of what belongs to the test: change for exports.figure. */
+exports.dfts = function () {
+  return {
+    'dft marks': { dft: true }
+   ,'dft open': { dft: true, depth: 9, clk: 'line', rst: 'line', reg: 'all', dfc: true, ex: { 'isp_top/u_isp_csr': 0 } }
+   ,'dft dim': { dft: true, dfs: 'dim', depth: 2 }
+   ,'dft only': { dft: true, dfs: 'only', depth: 3 }
+   ,'dft power': { dft: true, stage: 'sta', upf: true, sdc: true, depth: 2, ex: { 'isp_top/u_isp_csr': 0 } }
   };
 };
 
