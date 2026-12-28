@@ -315,5 +315,94 @@ with open(os.path.join(TMP, "use.sv"), "w", encoding="utf-8") as fh:
 _, d = run(["-y", os.path.join(TMP, "lib"), "+libext+.sv", os.path.join(TMP, "use.sv")], "/")
 ok(d is not None and d["meta"]["diag"]["err"]==0 and sorted(m["name"] for m in d["mods"].values())==["cell_a", "use_lib"] and d["meta"]["unknown"]==[], "-y searches a library folder")
 ok("QUJD" not in d["src"][0] and d["src"][0].count("\n")==7, "encrypted parts are left out of the text, the line numbers stay")
+# names on the command line: a module is wanted, and something else is given
+def source(name, text):
+  path = os.path.join(TMP, name)
+  with open(path, "w", encoding="utf-8") as fh:
+    fh.write(text)
+  return path
+
+
+NAMES = source("names.sv", """interface bus_if ( input logic clk ); endinterface
+package some_pkg; endpackage
+class some_test; int u_leaf; endclass
+module leaf #( parameter W = 1 ) ( input logic a ); endmodule
+module other ( input logic a ); endmodule
+module mid ( input logic a );
+  leaf u_leaf ( .a(a) ), u_leaf_2 ( .a(a) );
+  for( genvar i = 0; i<2; i++ ) begin : g_lane
+    leaf #( .W(2) ) u_lane [1:0] ( .a({a,a}) );
+  end
+endmodule
+module side ( input logic a ); other u_leaf ( .a(a) ); endmodule
+module whole ( input logic a );
+  mid u_mid ( .a(a) );
+  side u_side ( .a(a) );
+  bus_if u_bus ( .clk(a) );
+  if( 0 ) begin : g_off
+    gone u_gone ( .a(a) );
+  end
+endmodule
+bind mid other u_bound ( .a(a) );
+""")
+NEEDS = source("needs.sv", """module need_two #( parameter int A, B, parameter int C = 1, localparam int D = A+B ) ( input logic [D-1:0] d ); endmodule
+""")
+TYPES = source("types.sv", "module need_t #( parameter type T ) ( input T d ); endmodule\n")
+RING = source("ring.sv", """module ring_a ( input logic a ); ring_b u_ring_b ( .a(a) ); endmodule
+module ring_b ( input logic a ); ring_a u_ring_a ( .a(a) ); endmodule
+""")
+for args, text in (
+    (["rtl", "--top", "u_noc_ss"], "--top u_noc_ss: this is an instance of the module noc_ss. Write --top noc_ss")
+   ,(["rtl", "--top", "soc_top.u_noc_ss"], "--top soc_top.u_noc_ss: this is an instance of the module noc_ss. Write --top noc_ss")
+   ,(["rtl", "--top", "soc_top/u_img_ss/g_lane[1].u_img_crop"], "this is an instance of the module img_crop. Write --top img_crop")
+   ,(["rtl", "--top", "soc_top.noc_ss"], "write the name of the module alone, --top noc_ss")
+   ,(["rtl", "-top", "u_noc_ss"], "-top u_noc_ss: this is an instance of the module noc_ss. Write -top noc_ss")
+   ,(["--log", LOG, "--top", "u_img_ss"], "--top u_img_ss: this is an instance of the module img_ss. Write --top img_ss")
+   ,(["rtl", "--top", "SOC_TOP"], "no module has this name. Did you mean soc_top?")
+   ,(["rtl/noc_ss.sv", "--top", "u_noc_ss"], "no module has this name. Did you mean noc_ss?")
+   ,(["rtl", "--top", "nothing"], "no module has this name. Modules that nobody instantiates: soc_top")
+   ,([NAMES, "--top", "bus_if"], "this is an interface, not a module")
+   ,([NAMES, "--top", "some_pkg"], "this is a package, not a module")
+   ,([NAMES, "--top", "some_test"], "this is a class, not a module")
+   ,([NAMES, "--top", "u_bus"], "this is an instance of the interface bus_if, not of a module")
+   ,([NAMES, "--top", "u_leaf"], "instances of several modules have this name. Write --top with one of them: leaf, other")
+   ,([NAMES, "--top", "whole.u_mid.u_leaf"], "this is an instance of the module leaf. Write --top leaf")
+   ,([NAMES, "--top", "whole/u_side/u_leaf"], "this is an instance of the module other. Write --top other")
+   ,([NAMES, "--top", "whole.u_mid.g_lane[0].u_lane[1]"], "this is an instance of the module leaf. Write --top leaf")
+   ,([NAMES, "--top", "u_leaf_2"], "this is an instance of the module leaf. Write --top leaf")
+   ,([NAMES, "--top", "whole.u_mid.u_bound"], "this is an instance of the module other. Write --top other")
+   ,([NAMES, "--top", "u_gone"], "this is an instance of the module gone, and the files do not hold its source")
+   ,([NAMES, "--top", "gone"], "the files do not hold the source of this module")
+   ,([NEEDS, "--top", "need_two"], "--top need_two: its parameter A has no value. Add -G A=VALUE -G B=VALUE")
+   ,([NEEDS], "no top module found: need_two: its parameter A has no value. Add -G A=VALUE -G B=VALUE")
+   ,([TYPES, "--top", "need_t"], "this module cannot be the top, it needs a type for a parameter")
+   ,([RING], "every module is instantiated by another one: ring_a, ring_b")
+   ,([RING, "--top", "ring_a"], "modules that instantiate one another without an end: ring_a > ring_b > ring_a")
+   ,(["rtl/axis_if.sv"], "no top module found: the files hold no module")):
+  r, d = run(args, SAMPLE)
+  ok(d is None and r.returncode==2 and r.stderr.count("\n")==1 and r.stderr.startswith("rtlsch: error: ") and r.stderr.rstrip().endswith(text), "told about "+" ".join(args)+": "+r.stderr[-300:])
+r, d = run([NEEDS, "--top", "need_two", "-G", "A=1", "-G", "B=2"], SAMPLE)
+ok(d is not None and r.stderr=="", "the values are given")
+r, d = run(["rtl", "--top", "u_cpu_ss", "--top", "nothing"], SAMPLE)
+ok(d is None and r.stderr.count("rtlsch: error: --top ")==2, "each of two wrong tops is told: "+r.stderr)
+r, d = run(["rtl", "--top", "cpu_ss", "--top", "u_noc_ss"], SAMPLE)
+ok(d is not None and [n for n, _ in d["tops"]]==["cpu_ss"] and r.stderr=="rtlsch: warning: --top u_noc_ss: this is an instance of the module noc_ss. Write --top noc_ss\n" and ":0:" not in r.stdout, "one of two tops is wrong: the page is made of the other one: "+r.stderr+r.stdout)
+for args, text in (
+    (["rtl", "--blackbox", "u_cpu_ss"], "--blackbox u_cpu_ss: this is an instance of the module cpu_ss. Write --blackbox cpu_ss")
+   ,(["rtl", "--blackbox", "cpu_s"], "--blackbox cpu_s: no module has this name. Did you mean cpu_ss?")
+   ,(["rtl", "--blackbox", "nothing"], "--blackbox nothing: no module has this name")
+   ,(["rtl", "--blackbox", "cpu_ss", "--blackbox", "pcie_phy_ip"], "")
+   ,([NAMES, "--blackbox", "u_gone"], "--blackbox u_gone: this is an instance of the module gone. Write --blackbox gone")
+   ,([NAMES, "--blackbox", "gone"], "")
+   ,(["flow/rtl", "--blackbox", "u_isp_core"], "--blackbox u_isp_core: this is an instance of the module isp_core. Write --blackbox isp_core")
+   ,(["flow/rtl", "--flow", "flow/isp_top_flow.tcl", "--blackbox", "only_in_the_other_rtl"], "")
+   ,(["rtl", "--top", "img_ss", "-G", "DW=64"], "")
+   ,(["rtl", "--top", "img_ss", "-G", "LANES=4"], "-G LANES=4: img_ss has no parameter LANES that can be set")
+   ,([NEEDS, "-G", "A=1", "-G", "B=2", "-G", "D=9"], "-G D=9: need_two has no parameter D that can be set")
+   ,(["-F", "dft/sim/dft.f", "--top", "isp_top", "--dft-base", "flow/rtl -top u_isp_core"], "RTL before the DFT insertion, -top u_isp_core: this is an instance of the module isp_core. Write -top isp_core")):
+  r, d = run(args, SAMPLE)
+  ok(d is not None and r.returncode==0 and r.stderr==("rtlsch: warning: "+text+"\n" if text else ""), "a warning, or none: "+" ".join(args)+": "+r.stderr[-300:])
+r, d = run(["-h"], SAMPLE)
+ok("--top MODULE" in r.stdout and "not the name of an instance" in " ".join(r.stdout.split()), "the help says which name is meant")
 print("test_input: %d passed, %d failed" % (passed, failed))
 sys.exit(1 if failed else 0)

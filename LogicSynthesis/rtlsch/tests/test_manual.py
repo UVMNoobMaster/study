@@ -15,6 +15,8 @@ import sys
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "src"))
+import rtlsch_flow as flows
 passed = 0
 failed = 0
 
@@ -119,6 +121,32 @@ _ = shell("rtlsch --top soc_top sample/rtl/soc_top.sv -y sample/rtl +libext+.sv 
 _ = shell("rtlsch --top soc_top sample/rtl -o out/b.html")
 one, two = (design_of(os.path.join(COPY, "out", n)) for n in ("a.html", "b.html"))
 ok(one["meta"]["instances"]==two["meta"]["instances"]==30, "library folder: the whole design")
+# what is written after --top: the example with its answer, and the statements beside it
+shown = re.findall(r"^```text\n\$ (rtlsch .*?)\n(.*?)^```", part, re.S | re.M)
+ok(len(shown)==1, "examples with their answer: "+str(len(shown)))
+for line, answer in shown:
+  res = shell(line)
+  ok(res.returncode==2 and res.stderr==answer, "the answer in the manual to "+line+": "+res.stderr)
+value = {}
+for name in ("soc_top", "legacy_dma", "legacy_dma -G INTERVAL=15"):
+  _ = shell("rtlsch --top "+name+" sample/rtl -o out/a.html")
+  value[name] = next(dict(q[:2] for q in m["par"])["INTERVAL"] for m in design_of(os.path.join(COPY, "out", "a.html"))["mods"].values() if m["name"]=="legacy_dma")
+ok(list(value.values())==["15", "255", "15"] and "では 15、" in part and "では 255 です" in part, "a parameter comes from above, from the module, or from -G: "+str(value))
+BENCH = "-F sample/project/verif/project/sim/bulid/design_rtl.f -F sample/project/verif/project/sim/bulid/testbench.f"
+both = []
+for name in ("", "--top tb_top --top hw_top "):
+  _ = shell("rtlsch "+name+BENCH+" -o out/a.html")
+  both.append(design_of(os.path.join(COPY, "out", "a.html")))
+ok(both[0]["mods"]==both[1]["mods"] and both[0]["uvm"]==both[1]["uvm"], "a testbench with and without the names of its tops")
+names = {}
+for key, line in (("soc", "sample/rtl"), ("flow", "sample/flow/rtl"), ("dft", "-F sample/dft/sim/dft.f --top isp_top"), ("tb", BENCH)):
+  _ = shell("rtlsch "+line+" -o out/a.html")
+  data = design_of(os.path.join(COPY, "out", "a.html"))
+  names[key] = {m["name"] for m in data["mods"].values()}|{i["n"] for m in data["mods"].values() for i in m["insts"]}|{q["n"] for m in data["mods"].values() for q in m["ports"]}|{t["n"] for t in data.get("uvm", {}).get("tests", [])}
+words = part[part.index("**何の名前を書くか**"):]
+for key, text in (("soc", "noc_ss"), ("soc", "cpu_ss"), ("flow", "u_isp_core/u_line_buf"), ("flow", "/u_perf_monitor"), ("dft", "jtag_tap"), ("dft", "u_jtag_tap"), ("dft", "scan_en"), ("tb", "img_ss__crop")):
+  ok("`"+text+"`" in words and all(n in names[key] for n in text.strip("/").split("/")), "a name in the table is one of the samples: "+text)
+ok(all(re.search(r"^\| .*`"+re.escape(w)+r"`.* \| .* \| ", words, re.M) for w in ("--top", "-top", "--blackbox", "-G", "--test", "--stage")+tuple(flows.RULES)+("dft_block", "dft_signal")), "every option and command with a name is in the table")
 runs = [t for t in re.sub(r"\\\n *", "", "\n".join(blocks)).split("\n") if t.startswith("rtlsch sample/flow/rtl")]
 got = []
 for run in runs:
@@ -127,8 +155,6 @@ for run in runs:
 three = ["func", "scan_shift", "scan_capture"]
 whole = {"syn": ["func"], "dft": three, "place": three, "route": three, "sta": three}
 ok(got==[whole, {"mmmc": three}, {"syn": [""], "sta": ["func", "scan_shift"], "pnr": three}, whole], "stages and modes: "+str(got))
-sys.path.insert(0, os.path.join(ROOT, "src"))
-import rtlsch_flow as flows
 words = part[part.index("### 2.5 "):part.index("### 2.6 ")]
 listed = re.findall(r"`([\w$]+)`", next(t for t in words.split("\n") if "create_constraint_mode`、" in t).split(": ", 1)[1])
 ok(sorted(listed)==sorted(flows.TOOLS), "commands of the tools in the manual: "+str(set(listed)^set(flows.TOOLS)))
@@ -286,7 +312,7 @@ ok(shell("rtlsch --version").stdout.strip()=="rtlsch "+version, "--version")
 res = subprocess.run(["rtlsch"], cwd=WORK, capture_output=True, text=True, env=env)
 ok(res.returncode==2 and "examples:" in res.stderr and not res.stdout, "without arguments: the help")
 for args, code, text in (
-    ("sample/none", 2, "no readable RTL"), ("--top nothing sample/rtl", 2, "no top module"), ("--log none.log", 2, "log not found")
+    ("sample/none", 2, "no readable RTL"), ("--top nothing sample/rtl", 2, "no module has this name"), ("--top u_noc_ss sample/rtl", 2, "Write --top noc_ss"), ("--log none.log", 2, "log not found")
    ,("--upf none.upf sample/rtl", 2, "not readable"), ("--view README.md sample/rtl", 2, "--view"), ("--test none "+LISTS, 1, "no test none")
    ,("--uvm-home sample "+LISTS, 1, "no uvm_pkg.sv"), ("sample/rtl -o /proc/none/a.html", 1, "cannot write")):
   res = subprocess.run(["bash", "-c", "rtlsch "+args], cwd=COPY, capture_output=True, text=True, env=env)

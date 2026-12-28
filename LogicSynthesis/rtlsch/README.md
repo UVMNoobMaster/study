@@ -1,4 +1,4 @@
-# rtlsch: RTL Schematic ビューア 0.10.0
+# rtlsch: RTL Schematic ビューア 0.10.1
 
 RTL と xrun ログのどちらか、または両方から、ブラウザで操作する Schematic (HTML 1 ファイル) を作ります。UVM テストベンチのソースも渡すと、テストベンチと DUT を 1 つの図にします。UPF と SDC も渡すと、電源とタイミング制約を図に重ねて表示します。論理合成、DFT、P&R、STA の段階とモードごとに、読む SDC と UPF を分けて入れ、画面で切り替えることもできます。DFT で入れたテスト回路とテスト用の信号は、SDC や RTL から見つけてハイライトします。
 作成した HTML は外部通信をせず、オフラインで開けます。**RTL、UVM、UPF、SDC の本文と構造情報が HTML に入る**ため、RTL と同じ扱いで管理してください (RTL と UVM の本文は `--no-source` で外せます)。
@@ -23,6 +23,12 @@ flowchart LR
 
 上図は同梱サンプルを本ツールで描き、DMA の AXI 21 本を手動でまとめて紫にし、16:9 に再配置したものです。編集用は `doc/soc_top.drawio`、端子表は `doc/soc_top_ports.md` です。
 
+### 0.10.1 の変更点
+
+- **`--top` に書くのはモジュール名**であることを、例と表で説明しました (2.2)。ほかのオプションと定義ファイルについても、何の名前を書くかを表にまとめました (2.9)
+- `--top` や `--blackbox` にインスタンス名を書くと、書くべきモジュール名を表示します。つづりの違い、値の無いパラメータ、`-G` に書いた無いパラメータも、理由を表示します
+- 0.9.0 までに作った HTML には、古い画面が入っています。0.10.0 の「自動再配置」と「信号」タブを使うには、同じコマンドで HTML を作り直してください。保存した状態は引き継がれます
+
 ### 0.10.0 の変更点
 
 - **自動再配置の ON / OFF** (3.17): 上のバーに「自動再配置」のボタンを付けました。OFF にすると今の並びを固定し、信号を表示しても隠しても、ブロックと線の位置、画面の位置と倍率が変わりません。初めて表示する線は、空いている所に通します。通り道が無いときだけ、並びを変えずに隙間を広げます
@@ -30,15 +36,6 @@ flowchart LR
 - 固定した並びは、「状態」の保存、ファイル、HTML にも入ります。RTL を直して HTML を作り直しても、残っているブロックと線は動きません
 - まとめた信号を隠したあと、その中の 1 本だけを表示に戻すと、まとめた線まで出ていたのを直しました
 - 線の分岐を示す丸印に、抜けている所と二重の所がありました。すべての分岐に 1 つずつ付くように直し、同梱の図も作り直しました
-
-### 0.9.0 の変更点
-
-- **テスト回路とテスト用の信号のハイライト** ([`doc/dft.md`](doc/dft.md)、3.16): 「図に反映」の「DFT」を押すと、DFT (Design For Testability) で入れた回路と、テスト用の信号に色と名札を付けます。スキャン、JTAG、BIST で色を分けます
-- **見つける手がかり**: SDC のモードの違い、信号とモジュールの名前、ライブラリのスキャン用のピン、つながり、DFT ツールの設定 (`define_shift_enable`、`set_dft_signal` など)、DFT 挿入前の RTL との違い (`--dft-base`)。1 つずつ理由を示し、決められないものは候補に分けます
-- **「DFT」タブ**: 信号と回路の一覧、理由からの SDC へのリンク、追加と除外、Markdown での保存。定義ファイルでは `dft_signal`、`dft_block`、`dft_ignore`、`dft_base` で指定します
-- **DFT 挿入後のサンプル** ([`sample/dft/doc/isp_top_dft.md`](sample/dft/doc/isp_top_dft.md)): JTAG、SRAM の BIST、スキャン圧縮、クロック制御、スキャン挿入後のネットリストと、5 つのモードの SDC。作成済みの HTML は `sample/isp_top_dft.html` です
-- ネットリストの `\q_reg[0]` のような名前を、SDC と UPF の名前と対応付けます。階層を無くしたネットリストの `\u_a/q_reg[0]` にも対応し、図ではバックスラッシュを付けずに出します
-- `set_input_delay` と `set_output_delay` の `-clock_fall` を、説明に反映しました
 
 以前の変更点は [`doc/CHANGES.md`](doc/CHANGES.md) にあります。
 
@@ -51,7 +48,7 @@ flowchart LR
 $ python3.11 -m pip install --user pyslang
 $ export PATH=/tools/rtlsch/dist:$PATH       # 展開した場所に合わせる。~/.bashrc に書くと毎回有効になる
 $ rtlsch --version
-rtlsch 0.10.0
+rtlsch 0.10.1
 ```
 
 - システムの Python に入れたくないときは、`dist/` の中に専用の環境を作ります。`rtlsch` は、これがあれば最初に使います
@@ -91,6 +88,31 @@ rtlsch [オプション] 入力 ... [-o 出力.html]
 
 ### 2.2 RTL を渡す
 
+**`--top` に書くのはモジュール名です。** `module` の後ろにある名前を書きます。インスタンス名 (`u_noc_ss`) や、階層のパス (`soc_top.u_noc_ss`) ではありません。
+
+```verilog
+module soc_top ( ... );      // soc_top がモジュール名
+  noc_ss u_noc_ss ( ... );   // noc_ss がモジュール名、u_noc_ss はインスタンス名
+endmodule : soc_top
+```
+
+| 図にしたいもの | 書き方 |
+|---|---|
+| SoC 全体 | `--top soc_top` |
+| `u_noc_ss` の中だけ | `--top noc_ss` |
+| 2 つのブロックを 1 つの HTML に | `--top cpu_ss --top img_ss` |
+| テストベンチと DUT の全体 | `--top` を省く。書くなら `--top tb_top --top hw_top` のように、どこからも使われていないモジュールを並べる |
+
+- `--top` を省くと、xrun のログのトップか、どこからも使われていないモジュールがトップになります
+- 途中のモジュールをトップにすると、上の階層から渡しているパラメータは使わず、モジュールに書いてある既定値で描きます。例えば `legacy_dma` の `INTERVAL` は、`--top soc_top` では 15、`--top legacy_dma` では 255 です。値を変えるには `-G INTERVAL=15` のように書きます
+- 上の階層でのパラメータのまま `u_noc_ss` の中だけを見るには、`--top soc_top` で作り、図の `u_noc_ss` を右クリックして「ここを最上位にして表示」を選びます
+- インスタンス名を書くと、書くべきモジュール名を表示して終わります:
+
+```text
+$ rtlsch --top u_noc_ss sample/rtl
+rtlsch: error: --top u_noc_ss: this is an instance of the module noc_ss. Write --top noc_ss
+```
+
 フォルダとファイル:
 
 ```sh
@@ -106,7 +128,7 @@ rtlsch --top img_ss sample/rtl/img_*.sv sample/rtl/axis_if.sv sample/rtl/lpi_dev
 rtlsch --top img_ss sample/project/design sample/project/verif/project/sim/sva -o out/img.html
 # トップを 2 つにする。画面の「階層」で切り替える
 rtlsch --top cpu_ss --top img_ss sample/rtl -o out/two.html
-# トップのパラメータを変える
+# トップのモジュールのパラメータを変える
 rtlsch --top img_ss -G NUM_LANE=4 -G DW=64 sample/rtl -o out/img4.html
 ```
 
@@ -151,7 +173,7 @@ filelist の中で使える書き方:
 | `+define+A+B=1`、`-define B=1` | マクロ |
 | `-y dir`、`-v file`、`+libext+.v+.sv` | ライブラリのフォルダ、ファイル、拡張子 |
 | `$RTL/a.sv`、`${RTL}/a.sv` | 環境変数 |
-| `-top NAME`、`-lps_1801 FILE`、`-uvmhome DIR`、`+UVM_TESTNAME=NAME` | トップ、UPF、UVM ライブラリ、テスト |
+| `-top MODULE`、`-lps_1801 FILE`、`-uvmhome DIR`、`+UVM_TESTNAME=NAME` | トップのモジュール名、UPF、UVM ライブラリ、テスト |
 | `// ...`、`# ...`、`/* ... */` | コメント |
 | ほかの xrun のオプション | 読み飛ばす。何を読み飛ばしたかは「設計」タブに出る |
 
@@ -258,7 +280,7 @@ stage place {P&R (CTS 前)} {
 | `define マクロ ...` | RTL を読むときのマクロ。段階の中か、外 (全段階) に書く |
 | `source ファイル` | ツールのスクリプトや、別の定義ファイルを読む |
 | `tool 名前`、`note 説明` | 画面に出す説明 |
-| `stdcell`、`macro`、`exclude`、`blackbox`、`keep`、`library` | モジュールの扱い (3.15) |
+| `stdcell`、`macro`、`exclude`、`blackbox`、`keep`、`library` | モジュールの扱い。`library` のほかは、モジュール名を書く (3.15) |
 | `dft_signal`、`dft_block`、`dft_ignore`、`dft_base` | テスト用の信号、テスト回路、テスト用ではないもの、DFT 挿入前の RTL (3.16) |
 
 - 相対パスは、書いてあるファイルのフォルダから数えます。`*` と `?`、`$変数`、`foreach`、`proc`、`[file dirname [info script]]` も使えます
@@ -354,7 +376,7 @@ out/soc.html: $(wildcard sample/rtl/*.sv) sample/upf/soc_top.upf
 |---|---|
 | 0 | HTML を作った。RTL に解析エラーがあっても、図にできれば 0 (件数は標準出力と「設計」タブに出る) |
 | 1 | Python か `pyslang` が無い、書き込めない、UVM ライブラリが見つからない |
-| 2 | オプションの間違い、読める RTL が無い、トップが見つからない |
+| 2 | オプションの間違い、読める RTL が無い、トップが見つからない (理由と、書くべき名前を表示する) |
 
 ### 2.9 オプション一覧
 
@@ -362,9 +384,9 @@ out/soc.html: $(wildcard sample/rtl/*.sv) sample/upf/soc_top.upf
 |---|---|
 | `-f FILE`、`-F FILE` | filelist (2.2) |
 | `+incdir+DIR`、`+define+NAME=VALUE`、`-y DIR`、`-v FILE`、`+libext+.sv` | xrun と同じ (2.2) |
-| `--top NAME` | トップ。複数指定できる。省くと、ログのトップか、どこからも使われていないモジュール |
-| `-G NAME=VALUE` | トップのパラメータを上書きする。複数指定できる |
-| `--blackbox MODULE` | 中身を読まず、HTML にも入れない。複数指定できる |
+| `--top MODULE` | トップにするモジュールの名前。インスタンス名ではない (2.2)。複数指定できる。省くと、ログのトップか、どこからも使われていないモジュール |
+| `-G NAME=VALUE` | トップのモジュールのパラメータに値を与える。複数指定できる |
+| `--blackbox MODULE` | 中身を読まず、HTML にも入れないモジュールの名前。そのモジュールの全インスタンスに効く。複数指定できる |
 | `--log FILE` | xrun のログ。irun と xmelab のログも読む (2.3) |
 | `--log-cwd DIR` | xrun を起動したフォルダ (既定はログのあるフォルダ) |
 | `--path-map OLD=NEW` | ログ、filelist、UPF、SDC の中のパスの先頭を置き換える。複数指定できる |
@@ -375,7 +397,7 @@ out/soc.html: $(wildcard sample/rtl/*.sv) sample/upf/soc_top.upf
 | `--stage NAME`、`--stage NAME:MODE` | このあとに書いた `--sdc`、`--upf`、`--mmmc` を、その段階とモードのものにする (2.5) |
 | `--dft-base RTL` | DFT 挿入前の RTL (ファイル、フォルダ、filelist、または引用符で囲んだ複数の語)。無かったものをテスト回路とする。複数指定できる (3.16) |
 | `--mmmc FILE` | `create_constraint_mode` のあるファイルから、モードごとの SDC を読む (2.5) |
-| `--test NAME` | 入れる UVM のテスト。最初に書いたものが初期表示になる。複数指定できる。省くと、`+UVM_TESTNAME`、ログ、`run_test` の順に最初のテストを決め、ほかのテストと合わせて 12 個まで入れる (2.6) |
+| `--test NAME` | 入れる UVM のテストのクラス名。最初に書いたものが初期表示になる。複数指定できる。省くと、`+UVM_TESTNAME`、ログ、`run_test` の順に最初のテストを決め、ほかのテストと合わせて 12 個まで入れる (2.6) |
 | `--uvm-home DIR` | UVM ライブラリのフォルダ (2.6) |
 | `--no-uvm` | UVM のコンポーネントを出さない |
 | `--if-def FILE` | 独自インタフェースのまとめ規則 (3.6) |
@@ -385,6 +407,19 @@ out/soc.html: $(wildcard sample/rtl/*.sv) sample/upf/soc_top.upf
 | `-o FILE`、`--output FILE` | 作る HTML (既定は `schematic.html`)。フォルダが無ければ作る |
 | `--json FILE` | 接続データを JSON でも出す |
 | `-h`、`--help`、`--version` | 書き方の一覧、版 |
+
+**何の名前を書くか**
+
+| 書く所 | 書く名前 | 例 |
+|---|---|---|
+| `--top`。filelist、xrun のコマンド、`--dft-base` の中の `-top` | モジュール名 | `noc_ss` |
+| `--blackbox` | モジュール名 | `cpu_ss` |
+| `-G` | トップのモジュールの `parameter` の名前 | `DW=64` |
+| 定義ファイルの `stdcell`、`macro`、`exclude`、`blackbox`、`keep` | モジュール名。`*` も使える。`/` を含めたときだけ、トップから見たインスタンスの場所 (3.15) | `sram_1rw_*`、`u_isp_core/u_line_buf`、`/u_perf_monitor` |
+| 定義ファイルの `dft_block` | モジュール名かインスタンス名。`/` を含めると、トップから見たインスタンスの場所 ([`doc/dft.md`](doc/dft.md)) | `jtag_tap`、`u_jtag_tap` |
+| 定義ファイルの `dft_signal` | 信号名。`/` を含めると、トップから見た信号の場所 | `scan_en`、`/scan_en` |
+| `--test`、`+UVM_TESTNAME` | UVM テストのクラス名 | `img_ss__crop` |
+| `--stage`、定義ファイルの `stage` と `mode` | 自分で決める名前 | `sta:func` |
 
 ## 3. 画面の操作
 
@@ -1006,7 +1041,7 @@ flowchart LR
 | `tests/test_scope.js`: `set_scope` と `load_upf` を乱数で組み合わせた UPF | 4,000 通りで、電源ネットとドメインの置き場所が、別に作ったモデルの答えとすべて一致。テストベンチ用の UPF 2,000 通りも、設計に無いブロックを含む UPF と区別でき、DUT の UPF と同じ結果になった |
 | `tests/test_power_ui.py`: UPF、SDC、記述タブを Chromium で操作 | 98 件合格。状態を変えても並びが動かないこと、UPF を消すと元の図に戻ること、テストベンチ用の UPF でも DUT の UPF と同じ図になることを含む |
 | `tests/test_yosys.py`: Yosys (別系統の合成ツール) と接続を比較 | サンプル 14 モジュールのポート間 1,517 bit と FF 300 bit がすべて一致。階層をまたいで同じ信号とみなした 265 組も、すべて同じ配線だった |
-| `tests/test_input.py`: フォルダ、filelist、ログ、両方、パス変更、UPF と SDC、UPF が読む UPF、RTL なし、`--view`、`--if-def` | 121 件合格。`load_upf` で読むファイル名を決める Tcl の結果が `tclsh` 8.6 と一致すること (193 件の名前)、同じ名前のファイルの区別、環境変数、見つからないファイルの警告を含む |
+| `tests/test_input.py`: フォルダ、filelist、ログ、両方、パス変更、UPF と SDC、UPF が読む UPF、RTL なし、`--view`、`--if-def`、`--top` などに書いた名前の間違い | 164 件合格。`load_upf` で読むファイル名を決める Tcl の結果が `tclsh` 8.6 と一致すること (193 件の名前)、同じ名前のファイルの区別、環境変数、見つからないファイルの警告を含む |
 | `tests/test_bundle.js`: 手動のまとめ、種類の推定、色、階層と別インスタンスへの追従 | 71 件合格。まとめる前後で、図に描いた信号の一覧が一致することを含む |
 | `tests/test_ui.py`: 0.4.0 までの機能を Chromium で要望ごとに操作 | 160 件合格。再配置の前後で、画面上のブロック、ポート、線、文字の一覧が一致することを含む |
 | `tests/test_flow.py`: 定義ファイル、MMMC ファイル、`--stage`、ライブラリ、RTL の切り替え、属性、書き間違い | 109 件合格。サンプルの 5 段階、合わせて 13 のモードで、読むファイルが定義どおりであること、書き間違いを行番号付きで知らせて残りを読むことを含む |
@@ -1023,7 +1058,7 @@ flowchart LR
 | `tests/test_uvm.py`: ソースから求めたテストベンチの構成を、シミュレーションの出力と比較 | 73 件合格。サンプルの 4 シナリオと、書き方を変えたテストベンチの 3 テストで、コンポーネントの名前と型、TLM の接続が、Verilator 5.054 で動かした `print_topology` などの出力とすべて一致。ソースの無い VIP、UVM 1.1 の書き方、設定の間違いの検出、テストとライブラリの選び方を含む |
 | `tests/test_bench.js`、`tests/test_uvm_ui.py`: UVM の図と「UVM」タブ | 40 件と 35 件合格。後者は Chromium で操作 |
 | `tests/test_keep.js`、`tests/test_keep.py`: 状態の保存と再読み込み | 49 件と 71 件合格。ブラウザを閉じて開き直したとき、設計を変えて作り直したとき、保存場所がいっぱいのとき、保存を禁止したブラウザを含む |
-| `tests/test_manual.py`: 2 章、`doc/cells.md`、`doc/sdc.md`、`doc/dft.md` に書いたコマンドと起動のしかた | 294 件合格。2 章の 57 個のコマンドを 1 つずつ実行し、設計の入った HTML (またはひな形) ができることを確認。bash と tcsh からの起動、使う Python の選び方、終了コード、マニュアルに載せた RTL と SDC がサンプルのファイルと同じことを含む |
+| `tests/test_manual.py`: 2 章、`doc/cells.md`、`doc/sdc.md`、`doc/dft.md` に書いたコマンドと起動のしかた | 308 件合格。2 章の 57 個のコマンドを 1 つずつ実行し、設計の入った HTML (またはひな形) ができることを確認。bash と tcsh からの起動、使う Python の選び方、終了コード、マニュアルに載せた RTL と SDC がサンプルのファイルと同じことを含む |
 | サンプルの SDC 25 個の書き方を、OpenSTA の文書にある書式と照合 | 使っているコマンドとオプションは、すべて文書にあるもの。ファイルは `tclsh` 8.6 で実行し、Tcl としての誤りが無いことも確認 (照合に使ったスクリプトは同梱していない。STA ツールでは読ませていない) |
 | サンプルの UVM 環境 (`sample/project`) を、何も作っていないフォルダから Verilator 5.054 で実行 | 4 シナリオとも合格。期待値モデルの出力と全画素が一致 |
 | 公開されている UVM テストベンチ (一部だけを取り出し、足りないファイルのある状態): OpenHW [core-v-verif](https://github.com/openhwgroup/core-v-verif) の CV32E40P、lowRISC [OpenTitan](https://github.com/lowRISC/opentitan) の UART | 途中で止まらずに読めた。CV32E40P は 4 テスト、最大 80 コンポーネント、10 interface で 2.5 秒。UART は 2 テスト、最大 19 コンポーネント。シミュレーションの結果とは比べていない |
@@ -1083,6 +1118,7 @@ Yosys との比較に、SystemVerilog interface を使う img_ss 系と、Yosys 
 | エビデンス | 使った内容 | 該当箇所 |
 |---|---|---|
 | [slang](https://github.com/MikePopoloski/slang) | SystemVerilog の解析とエラボレーション | `src/rtlsch.py` elaborate(), Extractor |
+| [slang のオプションの説明](https://sv-lang.com/command-line-ref.html) | `--top` はモジュール (か program) の名前で、複数指定できること。省いたときのトップの決まり方。`-G` の意味 | `src/rtlsch.py` elaborate(), Names、2.2 と 2.9 の表 |
 | [Accellera UVM ライブラリ (uvm-core、Apache License 2.0)](https://github.com/accellera-official/uvm-core) | フェーズの順、factory、TLM の接続、最小接続数の検査などの動作。UVM の解釈に使い、本体も同梱 | `src/rtlsch_uvm.py` Library、`dist/uvm-core.zip`、`sample/project/` |
 | [uvm_config_db のソース](https://foss-fpga-tools.googlesource.com/third_party/Surelog/+/6974ffc5ed0bd5daee67697a11331c4ec2ca9f1e/UVM/1800.2-2017-1.0/src/base/uvm_config_db.svh)、[優先順位の説明 (Verification Academy)](https://verificationacademy.com/forums/uvm/configdb-set-precedence-initial-blocks-time-0) | `set()` の 1 つ目の引数が component であること、build の間は上の階層の設定が優先されること | `src/rtlsch_uvm.py` uvm_config_db、`sample/project/verif/project/doc/README.md` 決めごとと違うところ |
 | [localStorage (MDN)](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage?tp=1)、[file: で開いたときの扱い](https://developer.mozilla.org/Web/API/Window/localStorage) | ブラウザの中への保存、保存できない条件、プライベートウィンドウでの扱い | `src/keep.js`、3.12 |

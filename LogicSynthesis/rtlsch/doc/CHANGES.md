@@ -2,6 +2,15 @@
 
 括弧の中の番号は README の章です。最新の版の変更点は README にあります。
 
+## 0.9.0
+
+- **テスト回路とテスト用の信号のハイライト** ([`doc/dft.md`](dft.md)、3.16): 「図に反映」の「DFT」を押すと、DFT (Design For Testability) で入れた回路と、テスト用の信号に色と名札を付けます。スキャン、JTAG、BIST で色を分けます
+- **見つける手がかり**: SDC のモードの違い、信号とモジュールの名前、ライブラリのスキャン用のピン、つながり、DFT ツールの設定 (`define_shift_enable`、`set_dft_signal` など)、DFT 挿入前の RTL との違い (`--dft-base`)。1 つずつ理由を示し、決められないものは候補に分けます
+- **「DFT」タブ**: 信号と回路の一覧、理由からの SDC へのリンク、追加と除外、Markdown での保存。定義ファイルでは `dft_signal`、`dft_block`、`dft_ignore`、`dft_base` で指定します
+- **DFT 挿入後のサンプル** ([`sample/dft/doc/isp_top_dft.md`](../sample/dft/doc/isp_top_dft.md)): JTAG、SRAM の BIST、スキャン圧縮、クロック制御、スキャン挿入後のネットリストと、5 つのモードの SDC。作成済みの HTML は `sample/isp_top_dft.html` です
+- ネットリストの `\q_reg[0]` のような名前を、SDC と UPF の名前と対応付けます。階層を無くしたネットリストの `\u_a/q_reg[0]` にも対応し、図ではバックスラッシュを付けずに出します
+- `set_input_delay` と `set_output_delay` の `-clock_fall` を、説明に反映しました
+
 ## 0.8.2
 
 - **SDC の例と書き方** ([`doc/sdc.md`](sdc.md)): サンプルの SDC について、どの段階とモードで何を読むか、なぜそう書くかを、本文と波形で説明しました。標準セルと SRAM の例 (`sample/cells/sdc/`) は、この版で足した 6 個です

@@ -4,6 +4,7 @@ The shell script rtlsch beside this file starts it; main() has the options."""
 import argparse
 import atexit
 import copy
+import difflib
 import fnmatch
 import glob
 import hashlib
@@ -28,7 +29,7 @@ import rtlsch_flow as flows
 import rtlsch_uvm as uvm
 from rtlsch_tcl import Tcl, TclJump, TCL_LIMIT, RE_ENV
 
-VERSION = "0.10.0"
+VERSION = "0.10.1"
 HERE = os.path.dirname(os.path.realpath(__file__))
 UVM_PACK = "uvm-core.zip"
 SK = ast.SymbolKind
@@ -2552,7 +2553,9 @@ def older_mods(args, inp, macros):
   drv, comp, root = elaborate(old, own, PRAGMAS if macros else ())
   tops = list(root.topInstances)
   if( not tops ):
-    warn("RTL before the DFT insertion: no top module found, name it with -top")
+    names = Names(comp)
+    for text in ["-top %s: %s" % (n, names.says(n, "-top")) for n in own.top or []] or ["no top module found: "+names.none()]:
+      warn("RTL before the DFT insertion, "+text)
     return None
   ext = Extractor(comp, drv.sourceManager, args.blackbox)
   top = ext.module(tops[0])
@@ -2669,6 +2672,166 @@ def elaborate(inp, args, skip=()):
   return drv, comp, root
 
 
+# ---------------------------------------------------------------------------
+# names on the command line: a module is wanted, something else was given
+# ---------------------------------------------------------------------------
+KINDS = {"ModuleDeclaration": "module", "ProgramDeclaration": "program", "InterfaceDeclaration": "interface", "PackageDeclaration": "package", "ClassDeclaration": "class"}
+
+
+class Names:
+  """What the names in the sources stand for. The sources are walked only when
+  a name of the command line is not understood."""
+
+  def __init__(self, comp):
+    self.kinds = {}   # {name: kind of its definition}
+    self.unset = {}   # {module: its parameters without a value}
+    self.insts = []   # (module around it, name of the instance, its module)
+    for tree in comp.getSyntaxTrees():
+      tree.root.visit(self.visit)
+    self.modules = sorted(n for n, k in self.kinds.items() if k in ("module", "program"))
+    self.used = {m for _, _, m in self.insts}
+    self.free = [n for n in self.modules if n not in self.used]
+
+  def visit(self, node):
+    kind = getattr(node.kind, "name", "")
+    if( kind=="ClassDeclaration" ):
+      self.kinds.setdefault(node.name.valueText, "class")
+      return ast.VisitAction.Skip
+    if( kind in KINDS ):
+      name = node.header.name.valueText
+      self.kinds[name] = KINDS[kind]
+      self.unset[name] = self.no_value(node.header.parameters)
+      return ast.VisitAction.Advance
+    if( kind=="HierarchyInstantiation" ):
+      ends = tuple(KINDS)+("BindDirective",)
+      up = node.parent
+      while( up is not None and up.kind.name not in ends ):
+        up = up.parent
+      around = up.header.name.valueText if up is not None and up.kind.name in KINDS else ""
+      self.insts += [(around, q.decl.name.valueText, node.type.valueText) for q in node.instances if q.kind.name=="HierarchicalInstance" and q.decl is not None]
+      return ast.VisitAction.Skip
+    if( kind.endswith(("Statement", "Expression", "Block")) and kind!="GenerateBlock" ):
+      return ast.VisitAction.Skip
+    return ast.VisitAction.Advance
+
+  @staticmethod
+  def no_value(ports):
+    """Parameters of a header that have no value of their own, a type as
+    "type T". The commas of a list are among its items, too."""
+    out = []
+    for line in ports.declarations if ports is not None else []:
+      for item in getattr(line, "declarators", []):
+        bare = hasattr(item, "name") and getattr(item, "initializer", None) is None and getattr(item, "assignment", None) is None
+        if( bare ):
+          out.append(("" if hasattr(item, "initializer") else "type ")+item.name.valueText)
+    return out
+
+  def of(self, path):
+    """Modules of the instances that a name, or a path such as
+    soc_top.u_a.u_b or u_a/u_b, stands for."""
+    up = set()
+    found = []
+    for i, part in enumerate(re.split(r"[./]", path)):
+      part = re.sub(r"(\[[^\]]*\])+$", "", part)
+      if( i==0 and part in self.modules ):
+        up = {part}
+        continue
+      found = sorted({m for around, name, m in self.insts if name==part and (not up or not around or around in up)})
+      # the name of a generate block says nothing about modules
+      up = set(found) or up
+    return found
+
+  def says(self, name, option):
+    """Why the name is not the module that an option wants, and what to write.
+    A blackbox needs no source, a top does."""
+    last = re.split(r"[./]", name)[-1]
+    top = option!="--blackbox"
+    kind = self.kinds.get(name, "")
+    found = self.of(name)
+    real = [m for m in found if m in self.modules or not top and m not in self.kinds]
+    if( top and any(n.startswith("type ") for n in self.unset.get(name, [])) ):
+      return "this module cannot be the top, it needs a type for a parameter"
+    if( top and self.unset.get(name) ):
+      return "its parameter %s has no value. Add %s" % (self.unset[name][0], " ".join("-G %s=VALUE" % n for n in self.unset[name]))
+    if( name in self.modules ):
+      return "this module cannot be the top"
+    if( len(real)==1 ):
+      return "this is an instance of the module %s. Write %s %s" % (real[0], option, real[0])
+    if( real ):
+      return "instances of several modules have this name. Write %s with one of them: %s" % (option, ", ".join(real))
+    if( found ):
+      other = self.kinds.get(found[0])
+      return "this is an instance of "+("the %s %s, not of a module" % (other, found[0]) if other else "the module %s, and the files do not hold its source" % found[0])
+    if( last!=name and last in self.modules ):
+      return "write the name of the module alone, %s %s" % (option, last)
+    if( kind ):
+      return "this is %s %s, not a module" % ("an" if kind=="interface" else "a", kind)
+    if( name in self.used ):
+      return "the files do not hold the source of this module"
+    low = {n.lower(): n for n in self.modules}
+    near = difflib.get_close_matches(last.lower(), low, 3, 0.7)
+    if( near ):
+      return "no module has this name. Did you mean %s?" % " or ".join(low[n] for n in near)
+    more = ", ..." if len(self.free)>8 else ""
+    return "no module has this name"+(". Modules that nobody instantiates: "+", ".join(self.free[:8])+more if self.free and top else "")
+
+  def none(self):
+    """Why no module can be the top, when none was named."""
+    if( not self.modules ):
+      return "the files hold no module"
+    for name in self.free:
+      if( self.unset[name] ):
+        return "%s: %s" % (name, self.says(name, "--top"))
+    return "every module is instantiated by another one: "+", ".join(self.modules[:8])
+
+
+def lost_tops(comp):
+  """Names of --top or of the log that are no module that can be a top."""
+  return [str(d.args[0]) for d in comp.getAllDiagnostics() if d.code==pyslang.Diags.InvalidTopModule]
+
+
+def check_names(args, comp, ext, tops, others):
+  """Say so when a module or a parameter of the command line does not exist:
+  nothing else would show that the option did nothing. others: more RTL is
+  read later, where a module may exist."""
+  if( args.blackbox ):
+    have = {m["name"] for m in ext.mods.values()}|{d.name for d in comp.getDefinitions()}
+    lost = [n for n in args.blackbox if n not in have]
+    names = Names(comp) if lost else None
+    for name in lost:
+      # a block that is switched off, or without source, may be named, too
+      wrong = name not in names.used and (not others or len(names.of(name))>0)
+      if( wrong ):
+        warn("--blackbox %s: %s" % (name, names.says(name, "--blackbox")))
+  for item in args.G or []:
+    name = item.split("=")[0]
+    known = {p.name for t in tops for p in t.body.parameters if not p.isLocalParam}
+    if( "." not in name and name not in known ):
+      warn("-G %s: %s has no parameter %s that can be set" % (item, " and ".join(t.name for t in tops), name))
+
+
+def ring(mods, key):
+  """Names of modules that hold one another without an end, else nothing."""
+  done = set()
+  path = []
+
+  def walk(k):
+    if( k in path ):
+      return path[path.index(k):]+[k]
+    if( k in done ):
+      return []
+    path.append(k)
+    for inst in mods[k]["insts"]:
+      got = walk(inst["m"])
+      if( got ):
+        return got
+    path.pop()
+    done.add(k)
+    return []
+
+  return [mods[k]["name"] for k in walk(key)]
+
+
 def diagnostics(drv, comp):
   """Error / warning counts and readable text of the first messages."""
   sm = drv.sourceManager
@@ -2680,8 +2843,9 @@ def diagnostics(drv, comp):
       continue
     out["warn" if sev=="Warning" else "err"] += 1
     if( sev!="Warning" and len(out["msgs"])<100 ):
-      where = os.path.basename(sm.getFileName(diag.location))+":"+str(sm.getLineNumber(diag.location))
-      out["msgs"].append(where+": "+eng.formatMessage(diag))
+      name = os.path.basename(sm.getFileName(diag.location))
+      where = name+":"+str(sm.getLineNumber(diag.location))+": " if name else ""
+      out["msgs"].append(where+eng.formatMessage(diag))
   return out
 
 
@@ -2783,9 +2947,9 @@ def main(argv=None):
   par.add_argument("--log", help="xrun log (irun / xmelab logs are accepted too)")
   par.add_argument("--log-cwd", help="directory xrun was started in (default: directory of the log)")
   par.add_argument("--path-map", action="append", default=[], metavar="OLD=NEW", help="replace a path prefix found in the log or file lists")
-  par.add_argument("--top", action="append", help="top module (default: from the log, else modules nobody instantiates)")
-  par.add_argument("--blackbox", action="append", default=[], metavar="MODULE", help="do not read the contents of this module")
-  par.add_argument("-G", action="append", metavar="NAME=VALUE", help="override a top level parameter")
+  par.add_argument("--top", action="append", metavar="MODULE", help="top module: the name after the keyword module, such as soc_top, not the name of an instance, such as u_soc_top; may be given several times (default: from the log, else modules nobody instantiates)")
+  par.add_argument("--blackbox", action="append", default=[], metavar="MODULE", help="module whose contents are not read: its name, not the name of an instance; may be given several times")
+  par.add_argument("-G", action="append", metavar="NAME=VALUE", help="value of a parameter of the top module")
   par.add_argument("--if-def", help="JSON file with additional interface grouping rules")
   par.add_argument("--upf", action=Step, metavar="FILE", help="power intent (IEEE 1801); a file named in the log by -lps_1801 is read without this option")
   par.add_argument("--sdc", action=Step, metavar="FILE", help="timing constraints of the top module")
@@ -2794,7 +2958,7 @@ def main(argv=None):
   par.add_argument("--flow-template", action=Template, nargs=0, help="print a definition file to begin with, and what is usually read at which stage")
   par.add_argument("--stage", action=Step, metavar="NAME[:MODE]", help="the --sdc, --upf and --mmmc after this option belong to the stage, such as syn, dft, pnr or sta, and to its mode")
   par.add_argument("--mmmc", action=Step, metavar="FILE", help="modes of the stage, from a file with create_constraint_mode")
-  par.add_argument("--test", action="append", metavar="NAME", help="UVM test to put into the page, may be given several times (default: up to %d tests, beginning with the one of +UVM_TESTNAME, of the log or of run_test)" % MOST_TESTS)
+  par.add_argument("--test", action="append", metavar="NAME", help="UVM test to put into the page, the name of its class; may be given several times (default: up to %d tests, beginning with the one of +UVM_TESTNAME, of the log or of run_test)" % MOST_TESTS)
   par.add_argument("--uvm-home", default="", metavar="DIR", help="folder of the UVM library (default: UVM_HOME, else the library that comes with this tool)")
   par.add_argument("--no-uvm", action="store_true", help="show the modules only, without the components of a UVM testbench")
   par.add_argument("--no-source", action="store_true", help="do not store the RTL text in the HTML")
@@ -2859,8 +3023,13 @@ def main(argv=None):
     return 2
   drv, comp, root = elaborate(inp, args)
   tops = list(root.topInstances)
+  wanted = args.top or inp.tops
+  option = "--top" if args.top else "-top"
+  head = "top module %s of the log: " if log is not None and not args.top else option+" %s: "
   if( not tops ):
-    print("rtlsch: error: no top module found; use --top", file=sys.stderr)
+    names = Names(comp)
+    for text in [head % n+names.says(n, option) for n in wanted] or ["no top module found: "+names.none()]:
+      print("rtlsch: error: "+text, file=sys.stderr)
     return 2
   ext = Extractor(comp, drv.sourceManager, args.blackbox)
   library = flows.Library(flow.libraries if flow else [])
@@ -2876,6 +3045,11 @@ def main(argv=None):
   if( bench is not None ):
     ext.boxes = bench.boxes()
   top_keys = [[t.name, ext.module(t)] for t in tops]
+  for _, key in top_keys:
+    loop = ring(ext.mods, key)
+    if( loop ):
+      print("rtlsch: error: modules that instantiate one another without an end: "+" > ".join(loop), file=sys.stderr)
+      return 2
   roots = []
   if( bench is not None ):
     bench.tops = top_keys
@@ -2892,6 +3066,11 @@ def main(argv=None):
     if( pkg.name!="std" and pkg.name not in uvm.LIBRARY ):
       ext.file(pkg.location)
   diag = diagnostics(drv, comp)
+  lost = lost_tops(comp)
+  names = Names(comp) if lost else None
+  for item in lost:
+    warn(head % item+names.says(item, option))
+  check_names(args, comp, ext, tops, bool(args.dft_base or flow and (flow.before or any(s.defines for s in flow.stages))))
   classify(ext.mods, top_keys)
   memo = {}
   total = sum(count_instances(ext.mods, k, memo, 1) for _, k in top_keys)

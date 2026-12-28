@@ -133,7 +133,8 @@ set upf upf
 # exclude    合成の対象から外す (SVA、性能の測定、デバッグ用など)
 # blackbox   別に合成し、ここでは箱として扱うブロック
 # keep       最適化で変えない
-# 名前には * が使え、u_a/u_b のように / を含む名前はインスタンスの場所になります。
+# 名前はモジュール名で、* が使えます。u_a/u_b のように / を含む名前だけは、トップから見た
+# インスタンスの場所になります (トップの直下は /u_a)。
 # -cell は置き換わる標準セルの名前、-note は図の詳細に出す説明で、どちらも省略できます。
 stdcell prim_clk_gate -cell EX_ICG_X4 -note {クロックゲート}
 macro   sram_*        -note {メモリコンパイラで作る}
@@ -151,7 +152,7 @@ define SYNTHESIS
 # dft_signal テスト用の信号。-kind は mode scan_enable scan_data clock reset jtag bist other
 # dft_block  テスト回路のモジュールかインスタンス
 # dft_ignore テスト用ではないもの。scan や test が別の意味で名前に入っているとき
-# dft_base   DFT 挿入前の RTL。挿入で増えたポートとインスタンスが分かります
+# dft_base   DFT 挿入前の RTL。挿入で増えたポートとインスタンスが分かります。トップは -top モジュール名
 # dft_signal pad_sel -kind mode
 # dft_ignore scan_line_*
 # dft_base   ../rtl_before_dft
